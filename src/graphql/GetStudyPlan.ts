@@ -87,6 +87,7 @@ export const GET_STUDENT_STUDY_PLAN = gql`
             name
             scope
             isMandatory
+            isActive
           }
         }
       }

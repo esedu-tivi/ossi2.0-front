@@ -25,6 +25,8 @@ import Workplaces from './components/Routes/Workplaces';
 import StudentInfo from './components/Routes/StudentInfo';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
+import QualificationList from './components/Qualifications/QualificationList';
+import QualificationDetails from './components/Qualifications/QualificationDetails';
 
 const App = () => {
     const { isAuthenticated, role } = useAuth();
@@ -66,6 +68,7 @@ const App = () => {
             !location.pathname.startsWith('/teacherdashboard') &&
             !location.pathname.startsWith('/teacherprojects') &&
             !location.pathname.startsWith('/qualificationunitparts') &&
+            !location.pathname.startsWith('/qualifications') &&
             !location.pathname.startsWith('/workplaces') &&
             !location.pathname.startsWith('/jobsupervisors')
         ) {
@@ -181,6 +184,32 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <ProjectDetails />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/qualifications"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <QualificationList />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/qualifications/:qualificationId"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <QualificationDetails />
                             </AppLayout>
                         }
                     />

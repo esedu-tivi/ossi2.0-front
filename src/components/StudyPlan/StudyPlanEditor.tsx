@@ -27,7 +27,7 @@ import {
 } from '@/graphql/GetStudyPlan';
 import type { StudyPlanStudent } from './StudyPlan';
 
-interface UnitOption { id: number; name: string; scope?: number | null; isMandatory?: boolean | null }
+interface UnitOption { id: number; name: string; scope?: number | null; isMandatory?: boolean | null; isActive?: boolean | null }
 interface TitleOption { id: number; name: string; mandatoryUnits: { id: number; name: string }[] }
 
 export interface EditableStudent extends StudyPlanStudent {
@@ -199,7 +199,8 @@ function UnitChooser({ student, busy, run, assignUnit, unassignUnit }: ChooserPr
   const options = student.studyingQualification?.units ?? [];
   const assignedUnits = student.assignedQualificationUnits ?? [];
   const assigned = new Set(assignedUnits.map(u => u.id));
-  const available = options.filter(u => !assigned.has(u.id));
+  // Units taken out of use (Tutkinnot) are not offered.
+  const available = options.filter(u => !assigned.has(u.id) && u.isActive !== false);
   const [selected, setSelected] = useState('');
   const [toRemove, setToRemove] = useState<{ id: number; name: string } | null>(null);
 

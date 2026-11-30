@@ -35,7 +35,7 @@ const teacherMenu: MenuItem[] = [
   { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects' },
   { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
-  { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/teacherdashboard' },
+  { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
 ];
 
 const studentMenu: MenuItem[] = [
@@ -54,7 +54,11 @@ export function AppSidebar() {
 
   const menuItems = role === 'teacher' ? teacherMenu : studentMenu;
   const itemIsActive = (item: MenuItem) => {
-    if (role === 'teacher') return location.pathname === item.route;
+    if (role === 'teacher') {
+      return item.activeMatch === 'prefix'
+        ? location.pathname === item.route || location.pathname.startsWith(`${item.route}/`)
+        : location.pathname === item.route;
+    }
 
     const match = item.activeMatch ?? 'none';
     if (match === 'none') return false;
