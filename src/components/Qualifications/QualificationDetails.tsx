@@ -4,14 +4,20 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Search } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Import, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GET_QUALIFICATION } from '@/graphql/GetQualifications';
-import { SET_QUALIFICATION_UNIT_ACTIVE } from '@/graphql/QualificationMutations';
+import {
+  DELETE_LOCAL_QUALIFICATION_UNIT,
+  REMOVE_UNIT_FROM_OTHER_QUALIFICATION,
+  SET_QUALIFICATION_UNIT_ACTIVE,
+} from '@/graphql/QualificationMutations';
+import LocalUnitDialog from './LocalUnitDialog';
+import BorrowUnitsDialog from './BorrowUnitsDialog';
 import {
   ePerusteetUrl,
   formatDate,
@@ -29,6 +35,9 @@ interface Unit {
   scope: number | null;
   isMandatory: boolean | null;
   isActive: boolean | null;
+  isLocal: boolean | null;
+  isAdded: boolean | null;
+  borrowedFromName: string | null;
   competenceRequirementGroups: Group[];
   parts: { id: number; name: string }[];
 }
@@ -50,7 +59,7 @@ const normalize = (text: string | null | undefined) => (text ?? '').toLocaleLowe
 
 const QualificationDetails = () => {
   const { qualificationId } = useParams();
-  const { data, loading, error } = useQuery<{ qualification: Qualification | null }>(GET_QUALIFICATION, {
+  const { data, loading, error, refetch } = useQuery<{ qualification: Qualification | null }>(GET_QUALIFICATION, {
     variables: { id: qualificationId },
   });
   const [search, setSearch] = useState('');
@@ -59,6 +68,32 @@ const QualificationDetails = () => {
   const [activeError, setActiveError] = useState<{ unitId: number; message: string } | null>(null);
   // The response carries the unit's id and isActive, so Apollo updates the cached unit.
   const [setUnitActive, { loading: savingActive }] = useMutation(SET_QUALIFICATION_UNIT_ACTIVE);
+  const [deleteLocalUnit, { loading: deleting }] = useMutation(DELETE_LOCAL_QUALIFICATION_UNIT);
+  /** undefined: closed, null: new local unit, number: edit that unit. */
+  const [localUnitDialog, setLocalUnitDialog] = useState<number | null | undefined>(undefined);
+  const [toDelete, setToDelete] = useState<Unit | null>(null);
+  const [borrowOpen, setBorrowOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [removeBorrowed, { loading: removing }] = useMutation(REMOVE_UNIT_FROM_OTHER_QUALIFICATION);
+
+  // Local units are deleted; units from other qualifications are removed from this qualification.
+  const removeLocalUnit = async (unit: Unit) => {
+    setActiveError(null);
+    setNotice(null);
+    try {
+      const { data: result } = unit.isLocal
+        ? await deleteLocalUnit({ variables: { id: String(unit.id) } })
+        : await removeBorrowed({ variables: { id: String(unit.id) } });
+      const response = unit.isLocal ? result?.deleteLocalQualificationUnit : result?.removeUnitFromOtherQualification;
+      if (!response?.success) {
+        setActiveError({ unitId: unit.id, message: response?.message ?? 'Poisto epäonnistui.' });
+        return;
+      }
+      await refetch();
+    } catch (err) {
+      setActiveError({ unitId: unit.id, message: err instanceof Error ? err.message : String(err) });
+    }
+  };
 
   const changeActive = async (unit: Unit, isActive: boolean) => {
     setActiveError(null);
@@ -100,7 +135,9 @@ const QualificationDetails = () => {
   const sections = [
     { key: 'mandatory', title: 'Kaikille pakolliset tutkinnon osat', units: visibleUnits.filter(v => v.unit.isMandatory) },
     { key: 'title', title: 'Tutkintonimikkeen pakolliset tutkinnon osat', units: visibleUnits.filter(v => !v.unit.isMandatory && titlesByUnit.has(v.unit.id)) },
-    { key: 'other', title: 'Muut tutkinnon osat', units: visibleUnits.filter(v => !v.unit.isMandatory && !titlesByUnit.has(v.unit.id)) },
+    { key: 'local', title: 'Paikallisesti tarjottavat tutkinnon osat', units: visibleUnits.filter(v => v.unit.isLocal) },
+    { key: 'borrowed', title: 'Muista tutkinnoista tuodut tutkinnon osat', units: visibleUnits.filter(v => v.unit.isAdded && !v.unit.isLocal) },
+    { key: 'other', title: 'Muut tutkinnon osat', units: visibleUnits.filter(v => !v.unit.isMandatory && !v.unit.isAdded && !v.unit.isLocal && !titlesByUnit.has(v.unit.id)) },
   ].filter(section => section.units.length > 0);
 
   // While searching, every matching unit is open.
@@ -156,12 +193,21 @@ const QualificationDetails = () => {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Tutkinnon osat ja osaamiset</h2>
-          {!term && (
-            <Button variant="outline" size="sm" onClick={() => setOpen(open.length ? [] : q.units.map(u => String(u.id)))}>
-              {open.length ? 'Sulje kaikki' : 'Avaa kaikki'}
+          <div className="flex flex-wrap gap-2">
+            {!term && (
+              <Button variant="outline" size="sm" onClick={() => setOpen(open.length ? [] : q.units.map(u => String(u.id)))}>
+                {open.length ? 'Sulje kaikki' : 'Avaa kaikki'}
+              </Button>
+            )}
+            <Button size="sm" variant="outline" onClick={() => setBorrowOpen(true)}>
+              <Import /> Lisää toisesta tutkinnosta
             </Button>
-          )}
+            <Button size="sm" onClick={() => setLocalUnitDialog(null)}>
+              <Plus /> Lisää paikallinen tutkinnon osa
+            </Button>
+          </div>
         </div>
+        {notice && <p className="rounded-md bg-primary/10 px-3 py-2 text-sm">{notice}</p>}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -193,6 +239,8 @@ const QualificationDetails = () => {
                       <div className="flex min-w-0 flex-1 flex-col gap-1 text-left">
                         <span className={inactive ? 'font-medium text-muted-foreground' : 'font-medium'}>{unit.name}</span>
                         <span className="flex flex-wrap items-center gap-2 text-xs font-normal text-muted-foreground">
+                          {unit.isLocal && <Badge variant="secondary">Paikallinen</Badge>}
+                          {unit.isAdded && !unit.isLocal && unit.borrowedFromName && <Badge variant="secondary">{unit.borrowedFromName}</Badge>}
                           {inactive && <Badge variant="outline">Ei käytössä</Badge>}
                           {unit.scope != null && <span>{unit.scope} osp</span>}
                           <span>{count} osaamista</span>
@@ -210,20 +258,35 @@ const QualificationDetails = () => {
                               ? 'Ei käytössä: tutkinnon osaa ei tarjota valittavaksi HOKSiin, teemoihin eikä harjoittelujaksoihin.'
                               : 'Käytössä.'}
                         </span>
-                        {!unit.isMandatory && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={savingActive}
-                            onClick={() => inactive ? void changeActive(unit, true) : setToDeactivate(unit)}
-                          >
-                            {inactive ? 'Ota käyttöön' : 'Poista käytöstä'}
-                          </Button>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                          {unit.isLocal && (
+                            <Button variant="outline" size="sm" onClick={() => setLocalUnitDialog(unit.id)}>
+                              <Pencil /> Muokkaa
+                            </Button>
+                          )}
+                          {unit.isAdded && (
+                            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" disabled={deleting || removing}
+                              onClick={() => setToDelete(unit)}>
+                              <Trash2 /> {unit.isLocal ? 'Poista' : 'Poista tutkinnosta'}
+                            </Button>
+                          )}
+                          {!unit.isMandatory && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={savingActive}
+                              onClick={() => inactive ? void changeActive(unit, true) : setToDeactivate(unit)}
+                            >
+                              {inactive ? 'Ota käyttöön' : 'Poista käytöstä'}
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       {activeError?.unitId === unit.id && <p className="text-sm text-destructive">{activeError.message}</p>}
                       {groups.length === 0 && (
-                        <p className="text-sm text-muted-foreground">Tutkinnon osalla ei ole ePerusteissa jäsenneltyjä ammattitaitovaatimuksia.</p>
+                        <p className="text-sm text-muted-foreground">
+                          {unit.isLocal ? 'Tutkinnon osalle ei ole lisätty ammattitaitovaatimuksia.' : 'Tutkinnon osalla ei ole ePerusteissa jäsenneltyjä ammattitaitovaatimuksia.'}
+                        </p>
                       )}
                       {groups.map(group => (
                         <div key={group.id}>
@@ -267,6 +330,38 @@ const QualificationDetails = () => {
           setToDeactivate(null);
           if (unit) void changeActive(unit, false);
         }}
+      />
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={toDelete?.isLocal ? `Poistetaanko ${toDelete?.name ?? ''}?` : `Poistetaanko ${toDelete?.name ?? ''} tutkinnosta?`}
+        description={toDelete?.isLocal
+          ? 'Paikallinen tutkinnon osa ja sen ammattitaitovaatimukset poistetaan kaikista perusteista, ja vaatimukset ' +
+            'poistuvat myös projekteista. Käytössä olevaa tutkinnon osaa ei voi poistaa.'
+          : 'Toisesta tutkinnosta tuotu tutkinnon osa poistetaan kaikista tämän tutkinnon perusteista, joihin se on lisätty. ' +
+            'Sen osaamiset poistuvat myös projekteista. Käytössä olevaa tutkinnon osaa ei voi poistaa.'}
+        confirmText={toDelete?.isLocal ? 'Poista' : 'Poista tutkinnosta'}
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          const unit = toDelete;
+          setToDelete(null);
+          if (unit) void removeLocalUnit(unit);
+        }}
+      />
+
+      <BorrowUnitsDialog
+        open={borrowOpen}
+        qualification={q}
+        onClose={() => setBorrowOpen(false)}
+        onSaved={message => { setNotice(message); void refetch(); }}
+      />
+
+      <LocalUnitDialog
+        open={localUnitDialog !== undefined}
+        qualification={q}
+        unitId={localUnitDialog ?? null}
+        onClose={() => setLocalUnitDialog(undefined)}
+        onSaved={() => { void refetch(); }}
       />
     </div>
   );

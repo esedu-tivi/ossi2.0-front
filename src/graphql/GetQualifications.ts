@@ -42,6 +42,9 @@ export const GET_QUALIFICATION = gql`
         scope
         isMandatory
         isActive
+        isLocal
+        isAdded
+        borrowedFromName
         competenceRequirementGroups {
           id
           title

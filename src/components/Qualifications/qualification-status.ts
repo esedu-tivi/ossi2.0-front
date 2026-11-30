@@ -48,3 +48,17 @@ export function validityText(q: QualificationValidity) {
 
 /** Public ePerusteet page of a peruste. */
 export const ePerusteetUrl = (id: number | string) => `https://eperusteet.opintopolku.fi/#/fi/ammatillinen/${id}/tiedot`;
+
+export interface PerusteOption extends QualificationValidity {
+  id: number;
+  diaarinumero: string | null;
+  educationCode: string | null;
+}
+
+/** Versions of the given peruste's qualification (same koulutuskoodi). */
+export const sameQualification = (all: PerusteOption[], qualification: { id: number; educationCode: string | null }) =>
+  all.filter(p => p.id === qualification.id || (qualification.educationCode && p.educationCode === qualification.educationCode));
+
+/** Default choice: the given peruste and every version that has not expired. */
+export const defaultPerusteIds = (options: PerusteOption[], currentId: number) =>
+  new Set(options.filter(p => p.id === currentId || qualificationStatus(p) !== 'expired').map(p => p.id));
