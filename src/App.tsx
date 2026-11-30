@@ -7,6 +7,7 @@ import { USER_SETUP } from './graphql/UserSetup';
 import TeacherDashboard from './components/Routes/teacherDashboard';
 import StudentDashboard from './components/Routes/studentDashboard';
 import StudentInternships from './components/Routes/studentDashboard/StudentInternships';
+import StudentStudies from './components/Routes/studentDashboard/StudentStudies';
 import ProtectedRoute from './ProtectedRoute';
 import Login from './components/Login';
 import TeacherProjectsView from './components/Routes/TeacherProjectsView';
@@ -24,6 +25,8 @@ import Workplaces from './components/Routes/Workplaces';
 import StudentInfo from './components/Routes/StudentInfo';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
+import QualificationList from './components/Qualifications/QualificationList';
+import QualificationDetails from './components/Qualifications/QualificationDetails';
 
 const App = () => {
     const { isAuthenticated, role } = useAuth();
@@ -65,6 +68,7 @@ const App = () => {
             !location.pathname.startsWith('/teacherdashboard') &&
             !location.pathname.startsWith('/teacherprojects') &&
             !location.pathname.startsWith('/qualificationunitparts') &&
+            !location.pathname.startsWith('/qualifications') &&
             !location.pathname.startsWith('/workplaces') &&
             !location.pathname.startsWith('/jobsupervisors')
         ) {
@@ -132,6 +136,7 @@ const App = () => {
             >
                 <Route index element={<StudentDashboard />} />
                 <Route path="harjoittelujaksot" element={<StudentInternships />} />
+                <Route path="opinnot" element={<StudentStudies />} />
             </Route>
             <Route
                 path="/teacherprojects"
@@ -179,6 +184,32 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <ProjectDetails />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/qualifications"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <QualificationList />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/qualifications/:qualificationId"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <QualificationDetails />
                             </AppLayout>
                         }
                     />

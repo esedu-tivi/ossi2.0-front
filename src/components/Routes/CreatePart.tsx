@@ -188,7 +188,8 @@ const CreatePart: React.FC = () => {
         return currentField === 'projectsInOrder'
             ? projectsData?.projects?.projects ?? []
             : currentField === 'parentQualificationUnit'
-            ? qualificationData?.units?.units ?? []
+            // Units taken out of use are not offered.
+            ? (qualificationData?.units?.units ?? []).filter((unit: { isActive?: boolean | null }) => unit.isActive !== false)
             : [];
     };
 

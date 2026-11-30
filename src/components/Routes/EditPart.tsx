@@ -252,7 +252,8 @@ const EditPart: React.FC = () => {
         return currentField === 'projectsInOrder'
             ? projectsData?.projects?.projects ?? []
             : currentField === 'parentQualificationUnit'
-            ? qualificationData?.units?.units ?? []
+            // Units taken out of use are not offered; the current unit stays selected.
+            ? (qualificationData?.units?.units ?? []).filter((unit: { isActive?: boolean | null }) => unit.isActive !== false)
             : [];
     };
 

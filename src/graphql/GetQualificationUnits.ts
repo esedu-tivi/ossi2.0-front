@@ -9,6 +9,7 @@ export const GET_QUALIFICATION_UNITS = gql`
       units {
         id
         name
+        isActive
         parts {
           id
           name

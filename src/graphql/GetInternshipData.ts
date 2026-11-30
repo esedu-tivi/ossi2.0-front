@@ -19,6 +19,7 @@ export const GET_INTERNSHIP_DATA = gql`
     units {
       id
       name
+      isActive
     }
   }
 }

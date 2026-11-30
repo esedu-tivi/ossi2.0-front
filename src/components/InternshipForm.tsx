@@ -267,7 +267,10 @@ const InternshipForm = ({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent style={{ pointerEvents: 'auto' }}>
-                  {(qualificationUnits ?? []).map((unit: { id: string; name: string }) => (
+                  {(qualificationUnits ?? [])
+                    // Units taken out of use are not offered, except the one already chosen.
+                    .filter((unit: { id: string; isActive?: boolean | null }) => unit.isActive !== false || String(unit.id) === String(formData.qualificationUnitId))
+                    .map((unit: { id: string; name: string }) => (
                     <SelectItem key={unit.id} value={String(unit.id)}>
                       {unit.name}
                     </SelectItem>
