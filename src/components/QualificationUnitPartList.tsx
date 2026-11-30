@@ -4,11 +4,14 @@ import { useQuery } from "@apollo/client";
 import { TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pencil, Info, Plus, Trash2 } from "lucide-react";
+import { Pencil, Info, Plus, Trash2, Download } from "lucide-react";
 import { GET_QUALIFICATION_UNIT_PARTS } from "@/graphql/GetQualificationUnitParts";
 import { QualificationUnitPart } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import DeleteThemesDialog, { type ThemeToDelete } from "@/components/common/DeleteThemesDialog";
+import LegacyThemesDialog from "@/components/LegacyOssi/LegacyThemesDialog";
+import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
+import { useAlerts } from "@/context/use-alerts";
 
 const tableHeaderCells: readonly TableHeaderCell[] = [
   {
@@ -42,7 +45,10 @@ const tableHeaderCells: readonly TableHeaderCell[] = [
 ]
 
 const QualificationUnitPartList = () => {
-  const { loading, error, data } = useQuery(GET_QUALIFICATION_UNIT_PARTS);
+  const { loading, error, data, refetch } = useQuery(GET_QUALIFICATION_UNIT_PARTS);
+  const { data: legacyData } = useQuery<{ legacyOssiEnabled: boolean }>(GET_LEGACY_OSSI_ENABLED);
+  const [legacyOpen, setLegacyOpen] = useState(false);
+  const { addAlert } = useAlerts();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [toDelete, setToDelete] = useState<ThemeToDelete[]>([]);
@@ -80,6 +86,12 @@ const QualificationUnitPartList = () => {
           <Plus />
           Lis&auml;&auml; Teema
         </Button>
+        {legacyData?.legacyOssiEnabled && (
+          <Button variant="outline" onClick={() => setLegacyOpen(true)}>
+            <Download />
+            Tuo vanhasta OSSIsta
+          </Button>
+        )}
         <Button onClick={() => navigate("/teacherdashboard/reorderparts")}>
           <Plus />
           J&auml;rjestele Teemoja
@@ -143,6 +155,12 @@ const QualificationUnitPartList = () => {
           const deletedIds = new Set(toDelete.map(theme => String(theme.id)));
           setSelected(prev => new Set([...prev].filter(id => !deletedIds.has(id))));
         }}
+      />
+
+      <LegacyThemesDialog
+        open={legacyOpen}
+        onClose={() => setLegacyOpen(false)}
+        onSaved={message => { addAlert(message, "success"); void refetch(); }}
       />
     </div>
   );
