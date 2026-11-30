@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
-import { Pencil, Trash2 } from "lucide-react";
+import { Download, Pencil, Trash2 } from "lucide-react";
 import DeleteThemesDialog from "@/components/common/DeleteThemesDialog";
 import { GET_QUALIFICATION_UNIT_PART_BY_ID } from "../../graphql/GetQualificationUnitPartById";
 import MarkdownIt from "markdown-it";
@@ -9,14 +9,20 @@ import DOMPurify from "dompurify";
 import BackButton from "@/components/common/back-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import LegacyProjectsDialog from "@/components/LegacyOssi/LegacyProjectsDialog";
+import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
+import { useAlerts } from "@/context/use-alerts";
 
 const QualificationUnitPartDetails = () => {
   const navigate = useNavigate();
   const { partId } = useParams();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [legacyOpen, setLegacyOpen] = useState(false);
+  const { addAlert } = useAlerts();
+  const { data: legacyData } = useQuery<{ legacyOssiEnabled: boolean }>(GET_LEGACY_OSSI_ENABLED);
 
   // Fetch part details using GraphQL query
-  const { loading, error, data } = useQuery(GET_QUALIFICATION_UNIT_PART_BY_ID, {
+  const { loading, error, data, refetch } = useQuery(GET_QUALIFICATION_UNIT_PART_BY_ID, {
     variables: { partId: partId },
     fetchPolicy: "no-cache",
   });
@@ -84,7 +90,15 @@ const QualificationUnitPartDetails = () => {
           </div>
 
           <div>
-            <h3 className="mb-2 text-lg font-semibold">Projektit</h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold">Projektit</h3>
+              {legacyData?.legacyOssiEnabled && (
+                <Button variant="outline" size="sm" onClick={() => setLegacyOpen(true)}>
+                  <Download className="h-4 w-4" />
+                  Tuo vanhasta OSSIsta
+                </Button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2">
               {part.projects && part.projects.length > 0 ? (
                 part.projects.map((project: { id: string; name: string }) => (
@@ -109,6 +123,13 @@ const QualificationUnitPartDetails = () => {
           Muokkaa
         </Button>
       </div>
+
+      <LegacyProjectsDialog
+        open={legacyOpen}
+        part={{ id: part.id, name: part.name, unitName: part.parentQualificationUnit?.name ?? null }}
+        onClose={() => setLegacyOpen(false)}
+        onSaved={message => { addAlert(message, "success"); void refetch(); }}
+      />
 
       <DeleteThemesDialog
         themes={[part]}
