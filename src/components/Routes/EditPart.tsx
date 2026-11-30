@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Undo2, Archive } from 'lucide-react';
+import { Plus, Save, Undo2, Archive, X } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
 import TurndownService from 'turndown';
@@ -152,6 +152,13 @@ const EditPart: React.FC = () => {
             [currentField]: items,
         }));
         setSelectorOpen(false);
+    };
+
+    // Removes the project from this theme only; the project itself is kept.
+    const handleRemoveProject = (projectId: Item['id']) => {
+        const keep = (projects: Item[] = []) => projects.filter(project => String(project.id) !== String(projectId));
+        setFormData((prev) => ({ ...prev, projectsInOrder: keep(prev.projectsInOrder) }));
+        setSelectedItems((prev) => ({ ...prev, projectsInOrder: keep(prev.projectsInOrder) }));
     };
 
     const handleDragEnd = (result: DropResult) => {
@@ -381,14 +388,28 @@ const EditPart: React.FC = () => {
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
                                                 {...provided.dragHandleProps}
-                                                className="mb-1 cursor-grab rounded border bg-white p-3"
+                                                className="mb-1 flex cursor-grab items-center gap-2 rounded border bg-white py-1 pl-3 pr-1"
                                             >
-                                                {project.name}
+                                                <span className="min-w-0 flex-1 py-2">{project.name}</span>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    onClick={() => handleRemoveProject(project.id)}
+                                                    aria-label={`Poista ${project.name} teemasta`}
+                                                    title="Poista teemasta (projekti säilyy)"
+                                                    className="text-muted-foreground hover:text-destructive"
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
                                             </div>
                                         )}
                                         </Draggable>
                                     ))}
                                     {provided.placeholder}
+                                    {formData.projectsInOrder.length === 0 && (
+                                        <p className="p-2 text-sm text-muted-foreground">Ei projekteja.</p>
+                                    )}
                                     </div>
                                 )}
                                 </Droppable>
