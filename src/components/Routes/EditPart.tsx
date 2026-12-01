@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Undo2, Archive, X } from 'lucide-react';
+import { Plus, Save, Undo2, Archive, X, Download } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
 import TurndownService from 'turndown';
@@ -14,19 +14,26 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation, useApolloClient } from '@apollo/client';
 import { EditPartFormData, Item } from '../../FormData';
 import { GET_QUALIFICATION_UNIT_PART_BY_ID } from '../../graphql/GetQualificationUnitPartById';
 import { GET_PROJECTS } from '../../graphql/GetProjects';
 import { GET_QUALIFICATION_UNITS } from '../../graphql/GetQualificationUnits';
 import { GET_QUALIFICATION_UNIT_PARTS } from '../../graphql/GetQualificationUnitParts';
 import { UPDATE_PART } from '../../graphql/UpdatePart';
+import LegacyProjectsDialog from '@/components/LegacyOssi/LegacyProjectsDialog';
+import { GET_LEGACY_OSSI_ENABLED } from '@/graphql/LegacyOssi';
+import { useAlerts } from '@/context/use-alerts';
 
 const EditPart: React.FC = () => {
     const navigate = useNavigate();
     const { partId } = useParams();
     const turndownService = new TurndownService();
     const numericPartId = String(partId);
+    const client = useApolloClient();
+    const { addAlert } = useAlerts();
+    const [legacyOpen, setLegacyOpen] = useState(false);
+    const { data: legacyData } = useQuery<{ legacyOssiEnabled: boolean }>(GET_LEGACY_OSSI_ENABLED);
 
     const [formData, setFormData] = useState<EditPartFormData>({
         name: '',
@@ -84,7 +91,7 @@ const EditPart: React.FC = () => {
         ],
     });
 
-    const { loading: projectsLoading, error: projectsError, data: projectsData } = useQuery(GET_PROJECTS);
+    const { loading: projectsLoading, error: projectsError, data: projectsData, refetch: refetchProjects } = useQuery(GET_PROJECTS);
     const { loading: qualificationLoading, error: qualificationError, data: qualificationData } = useQuery(GET_QUALIFICATION_UNITS);
     const [initialized, setInitialized] = useState(false);
 
@@ -159,6 +166,29 @@ const EditPart: React.FC = () => {
         const keep = (projects: Item[] = []) => projects.filter(project => String(project.id) !== String(projectId));
         setFormData((prev) => ({ ...prev, projectsInOrder: keep(prev.projectsInOrder) }));
         setSelectedItems((prev) => ({ ...prev, projectsInOrder: keep(prev.projectsInOrder) }));
+    };
+
+    // The import saves the links right away. The saved projects that are not on the form
+    // yet are appended to it (keeping unsaved edits), so saving the form does not drop them.
+    const handleLegacyImported = async (message: string) => {
+        addAlert(`${message} Projektit on tallennettu teemaan.`, 'success');
+        try {
+            const { data: fresh } = await client.query({
+                query: GET_QUALIFICATION_UNIT_PART_BY_ID,
+                variables: { partId: numericPartId },
+                fetchPolicy: 'no-cache',
+            });
+            const saved: Item[] = fresh?.part?.part?.projects ?? [];
+            const append = (projects: Item[] = []) => {
+                const ids = new Set(projects.map(project => String(project.id)));
+                return [...projects, ...saved.filter(project => !ids.has(String(project.id)))];
+            };
+            setFormData((prev) => ({ ...prev, projectsInOrder: append(prev.projectsInOrder) }));
+            setSelectedItems((prev) => ({ ...prev, projectsInOrder: append(prev.projectsInOrder) }));
+            void refetchProjects();
+        } catch (err) {
+            console.error('Error reloading projects after the import:', err);
+        }
     };
 
     const handleDragEnd = (result: DropResult) => {
@@ -376,6 +406,18 @@ const EditPart: React.FC = () => {
                                 >
                                     <Plus className="h-4 w-4" />
                                 </Button>
+                                {legacyData?.legacyOssiEnabled && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setLegacyOpen(true)}
+                                        className="ml-auto"
+                                    >
+                                        <Download className="h-4 w-4" />
+                                        Tuo vanhasta OSSIsta
+                                    </Button>
+                                )}
                             </div>
                             <DragDropContext onDragEnd={handleDragEnd}>
                                 <Droppable droppableId="parts-list">
@@ -446,6 +488,17 @@ const EditPart: React.FC = () => {
                 onClose={handleCloseSelector}
                 currentField={currentField ?? ''}
                 updateProjectTags={() => {}}
+            />
+
+            <LegacyProjectsDialog
+                open={legacyOpen}
+                part={{
+                    id: numericPartId,
+                    name: formData.name,
+                    unitName: formData.parentQualificationUnit[0]?.name ?? null,
+                }}
+                onClose={() => setLegacyOpen(false)}
+                onSaved={(message) => { void handleLegacyImported(message); }}
             />
         </div>
     );
