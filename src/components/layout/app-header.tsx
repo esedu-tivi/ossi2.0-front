@@ -24,6 +24,7 @@ function getPageTitle(pathname: string): string {
     return routeTitles[pathname];
   }
   // Handle dynamic routes
+  if (pathname.startsWith('/review/')) return 'Projektin tarkistus';
   if (pathname.startsWith('/project/')) return 'Projektin tiedot';
   if (pathname.startsWith('/workplace/')) return 'Työpaikan tiedot';
   if (pathname.startsWith('/studentprojects/')) return 'Projektin tiedot';

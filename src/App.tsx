@@ -23,11 +23,25 @@ import ReorderParts from './components/Routes/ReorderParts';
 import NewUserLogin from './components/Routes/NewUserLogin';
 import Workplaces from './components/Routes/Workplaces';
 import TeacherSettings from './components/Routes/TeacherSettings';
+import ProjectReview from './components/Review/ProjectReview';
 import StudentInfo from './components/Routes/StudentInfo';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
 import QualificationList from './components/Qualifications/QualificationList';
 import QualificationDetails from './components/Qualifications/QualificationDetails';
+
+// A teacher who opens another address (e.g. after logging in) is taken to the front page.
+// Pages that can be opened from a link, e.g. a notification, must be listed here.
+const TEACHER_PATHS = [
+    '/teacherdashboard',
+    '/teacherprojects',
+    '/qualificationunitparts',
+    '/qualifications',
+    '/workplaces',
+    '/jobsupervisors',
+    '/review',
+    '/settings',
+];
 
 const App = () => {
     const { isAuthenticated, role } = useAuth();
@@ -64,15 +78,7 @@ const App = () => {
 
         const isSetUp = studentData?.amISetUp?.amISetUp;
 
-        if (
-            isTeacher &&
-            !location.pathname.startsWith('/teacherdashboard') &&
-            !location.pathname.startsWith('/teacherprojects') &&
-            !location.pathname.startsWith('/qualificationunitparts') &&
-            !location.pathname.startsWith('/qualifications') &&
-            !location.pathname.startsWith('/workplaces') &&
-            !location.pathname.startsWith('/jobsupervisors')
-        ) {
+        if (isTeacher && !TEACHER_PATHS.some(path => location.pathname.startsWith(path))) {
             navigate('/teacherdashboard');
             hasRedirectedRef.current = true;
         } else if (isStudent && !isSetUp && location.pathname !== '/studentdashboard/newuserlogin') {
@@ -284,6 +290,19 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <StudentInfo />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/review/:studentId/:projectId"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <ProjectReview />
                             </AppLayout>
                         }
                     />

@@ -1,6 +1,6 @@
 // The teacher's returned projects to review on the front page (issue #37): the returns of
 // the teacher's groups, of the projects the teacher teaches and of the tags the teacher
-// follows, oldest first. A row opens the student's projects.
+// follows, oldest first. A row opens the project's review.
 
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
@@ -49,7 +49,7 @@ const ProjectsToReview = () => {
             {projects.map(row => (
               <li key={`${row.student.id}-${row.project.id}`}>
                 <Link
-                  to={`/teacherdashboard/students/${row.student.id}?tab=projektit`}
+                  to={`/review/${row.student.id}/${row.project.id}`}
                   className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="min-w-0 flex-1">
