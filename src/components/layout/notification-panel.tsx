@@ -13,6 +13,7 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import RichText from '@/components/common/RichText';
 
 interface Notification {
   id: string;
@@ -159,9 +160,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                     <h4 className="text-lg font-semibold">
                       Opettajan kommentti
                     </h4>
-                    <p className="mt-1 text-sm">
-                      {selectedNotification.teacherComment}
-                    </p>
+                    <RichText className="mt-1 text-sm" text={selectedNotification.teacherComment} />
                   </div>
                 )}
                 <div className="mt-6 inline-flex items-center rounded-md border bg-muted/50 p-3">
