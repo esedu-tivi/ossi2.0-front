@@ -4,13 +4,13 @@ import { DragDropContext, type DragStart, type DropResult } from '@hello-pangea/
 import { useAlerts } from '@/context/use-alerts';
 import { useStudentProjectActions, type ActionResult } from '@/hooks/useStudentProjectActions';
 import { allowedColumns, projectMove, type DropState, type ProjectColumn } from '@/lib/project-moves';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BaseProject, StudentProject, ProjectStatus, QualificationUnit } from '../../../types';
 import StudentProjectList from './StudentProjectList';
 import StudentInactiveProjectList from './StudentInactiveProjectList';
 import StudentEditProject from './StudentEditProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
+import WorktimeCard from './WorktimeCard';
 
 const StudentDashboard: React.FC = () => {
   const [editOpen, setEditOpen] = useState(false);
@@ -115,14 +115,7 @@ const StudentDashboard: React.FC = () => {
         Mukavaa opiskelupäivää {data.me.user.firstName}
       </h1>
 
-      <Card>
-        <CardHeader className="py-3">
-          <CardTitle>Viestit</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">tulee tähän joskus</p>
-        </CardContent>
-      </Card>
+      <WorktimeCard studentId={data.me.user.id} projects={assignedProjects} />
 
       <p className="text-sm text-muted-foreground">
         Voit siirtää projektin sarakkeesta toiseen raahaamalla: aloita, palauta tai peru projekti.
