@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateInputValue, formatMinutes, startOfWeek, timeInputValue, worktimeSummary } from '../worktime';
+import { daysAgo, dateInputValue, formatMinutes, startOfWeek, timeInputValue, worktimeSummary } from '../worktime';
 
 describe('worktime helpers', () => {
   it('formats minutes as hours and minutes', () => {
@@ -37,5 +37,14 @@ describe('worktimeSummary', () => {
       { key: '2', name: 'B', minutes: 90 },
       { key: 'general', name: 'Yleinen opiskelu', minutes: 45 },
     ]);
+  });
+});
+
+describe('daysAgo', () => {
+  it('tells how many calendar days ago a day was', () => {
+    const now = new Date(2026, 11, 3, 9, 0);
+    expect(daysAgo(new Date(2026, 11, 3, 8, 0), now)).toBe('tänään');
+    expect(daysAgo(new Date(2026, 11, 2, 23, 0), now)).toBe('eilen');
+    expect(daysAgo(new Date(2026, 10, 30, 12, 0), now)).toBe('3 päivää sitten');
   });
 });
