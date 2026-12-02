@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { dateInputValue, formatMinutes, startOfWeek, timeInputValue } from '../worktime';
+
+describe('worktime helpers', () => {
+  it('formats minutes as hours and minutes', () => {
+    expect(formatMinutes(0)).toBe('0 min');
+    expect(formatMinutes(45)).toBe('45 min');
+    expect(formatMinutes(60)).toBe('1 h');
+    expect(formatMinutes(90)).toBe('1 h 30 min');
+    expect(formatMinutes(605)).toBe('10 h 5 min');
+  });
+
+  it('gives the Monday of the week', () => {
+    expect(dateInputValue(startOfWeek(new Date(2026, 11, 2, 15)))).toBe('2026-11-30'); // Wed
+    expect(dateInputValue(startOfWeek(new Date(2026, 10, 30, 8)))).toBe('2026-11-30'); // Mon
+    expect(dateInputValue(startOfWeek(new Date(2026, 11, 6, 23)))).toBe('2026-11-30'); // Sun
+  });
+
+  it('gives values for date and time inputs', () => {
+    const date = new Date(2026, 0, 5, 7, 3);
+    expect(dateInputValue(date)).toBe('2026-01-05');
+    expect(timeInputValue(date)).toBe('07:03');
+  });
+});

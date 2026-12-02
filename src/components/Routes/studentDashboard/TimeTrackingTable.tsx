@@ -17,6 +17,7 @@ import { CREATE_WORKTIME_ENTRY } from '../../../graphql/CreateWorktimeEntry';
 import { DELETE_WORKTIME_ENTRY } from '../../../graphql/DeleteWorktimeEntry';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import { GET_ASSIGNED_PROJECT } from '../../../graphql/GetAssignedProject';
+import { GET_WORKTIME_ENTRIES, GET_WORKTIME_REMINDERS } from '../../../graphql/Worktime';
 
 interface TimeTrackingTableProps {
   project: StudentProject | null;
@@ -32,7 +33,7 @@ interface TimeTrackingListItemProps {
 }
 
 const TimeTrackingListItem: React.FC<TimeTrackingListItemProps> = ({ id, startDate, endDate, description, status }) => {
-  const [deleteEntry] = useMutation(DELETE_WORKTIME_ENTRY, { refetchQueries: [GET_STUDENT_PROJECTS] });
+  const [deleteEntry] = useMutation(DELETE_WORKTIME_ENTRY, { refetchQueries: [GET_STUDENT_PROJECTS, GET_ASSIGNED_PROJECT, GET_WORKTIME_ENTRIES, GET_WORKTIME_REMINDERS] });
 
   const timeDifference = endDate.valueOf() - startDate.valueOf();
   const minutes = Math.floor(timeDifference / 1000 / 60) % 60;
@@ -63,7 +64,7 @@ const TimeTrackingListItem: React.FC<TimeTrackingListItemProps> = ({ id, startDa
 const TimeTrackingTable: React.FC<TimeTrackingTableProps> = ({ project, studentId }) => {
   const [formData, setFormData] = useState({ date: '', startTime: '', endTime: '', description: '' });
 
-  const [createWorktimeEntry] = useMutation(CREATE_WORKTIME_ENTRY, { refetchQueries: [GET_ASSIGNED_PROJECT], onCompleted: (data) => console.log(data) });
+  const [createWorktimeEntry] = useMutation(CREATE_WORKTIME_ENTRY, { refetchQueries: [GET_ASSIGNED_PROJECT, GET_STUDENT_PROJECTS, GET_WORKTIME_ENTRIES, GET_WORKTIME_REMINDERS] });
 
   const handleChange = (content: string, field: 'date' | 'startTime' | 'endTime' | 'description') => {
     setFormData({ ...formData, [field]: content });
