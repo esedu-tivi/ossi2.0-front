@@ -7,7 +7,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
-import { CheckCircle2, Clock, Settings, TriangleAlert } from 'lucide-react';
+import { BookOpen, CheckCircle2, Clock, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -88,7 +88,6 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   const [daysUsed, setDaysUsed] = useState(0);
   const [recentlySaved, setRecentlySaved] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The project whose saved plan and report are in formData. The form is filled once per
   // project, so a refetch (e.g. after adding a worktime entry) does not overwrite unsaved text.
@@ -208,18 +207,29 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   };
 
   const handleCancelProject = async () => {
-    setMenuOpen(false);
+    const entries = project.worktimeEntries?.length ?? 0;
     const confirmed = await confirm({
-      title: 'Peruuta projekti',
-      description: 'Haluatko varmasti peruuttaa projektin?',
-      confirmText: 'Kyllä',
-      cancelText: 'Ei',
+      title: 'Peru projektin valinta',
+      description: 'Projekti poistuu Työn alla -listasta ja palaa valittavien projektien joukkoon. '
+        + 'Projektiin kirjoitettu suunnitelma ja raportti'
+        + (entries > 0 ? ` sekä ${entries} ${entries === 1 ? 'työaikakirjaus' : 'työaikakirjausta'}` : '')
+        + ' poistetaan.',
+      confirmText: 'Peru valinta',
+      cancelText: 'Peruuta',
     });
-    if (confirmed) {
-      setProjectId(null);
-      await unassignProject({ variables: { studentId, projectId: project.parentProject.id } });
-      onClose();
+    if (!confirmed) return;
+    setError(null);
+    try {
+      const { data: result } = await unassignProject({ variables: { studentId, projectId: project.parentProject.id } });
+      const response = result?.unassignProjectFromStudent;
+      if (!response?.success) return setError(response?.message ?? 'Projektin valintaa ei voitu perua.');
+    } catch (err) {
+      return setError(err instanceof Error ? err.message : String(err));
     }
+    const name = project.parentProject.name;
+    setProjectId(null);
+    onClose();
+    addAlert(`Projektin ${name} valinta peruttu.`, 'success');
   };
 
   const progressPercent = project.parentProject.duration > 0
@@ -232,36 +242,9 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>{project.parentProject.name}</DialogTitle>
           <DialogDescription className="sr-only">Projektin suunnitelma, raportti ja työaikakirjaukset</DialogDescription>
-          <div className="relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Projektin asetukset"
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
-            {menuOpen && (
-              <div className="absolute right-0 top-full z-50 mt-1 min-w-[200px] rounded-md border bg-popover p-1 shadow-md">
-                <button
-                  className="w-full rounded-sm px-3 py-2 text-left text-sm transition-colors hover:bg-accent"
-                  onClick={() => { setDescriptionOpen(true); setMenuOpen(false); }}
-                  aria-label="Avaa projektin kuvaus"
-                >
-                  Projektin kuvaus
-                </button>
-                {project.projectStatus === ProjectStatus.Working && (
-                  <button
-                    className="w-full rounded-sm px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-accent"
-                    onClick={handleCancelProject}
-                    aria-label="Peruuta projekti"
-                  >
-                    Peruuta projekti
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <Button variant="outline" size="sm" onClick={() => setDescriptionOpen(true)}>
+            <BookOpen className="h-4 w-4" /> Projektin kuvaus
+          </Button>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -325,7 +308,14 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
               <div className="flex items-center justify-between pt-2">
                 <div className="flex flex-col gap-2">
                   {recentlySaved && <p className="text-sm text-muted-foreground">Tallennettu</p>}
-                  <Button variant="outline" onClick={handleSave}>Tallenna muutokset</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={handleSave}>Tallenna muutokset</Button>
+                    {project.projectStatus === ProjectStatus.Working && (
+                      <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleCancelProject}>
+                        Peru projektin valinta
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <Button onClick={handleReturn}>
                   {project.projectStatus === ProjectStatus.Rejected ? 'Palauta korjattu projekti' : 'Palauta projekti'}
