@@ -1,7 +1,7 @@
 import { gql } from '@apollo/client';
 
 export const GET_NOTIFICATIONS = gql`
-  query {
+  query Notifications {
     notifications {
       message
       status
@@ -13,6 +13,13 @@ export const GET_NOTIFICATIONS = gql`
           time
           project {
             id
+            name
+          }
+          student {
+            id
+            firstName
+            lastName
+            groupName
           }
         }
         ... on ProjectUpdateNotification {
@@ -22,15 +29,18 @@ export const GET_NOTIFICATIONS = gql`
           time
           project {
             id
+            name
           }
         }
         ... on ProjectStatusChangeNotification {
           id
           hasBeenRead
           message
+          status
           time
           project {
             id
+            name
           }
           teacherComment
         }
