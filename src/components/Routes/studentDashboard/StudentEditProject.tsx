@@ -6,7 +6,7 @@
 //   ACCEPTED  read only, with the teacher's feedback
 
 import React, { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client';
 import { BookOpen, CheckCircle2, Clock, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,15 +18,12 @@ import {
 } from '@/components/ui/dialog';
 import PlateEditor from '@/components/common/plate-editor';
 import RichText from '@/components/common/RichText';
-import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useAlerts } from '@/context/use-alerts';
+import { useStudentProjectActions, type ActionResult } from '@/hooks/useStudentProjectActions';
 import { hasRichTextContent } from '@/lib/rich-text';
 import { isEditableStatus } from '@/lib/project-status';
 import { ProjectStatus, StudentProject } from '../../../types';
 import TimeTrackingTable from './TimeTrackingTable';
-import { UPDATE_STUDENT_PROJECT } from '../../../graphql/UpdateStudentProject';
-import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
-import { UNASSIGN_STUDENT_PROJECT } from '../../../graphql/UnassignStudentProject';
 import ProjectDescription from './ProjectDescription';
 import { GET_ASSIGNED_PROJECT } from '../../../graphql/GetAssignedProject';
 
@@ -37,8 +34,6 @@ interface StudentEditProjectProps {
   projectId: number | null;
   setProjectId: (id: number | null) => void;
 }
-
-type UpdateResult = { updateStudentProject: { success: boolean; message: string | null } | null };
 
 const formatDate = (date: string | null | undefined) => (date ? new Date(date).toLocaleDateString('fi-FI') : '');
 
@@ -93,15 +88,11 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   // project, so a refetch (e.g. after adding a worktime entry) does not overwrite unsaved text.
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
 
-  const { confirm, ConfirmDialog } = useConfirmDialog();
   const { addAlert } = useAlerts();
+  const actions = useStudentProjectActions(studentId);
+  const { ConfirmDialog } = actions;
 
   const { data, loading } = useQuery(GET_ASSIGNED_PROJECT, { variables: { projectId }, skip: projectId === null });
-
-  const [unassignProject] = useMutation(UNASSIGN_STUDENT_PROJECT, { refetchQueries: [GET_STUDENT_PROJECTS] });
-  const [updateProject] = useMutation<UpdateResult>(UPDATE_STUDENT_PROJECT, {
-    refetchQueries: [GET_ASSIGNED_PROJECT, GET_STUDENT_PROJECTS],
-  });
 
   useEffect(() => {
     if (loading || !projectId || !data) {
@@ -139,19 +130,14 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
     setFormData(prev => ({ ...prev, [field]: content }));
   };
 
-  /** Saves the plan and report, optionally with a new status. Returns the error message, or null. */
-  const saveProject = async (projectStatus?: ProjectStatus): Promise<string | null> => {
-    if (!formLoaded) return null;
-    const update = editable
-      ? { projectPlan: formData.plan, projectReport: formData.report, ...(projectStatus ? { projectStatus } : {}) }
-      : { projectStatus };
-    try {
-      const { data: result } = await updateProject({ variables: { studentId, projectId: project.parentProject.id, update } });
-      const response = result?.updateStudentProject;
-      return response?.success ? null : response?.message ?? 'Tallennus epäonnistui.';
-    } catch (err) {
-      return err instanceof Error ? err.message : String(err);
-    }
+  /** Saves the plan and report. Returns the error message, or null. */
+  const saveProject = async (): Promise<string | null> =>
+    formLoaded ? actions.saveProject(project, { projectPlan: formData.plan, projectReport: formData.report }) : null;
+
+  /** Shows why an action was not made; closes the dialog when asked. */
+  const after = (result: ActionResult, close = false) => {
+    if (result.error) setError(result.error);
+    else if (result.done && close) onClose();
   };
 
   const handleSave = async () => {
@@ -172,64 +158,19 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
 
   const handleReturn = async () => {
     setError(null);
-    const missing = [
-      !hasRichTextContent(formData.report) && 'raportti',
-      (project.worktimeEntries?.length ?? 0) === 0 && 'työaikakirjaus',
-    ].filter(Boolean);
-    if (missing.length) {
-      return setError(`Projektia ei voi vielä palauttaa: ${missing.join(' ja ')} ${missing.length > 1 ? 'puuttuvat' : 'puuttuu'}.`);
-    }
-    const confirmed = await confirm({
-      title: project.projectStatus === ProjectStatus.Rejected ? 'Palauta korjattu projekti' : 'Palauta projekti',
-      description: 'Projekti lähetetään opettajalle tarkistettavaksi. Palautuksen jälkeen et voi muokata sitä, ellet peru palautusta ennen tarkistusta.',
-      confirmText: 'Palauta',
-      cancelText: 'Peruuta',
-    });
-    if (!confirmed) return;
-    const message = await saveProject(ProjectStatus.Returned);
-    if (message) return setError(message);
-    addAlert('Projekti palautettu tarkistettavaksi.', 'success');
-    onClose();
+    after(await actions.returnProject(project, { projectPlan: formData.plan, projectReport: formData.report }), true);
   };
 
   const handleCancelReturn = async () => {
     setError(null);
-    const confirmed = await confirm({
-      title: 'Peru palautus',
-      description: 'Projekti siirtyy takaisin työn alle, ja voit täydentää sitä ennen kuin palautat sen uudelleen.',
-      confirmText: 'Peru palautus',
-      cancelText: 'Peruuta',
-    });
-    if (!confirmed) return;
-    const message = await saveProject(ProjectStatus.Working);
-    if (message) return setError(message);
-    addAlert('Palautus peruttu. Projekti on taas työn alla.', 'success');
+    after(await actions.cancelReturn(project));
   };
 
   const handleCancelProject = async () => {
-    const entries = project.worktimeEntries?.length ?? 0;
-    const confirmed = await confirm({
-      title: 'Peru projektin valinta',
-      description: 'Projekti poistuu Työn alla -listasta ja palaa valittavien projektien joukkoon. '
-        + 'Projektiin kirjoitettu suunnitelma ja raportti'
-        + (entries > 0 ? ` sekä ${entries} ${entries === 1 ? 'työaikakirjaus' : 'työaikakirjausta'}` : '')
-        + ' poistetaan.',
-      confirmText: 'Peru valinta',
-      cancelText: 'Peruuta',
-    });
-    if (!confirmed) return;
     setError(null);
-    try {
-      const { data: result } = await unassignProject({ variables: { studentId, projectId: project.parentProject.id } });
-      const response = result?.unassignProjectFromStudent;
-      if (!response?.success) return setError(response?.message ?? 'Projektin valintaa ei voitu perua.');
-    } catch (err) {
-      return setError(err instanceof Error ? err.message : String(err));
-    }
-    const name = project.parentProject.name;
-    setProjectId(null);
-    onClose();
-    addAlert(`Projektin ${name} valinta peruttu.`, 'success');
+    const result = await actions.cancelSelection(project);
+    if (result.done) setProjectId(null);
+    after(result, true);
   };
 
   const progressPercent = project.parentProject.duration > 0
