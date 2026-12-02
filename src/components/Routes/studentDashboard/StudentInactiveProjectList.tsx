@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Draggable, Droppable } from '@hello-pangea/dnd';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { columnClassName, type DropState } from '@/lib/project-moves';
 import { BaseProject, UnitPart } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 
@@ -11,6 +14,7 @@ interface StudentInactiveProjectListProps {
     projectId: number;
   }[];
   openEditProject: (project: BaseProject) => void;
+  dropState?: DropState;
 }
 
 interface UnitPartAccordionProps {
@@ -42,12 +46,18 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
       {isExpanded && (
         <div className="px-4 pb-3">
           <div className="flex flex-col gap-1">
-            {inactiveProjects.map((project) => (
-              <StudentProjectListItem
-                key={project.id}
-                project={project}
-                openEditProject={() => openEditProject(project)}
-              />
+            {/* Only one theme is open at a time, so the indexes run from 0 in the column. */}
+            {inactiveProjects.map((project, index) => (
+              <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} disableInteractiveElementBlocking>
+                {(drag, dragSnapshot) => (
+                  <StudentProjectListItem
+                    project={project}
+                    openEditProject={() => openEditProject(project)}
+                    drag={drag}
+                    isDragging={dragSnapshot.isDragging}
+                  />
+                )}
+              </Draggable>
             ))}
           </div>
         </div>
@@ -56,7 +66,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
   );
 };
 
-const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({ title, unitParts, projects, openEditProject }) => {
+const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({ title, unitParts, projects, openEditProject, dropState }) => {
   const [expanded, setExpanded] = useState<number | false>(false);
   const [activeProjectIds, setActiveProjectIds] = useState<number[]>([]);
 
@@ -73,22 +83,28 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
   };
 
   return (
-    <Card className="min-h-[240px]">
+    <Card className={columnClassName(dropState)}>
       <CardHeader className="bg-primary rounded-t-xl px-6 py-3">
         <CardTitle className="text-center text-primary-foreground">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
-        {unitParts.map((part) => (
-          <UnitPartAccordion
-            key={part.id}
-            unitPart={part}
-            activeProjectIds={activeProjectIds}
-            expanded={expanded}
-            handleChange={handleChange}
-            openEditProject={handleOpenEditProject}
-          />
-        ))}
-      </CardContent>
+      {/* Dropping a project at work anywhere in the column cancels its selection. */}
+      <Droppable droppableId="available" isDropDisabled={dropState === 'blocked'}>
+        {(provided, snapshot) => (
+          <div ref={provided.innerRef} {...provided.droppableProps} className={cn('min-h-[160px] flex-1 rounded-b-xl pt-6', snapshot.isDraggingOver && 'bg-primary/5')}>
+            {unitParts.map((part) => (
+              <UnitPartAccordion
+                key={part.id}
+                unitPart={part}
+                activeProjectIds={activeProjectIds}
+                expanded={expanded}
+                handleChange={handleChange}
+                openEditProject={handleOpenEditProject}
+              />
+            ))}
+            <div className="hidden">{provided.placeholder}</div>
+          </div>
+        )}
+      </Droppable>
     </Card>
   );
 };

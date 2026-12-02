@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
+import { DragDropContext, type DragStart, type DropResult } from '@hello-pangea/dnd';
+import { useAlerts } from '@/context/use-alerts';
+import { useStudentProjectActions, type ActionResult } from '@/hooks/useStudentProjectActions';
+import { allowedColumns, projectMove, type DropState, type ProjectColumn } from '@/lib/project-moves';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BaseProject, StudentProject, ProjectStatus, QualificationUnit } from '../../../types';
 import StudentProjectList from './StudentProjectList';
@@ -14,7 +18,13 @@ const StudentDashboard: React.FC = () => {
   const [selectedEditProject, setSelectedEditProject] = useState<number | null>(null);
   const [selectedAssignProject, setSelectedAssignProject] = useState<BaseProject | null>(null);
 
+  // While a project is dragged: its column and the columns it can be dropped on.
+  const [dragging, setDragging] = useState<{ from: ProjectColumn; targets: ProjectColumn[] } | null>(null);
+
   const { loading, data, startPolling, stopPolling } = useQuery(GET_STUDENT_PROJECTS);
+  const { addAlert } = useAlerts();
+  const actions = useStudentProjectActions(data?.me?.user?.id ?? 0);
+  const { ConfirmDialog } = actions;
 
   useEffect(() => {
     if (loading || !data) {
@@ -57,6 +67,48 @@ const StudentDashboard: React.FC = () => {
     setAssignOpen(false);
   };
 
+  const unitParts = assignedQualificationUnits.flatMap((u: QualificationUnit) => u.parts);
+  const assignedById = (id: string) =>
+    assignedProjects.find((p: StudentProject) => String(p.parentProject.id) === id) as StudentProject | undefined;
+  const availableById = (id: string) =>
+    unitParts.flatMap((part: { projects: BaseProject[] }) => part.projects).find((p: BaseProject) => String(p.id) === id) as BaseProject | undefined;
+
+  /** The project of a dragged item ("assigned-12" or "available-12"). */
+  const draggedProject = (draggableId: string) => {
+    const [kind, id] = draggableId.split('-');
+    return kind === 'assigned' ? { assigned: assignedById(id) } : { available: availableById(id) };
+  };
+
+  const handleDragStart = (start: DragStart) => {
+    const { assigned } = draggedProject(start.draggableId);
+    const from = start.source.droppableId as ProjectColumn;
+    setDragging({ from, targets: allowedColumns(from, assigned?.projectStatus) });
+  };
+
+  // A drop is a shortcut to the same action as the buttons; the project moves when the
+  // projects are fetched again after the action, and stays where it was when cancelled.
+  const handleDragEnd = async (result: DropResult) => {
+    setDragging(null);
+    if (!result.destination) return;
+    const from = result.source.droppableId as ProjectColumn;
+    const to = result.destination.droppableId as ProjectColumn;
+    const { assigned, available } = draggedProject(result.draggableId);
+    const move = projectMove(from, to, assigned?.projectStatus);
+    if (!move) return;
+
+    let outcome: ActionResult = { done: false };
+    if (move === 'assign' && available) return handleOpenAssignProject(available);
+    if (!assigned) return;
+    if (move === 'return') outcome = await actions.returnProject(assigned);
+    if (move === 'cancelReturn') outcome = await actions.cancelReturn(assigned);
+    if (move === 'cancelSelection') outcome = await actions.cancelSelection(assigned);
+    if (outcome.error) addAlert(outcome.error, 'error');
+  };
+
+  // The project's own column stays as it is: dropping it back there does nothing.
+  const dropState = (column: ProjectColumn): DropState =>
+    dragging === null || column === dragging.from ? null : dragging.targets.includes(column) ? 'allowed' : 'blocked';
+
   return (
     <div className="space-y-4 p-2">
       <h1 className="py-2 text-center text-2xl font-bold">
@@ -72,36 +124,49 @@ const StudentDashboard: React.FC = () => {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StudentInactiveProjectList
-          title="Projektit"
-          unitParts={assignedQualificationUnits.flatMap((u: QualificationUnit) => u.parts)}
-          projects={assignedProjects}
-          openEditProject={handleOpenAssignProject}
-        />
-        <StudentProjectList
-          title="Työn alla"
-          projects={[
-            // Projects returned for corrections first.
-            ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Rejected),
-            ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Working),
-          ]}
-          openEditProject={handleOpenEditProject}
-        />
-        <StudentProjectList
-          title="Palautetut"
-          projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Returned)}
-          openEditProject={handleOpenEditProject}
-        />
-        <StudentProjectList
-          title="Valmiit"
-          projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Accepted)}
-          openEditProject={handleOpenEditProject}
-        />
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Voit siirtää projektin sarakkeesta toiseen raahaamalla: aloita, palauta tai peru projekti.
+      </p>
+      <DragDropContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <StudentInactiveProjectList
+            title="Projektit"
+            unitParts={unitParts}
+            projects={assignedProjects}
+            openEditProject={handleOpenAssignProject}
+            dropState={dropState('available')}
+          />
+          <StudentProjectList
+            title="Työn alla"
+            column="working"
+            dropState={dropState('working')}
+            projects={[
+              // Projects returned for corrections first.
+              ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Rejected),
+              ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Working),
+            ]}
+            openEditProject={handleOpenEditProject}
+          />
+          <StudentProjectList
+            title="Palautetut"
+            column="returned"
+            dropState={dropState('returned')}
+            projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Returned)}
+            openEditProject={handleOpenEditProject}
+          />
+          <StudentProjectList
+            title="Valmiit"
+            column="accepted"
+            dropState={dropState('accepted')}
+            projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Accepted)}
+            openEditProject={handleOpenEditProject}
+          />
+        </div>
+      </DragDropContext>
 
       <StudentEditProject open={editOpen} onClose={handleCloseEditProject} studentId={data.me.user.id} projectId={selectedEditProject} setProjectId={setSelectedEditProject} />
       <StudentAssignProject open={assignOpen} onClose={handleCloseAssignProject} studentId={data.me.user.id} project={selectedAssignProject} />
+      <ConfirmDialog />
     </div>
   );
 };

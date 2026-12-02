@@ -1,15 +1,23 @@
+// Starting a project: the student can write a plan, which is saved with the project
+// (issue #43). The report is written later in the project dialog.
 import React, { useEffect, useState } from 'react';
-import { useMutation } from '@apollo/client';
+import { useApolloClient, useMutation } from '@apollo/client';
+import { BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import PlateEditor from '@/components/common/plate-editor';
+import { useAlerts } from '@/context/use-alerts';
+import { hasRichTextContent } from '@/lib/rich-text';
 import { BaseProject } from '../../../types';
 import { ASSIGN_STUDENT_PROJECT } from '../../../graphql/AssignStudentProject';
+import { UPDATE_STUDENT_PROJECT } from '../../../graphql/UpdateStudentProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import ProjectDescription from './ProjectDescription';
 
@@ -20,67 +28,82 @@ interface StudentAssignProjectProps {
   project: BaseProject | null;
 }
 
+type Response = { success: boolean; message: string | null } | null | undefined;
+
 const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClose, studentId, project }) => {
-  const [formData, setFormData] = useState({ plan: '', report: '' });
+  const [plan, setPlan] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
-  const [assignProject] = useMutation(ASSIGN_STUDENT_PROJECT, { refetchQueries: [GET_STUDENT_PROJECTS] });
+  const { addAlert } = useAlerts();
+  const [assignProject] = useMutation<{ assignProjectToStudent: Response }>(ASSIGN_STUDENT_PROJECT);
+  const [updateProject] = useMutation<{ updateStudentProject: Response }>(UPDATE_STUDENT_PROJECT);
+  const client = useApolloClient();
 
   useEffect(() => {
-    if (!project) return;
-    setFormData({ plan: '', report: '' });
+    if (!open) return;
+    setPlan('');
+    setError(null);
   }, [open, project]);
 
   if (!project) {
     return null;
   }
 
-  const handleChange = (content: string, field: 'plan' | 'report') => {
-    setFormData({ ...formData, [field]: content });
-  };
-
-  const handleClose = async () => {
-    onClose();
-    setFormData({ plan: '', report: '' });
-  };
-
   const startProject = async () => {
-    if (!project?.duration) {
-      console.log('duration is undefined');
-      return;
+    setError(null);
+    setSaving(true);
+    try {
+      const { data } = await assignProject({ variables: { studentId, projectId: project.id } });
+      const assigned = data?.assignProjectToStudent;
+      if (!assigned?.success) {
+        setError(assigned?.message ?? 'Projektin aloitus epäonnistui.');
+        return;
+      }
+      if (hasRichTextContent(plan)) {
+        const { data: saved } = await updateProject({
+          variables: { studentId, projectId: project.id, update: { projectPlan: plan } },
+        });
+        if (!saved?.updateStudentProject?.success) {
+          addAlert(`Projekti aloitettiin, mutta suunnitelmaa ei tallennettu: ${saved?.updateStudentProject?.message ?? 'tuntematon virhe'}`, 'error', true);
+        }
+      }
+      await client.refetchQueries({ include: [GET_STUDENT_PROJECTS] });
+      addAlert(`Projekti ${project.name} aloitettu.`, 'success');
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
     }
-
-    await assignProject({ variables: { studentId, projectId: project.id } });
-
-    onClose();
-    setFormData({ plan: '', report: '' });
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(); }}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader className="flex flex-row items-center justify-between">
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen && !saving) onClose(); }}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader className="flex flex-row items-center justify-between gap-2">
           <DialogTitle className="flex-1">{project.name}</DialogTitle>
-          <Button variant="outline" onClick={() => setDescriptionOpen(true)}>
-            Projektin kuvaus
+          <DialogDescription className="sr-only">Projektin aloitus ja suunnitelma</DialogDescription>
+          <Button variant="outline" size="sm" onClick={() => setDescriptionOpen(true)}>
+            <BookOpen className="h-4 w-4" /> Projektin kuvaus
           </Button>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="space-y-2">
           <PlateEditor
-            height={180}
+            height={220}
             label="Suunnitelma"
-            value={formData.plan}
-            onChange={(content) => handleChange(content, 'plan')}
+            value={plan}
+            onChange={setPlan}
           />
-          <PlateEditor
-            height={180}
-            label="Raportti"
-            value={formData.report}
-            onChange={(content) => handleChange(content, 'report')}
-          />
-          <div>
-            <Button onClick={() => startProject()}>Aloita projekti</Button>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Suunnitelman voi kirjoittaa nyt tai myöhemmin. Raportti kirjoitetaan projektin lopuksi.
+          </p>
         </div>
+        <DialogFooter className="items-center gap-2">
+          {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
+          <Button variant="outline" onClick={onClose} disabled={saving}>Peruuta</Button>
+          <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : 'Aloita projekti'}</Button>
+        </DialogFooter>
       </DialogContent>
       <ProjectDescription project={project} descriptionOpen={descriptionOpen} onClose={() => setDescriptionOpen(false)} />
     </Dialog>
