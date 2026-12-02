@@ -37,3 +37,14 @@ export const GET_WORKTIME_REMINDERS = gql`
     }
   }
 `;
+
+/** Teacher: after how many weekdays without worktime the student is reminded; 0 or null = no reminder. */
+export const SET_WORKTIME_REMINDER_DAYS = gql`
+  mutation SetWorktimeReminderDays($studentId: ID!, $days: Int) {
+    setWorktimeReminderDays(studentId: $studentId, days: $days) {
+      success
+      message
+      reminderDays
+    }
+  }
+`;

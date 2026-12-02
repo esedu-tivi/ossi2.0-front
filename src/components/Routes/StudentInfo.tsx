@@ -8,6 +8,7 @@ import { useQuery } from "@apollo/client";
 import { GET_STUDENT } from "../../graphql/GetStudent";
 import { Student } from "../../types";
 import BackButton from "@/components/common/back-button";
+import StudentWorktime from "@/components/Worktime/StudentWorktime";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
@@ -32,6 +33,7 @@ const StudentInfo = () => {
           <TabsTrigger value="hoks">HOKS</TabsTrigger>
           <TabsTrigger value="projektit">Projektit</TabsTrigger>
           <TabsTrigger value="harjoittelujaksot">Harjoittelujaksot</TabsTrigger>
+          <TabsTrigger value="tyoaika">Työaika</TabsTrigger>
         </TabsList>
         <TabsContent value="opinnot">
           <EditStudies student={student} />
@@ -44,6 +46,9 @@ const StudentInfo = () => {
         </TabsContent>
         <TabsContent value="harjoittelujaksot">
           <Internships student={student} />
+        </TabsContent>
+        <TabsContent value="tyoaika">
+          <StudentWorktime studentId={String(studentId)} />
         </TabsContent>
       </Tabs>
     </div>
