@@ -39,7 +39,10 @@ const ProjectsToReview = () => {
         {error && <p className="text-sm text-destructive">Haku epäonnistui: {error.message}</p>}
         {response && !response.success && <p className="text-sm text-destructive">{response.message ?? 'Haku epäonnistui.'}</p>}
         {response?.success && projects.length === 0 && (
-          <p className="text-sm text-muted-foreground">Ei tarkistettavia palautuksia. Tässä näkyvät ryhmiesi, opettamiesi projektien ja seuraamiesi tagien palautukset.</p>
+          <p className="text-sm text-muted-foreground">
+            Ei tarkistettavia palautuksia. Tässä näkyvät seuraamiesi ryhmien, projektien ja tagien palautukset.{' '}
+            <Link to="/settings" className="text-primary underline-offset-4 hover:underline">Valitse seurattavat asetuksista</Link>.
+          </p>
         )}
         {projects.length > 0 && (
           <ul className="divide-y rounded-md border">

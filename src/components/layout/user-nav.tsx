@@ -2,7 +2,7 @@ import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { useMsal } from '@azure/msal-react';
-import { Bell, LogOut, RefreshCw } from 'lucide-react';
+import { Bell, LogOut, RefreshCw, Settings } from 'lucide-react';
 import AuthContext, { useAuth } from '@/utils/auth-context';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -105,6 +105,12 @@ export function UserNav() {
             <RefreshCw className="mr-2 size-4" />
             Vaihda roolia
           </DropdownMenuItem>
+          {role === 'teacher' && (
+            <DropdownMenuItem onClick={() => navigate('/settings')}>
+              <Settings className="mr-2 size-4" />
+              Asetukset
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={onLogOut}>
             <LogOut className="mr-2 size-4" />
             Kirjaudu ulos

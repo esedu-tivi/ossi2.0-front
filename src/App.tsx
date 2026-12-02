@@ -22,6 +22,7 @@ import EditPart from './components/Routes/EditPart';
 import ReorderParts from './components/Routes/ReorderParts';
 import NewUserLogin from './components/Routes/NewUserLogin';
 import Workplaces from './components/Routes/Workplaces';
+import TeacherSettings from './components/Routes/TeacherSettings';
 import StudentInfo from './components/Routes/StudentInfo';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
@@ -283,6 +284,19 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <StudentInfo />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/settings"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <TeacherSettings />
                             </AppLayout>
                         }
                     />

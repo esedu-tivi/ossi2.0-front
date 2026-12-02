@@ -16,6 +16,7 @@ const routeTitles: Record<string, string> = {
   '/teacherprojects': 'Projektit',
   '/qualificationunitparts': 'Teemat',
   '/workplaces': 'Työpaikat',
+  '/settings': 'Asetukset',
 };
 
 function getPageTitle(pathname: string): string {

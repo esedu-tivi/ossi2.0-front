@@ -8,6 +8,7 @@ import {
   Building2,
   Award,
   ClipboardList,
+  Settings,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -36,6 +37,7 @@ const teacherMenu: MenuItem[] = [
   { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
+  { text: 'Asetukset', icon: <Settings className="size-4" />, route: '/settings' },
 ];
 
 const studentMenu: MenuItem[] = [
