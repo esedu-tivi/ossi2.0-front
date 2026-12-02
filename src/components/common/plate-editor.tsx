@@ -478,6 +478,13 @@ const PlateEditor = ({
   const setFromHtml = useCallback(
     (html: string) => {
       skipRef.current = true;
+      // Plain text (no tags) is shown as paragraphs; the HTML parser would drop it.
+      if (!/<[a-z][^>]*>/i.test(html)) {
+        html = html
+          .split(/\r?\n/)
+          .map(line => `<p>${line.replace(/&(?![a-z#0-9]+;)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`)
+          .join('');
+      }
       try {
         const deserialized = editor.api.html.deserialize({ element: html });
         editor.tf.setValue(deserialized as Value);

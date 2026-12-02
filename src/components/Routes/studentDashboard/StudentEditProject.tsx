@@ -32,6 +32,9 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   const [recentlySaved, setRecentlySaved] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // The project whose saved plan and report are in formData. The form is filled once per
+  // project, so a refetch (e.g. after adding a worktime entry) does not overwrite unsaved text.
+  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
 
   const { confirm, ConfirmDialog } = useConfirmDialog();
 
@@ -51,10 +54,16 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
     }
     const assignedProject = data.me.user.assignedProjectSingle.project;
 
+    if (loadedProjectId !== projectId) {
+      setFormData((prevFormData) => ({
+        ...prevFormData,
+        plan: assignedProject.projectPlan ?? '',
+        report: assignedProject.projectReport ?? '',
+      }));
+      setLoadedProjectId(projectId);
+    }
     setFormData((prevFormData) => ({
       ...prevFormData,
-      plan: assignedProject.projectPlan,
-      report: assignedProject.projectReport,
       message: assignedProject.teacherComment === '' ? 'Feedback not provided' : assignedProject.teacherComment,
     }));
 
@@ -63,11 +72,14 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
       timeDifference = (assignedProject.deadline?.valueOf() - assignedProject.startDate?.valueOf()) - (assignedProject.deadline?.valueOf() - new Date().valueOf());
     }
     setDaysUsed(Math.floor(timeDifference / 1000 / 60 / 60 / 24));
-  }, [data, loading, projectId]);
+  }, [data, loading, projectId, loadedProjectId]);
 
   if (loading || !projectId || !data) {
     return null;
   }
+  // The editors read their content when they are created, so they are created only
+  // after the saved plan and report of this project are in formData.
+  const formLoaded = loadedProjectId === projectId;
 
   const handleChange = (content: string, field: 'plan' | 'report') => {
     const newContent = content;
@@ -106,15 +118,9 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   };
 
   const saveProject = async (setStatus = data.me.user.assignedProjectSingle.project?.projectStatus) => {
-    if (!data.me.user.assignedProjectSingle.project) {
+    if (!data.me.user.assignedProjectSingle.project || !formLoaded) {
       console.log('project is undefinded');
       return;
-    }
-    if (String(formData.plan).includes('<p>') || String(formData.plan).includes('&nbsp;')) {
-      formData.plan = formData.plan.replace(/<\/?p>/g, '').replace(/&nbsp;/g, '');
-    }
-    if (String(formData.report).includes('<p>') || String(formData.report).includes('&nbsp;')) {
-      formData.report = formData.report.replace(/<\/?p>/g, '').replace(/&nbsp;/g, '');
     }
     const projectUpdate = { projectPlan: formData.plan, projectReport: formData.report, projectStatus: setStatus };
     await updateProject({ variables: { studentId, projectId: data.me.user.assignedProjectSingle.project.parentProject.id, update: projectUpdate } });
@@ -139,7 +145,7 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(); }}>
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-6xl">
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>{data.me.user.assignedProjectSingle.project.parentProject.name}</DialogTitle>
           <div className="relative">
@@ -180,7 +186,7 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="flex flex-col gap-4 md:flex-row">
+          {formLoaded && <div key={projectId} className="flex flex-col gap-4 md:flex-row">
             <div className="flex-1">
               <PlateEditor
                 height={300}
@@ -197,7 +203,7 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
                 onChange={(content) => handleChange(content, 'report')}
               />
             </div>
-          </div>
+          </div>}
 
           <div>
             <h3 className="px-1 text-lg font-semibold text-muted-foreground">Feedback</h3>
