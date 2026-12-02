@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateInputValue, formatMinutes, startOfWeek, timeInputValue } from '../worktime';
+import { dateInputValue, formatMinutes, startOfWeek, timeInputValue, worktimeSummary } from '../worktime';
 
 describe('worktime helpers', () => {
   it('formats minutes as hours and minutes', () => {
@@ -20,5 +20,22 @@ describe('worktime helpers', () => {
     const date = new Date(2026, 0, 5, 7, 3);
     expect(dateInputValue(date)).toBe('2026-01-05');
     expect(timeInputValue(date)).toBe('07:03');
+  });
+});
+
+describe('worktimeSummary', () => {
+  it('sums the minutes per project and for general study time, the largest first', () => {
+    const project = (id: number, name: string) => ({ id, name });
+    expect(worktimeSummary([
+      { durationMinutes: 60, project: project(1, 'A') },
+      { durationMinutes: 30, project: null },
+      { durationMinutes: 90, project: project(2, 'B') },
+      { durationMinutes: 45, project: project(1, 'A') },
+      { durationMinutes: 15, project: null },
+    ])).toEqual([
+      { key: '1', name: 'A', minutes: 105 },
+      { key: '2', name: 'B', minutes: 90 },
+      { key: 'general', name: 'Yleinen opiskelu', minutes: 45 },
+    ]);
   });
 });

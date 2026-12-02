@@ -31,3 +31,24 @@ export const formatMinutes = (minutes: number) => {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
+
+/** Midnight at the start of the month. */
+export const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
+
+export interface SummaryEntry {
+  durationMinutes: number;
+  project: { id: string | number; name: string | null } | null;
+}
+
+/** Minutes per project and for general study time (key "general"), the largest first. */
+export function worktimeSummary(entries: SummaryEntry[]) {
+  const rows = new Map<string, { key: string; name: string; minutes: number }>();
+  for (const entry of entries) {
+    const key = entry.project ? String(entry.project.id) : 'general';
+    const name = entry.project ? entry.project.name ?? 'Nimetön projekti' : 'Yleinen opiskelu';
+    const row = rows.get(key) ?? { key, name, minutes: 0 };
+    row.minutes += entry.durationMinutes;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, 'fi'));
+}
