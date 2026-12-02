@@ -12,19 +12,7 @@ import { GET_STUDENT_PROJECTS } from "../../graphql/GetStudentProjects";
 import { UPDATE_STUDENT_PROJECT } from "../../graphql/UpdateStudentProject";
 import { useState } from "react";
 import { AssignedProject } from "../../types";
-import DOMPurify from "dompurify";
-
-// The student's plan or report: HTML from the editor, or plain text saved before the
-// formatting was kept (shown with its line breaks).
-const StudentText = ({ text }: { text: string | null | undefined }) => {
-    if (!text) return <p className="px-1 text-muted-foreground">-</p>;
-    if (!/<[a-z][^>]*>/i.test(text)) return <p className="whitespace-pre-line px-1">{text}</p>;
-    const html = DOMPurify.sanitize(text, {
-        ALLOWED_TAGS: ["p", "b", "i", "u", "em", "strong", "a", "ul", "ol", "li", "h1", "h2", "h3", "blockquote", "br", "img", "iframe"],
-        ALLOWED_ATTR: ["href", "target", "rel", "src", "alt", "title", "width", "height", "allowfullscreen", "frameborder"],
-    });
-    return <div className="plate-editor-content px-1" dangerouslySetInnerHTML={{ __html: html }} />;
-};
+import RichText from "@/components/common/RichText";
 
 const EvaluateProject=({ project, studentId }: { project: AssignedProject, studentId: number })=>{
     const [updateProject] = useMutation(UPDATE_STUDENT_PROJECT, {refetchQueries: [GET_ASSIGNED_PROJECT, GET_STUDENT_PROJECTS]})
@@ -54,9 +42,9 @@ const EvaluateProject=({ project, studentId }: { project: AssignedProject, stude
                 </AccordionTrigger>
                 <AccordionContent className="px-3 space-y-2">
                     <p className="flex items-center px-1 font-medium">Plan</p>
-                    <StudentText text={project.projectPlan} />
+                    <RichText className="px-1" text={project.projectPlan} />
                     <p className="flex items-center px-1 font-medium">Raport</p>
-                    <StudentText text={project.projectReport} />
+                    <RichText className="px-1" text={project.projectReport} />
                     <p className="flex items-center px-1 font-medium">Feedback</p>
                     <p className="flex items-center px-1">{project.teacherComment}</p>
                 </AccordionContent>
@@ -73,9 +61,9 @@ const EvaluateProject=({ project, studentId }: { project: AssignedProject, stude
                 </AccordionTrigger>
                 <AccordionContent className="px-3 space-y-2">
                     <p className="font-medium">Plan</p>
-                    <StudentText text={project.projectPlan} />
+                    <RichText className="px-1" text={project.projectPlan} />
                     <p className="font-medium">Raport</p>
-                    <StudentText text={project.projectReport} />
+                    <RichText className="px-1" text={project.projectReport} />
                     <PlateEditor height={180} label="Feedback" value={feedback} onChange={(content) => handleFeedback(content)}/>
                     <Button onClick={addFeedback}>Accept Assignment</Button>
                 </AccordionContent>
@@ -92,9 +80,9 @@ const EvaluateProject=({ project, studentId }: { project: AssignedProject, stude
                 </AccordionTrigger>
                 <AccordionContent className="px-3 space-y-2">
                     <p className="flex items-center px-1 font-medium">Plan</p>
-                    <StudentText text={project.projectPlan} />
+                    <RichText className="px-1" text={project.projectPlan} />
                     <p className="flex items-center px-1 font-medium">Raport</p>
-                    <StudentText text={project.projectReport} />
+                    <RichText className="px-1" text={project.projectReport} />
                     <p className="flex items-center px-1 font-medium">Feedback</p>
                     <p className="flex items-center px-1">{project.teacherComment}</p>
                 </AccordionContent>

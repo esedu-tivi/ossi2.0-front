@@ -16,6 +16,12 @@ export const GET_ASSIGNED_PROJECT = gql`
               projectReport
               projectStatus
               teacherComment
+              returnedAt
+              reviewedAt
+              reviewedBy {
+                firstName
+                lastName
+              }
               parentProject {
                 id
                 name

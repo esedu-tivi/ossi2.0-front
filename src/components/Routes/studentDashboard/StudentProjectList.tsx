@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { StudentProject } from '../../../types';
+import { ProjectStatus, StudentProject } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 
 interface StudentProjectListProps {
@@ -22,6 +22,7 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, projects
               key={project.parentProject.id}
               project={project.parentProject}
               openEditProject={() => openEditProject(project.parentProject.id)}
+              needsCorrections={project.projectStatus === ProjectStatus.Rejected}
             />
           ))}
         </div>
