@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAlerts } from '@/context/use-alerts';
 import { addDays, dateInputValue, formatMinutes, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
+import { isEditableStatus } from '@/lib/project-status';
 import { ProjectStatus, StudentProject } from '@/types';
 import { CREATE_WORKTIME_ENTRY } from '@/graphql/CreateWorktimeEntry';
 import { DELETE_WORKTIME_ENTRY } from '@/graphql/DeleteWorktimeEntry';
@@ -86,6 +87,9 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
   const todayEntries = weekEntries.filter(entry => new Date(entry.startDate) >= week.today).reverse();
   const total = (entries: Entry[]) => entries.reduce((sum, entry) => sum + entry.durationMinutes, 0);
   const reminders = reminderData?.worktimeReminders?.projects ?? [];
+  // Entries of a returned or accepted project cannot be changed; general study time can.
+  const statusOf = new Map(projects.map(p => [String(p.parentProject.id), p.projectStatus]));
+  const canDelete = (entry: Entry) => !entry.project || isEditableStatus(statusOf.get(String(entry.project.id)));
 
   const set = (field: keyof typeof form, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -216,9 +220,13 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
                       {entry.description && <span className="text-muted-foreground"> · {entry.description}</span>}
                     </span>
                     <span className="ml-auto shrink-0 tabular-nums text-muted-foreground sm:ml-0">{formatMinutes(entry.durationMinutes)}</span>
-                    <Button variant="ghost" size="icon-sm" aria-label="Poista kirjaus" onClick={() => remove(entry)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {canDelete(entry)
+                      ? (
+                        <Button variant="ghost" size="icon-sm" aria-label="Poista kirjaus" onClick={() => remove(entry)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )
+                      : <span className="w-8" aria-hidden />}
                   </li>
                 ))}
               </ul>
