@@ -52,3 +52,9 @@ export function worktimeSummary(entries: SummaryEntry[]) {
   }
   return [...rows.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, 'fi'));
 }
+
+/** How long ago a day was, in calendar days: "tänään", "eilen", "3 päivää sitten". */
+export const daysAgo = (date: Date, now = new Date()) => {
+  const days = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86_400_000);
+  return new Intl.RelativeTimeFormat('fi', { numeric: 'auto' }).format(-days, 'day');
+};

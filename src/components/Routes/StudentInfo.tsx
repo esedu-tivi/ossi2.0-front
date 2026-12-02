@@ -3,7 +3,7 @@ import Internships from "./Internships";
 import StudentStudyPlan from "@/components/StudyPlan/StudentStudyPlan";
 import EditStudies from "./EditStudies";
 import StudentProjectsPath from "./StudentProjectsPath";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { GET_STUDENT } from "../../graphql/GetStudent";
 import { Student } from "../../types";
@@ -12,6 +12,10 @@ import StudentWorktime from "@/components/Worktime/StudentWorktime";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
+  // A link can open a tab, e.g. ?tab=projektit from the projects to review.
+  const [searchParams] = useSearchParams()
+  const tabs = ["opinnot", "hoks", "projektit", "harjoittelujaksot", "tyoaika"]
+  const initialTab = tabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "opinnot"
 
   const { data, loading, error } = useQuery(GET_STUDENT, { variables: { studentId } })
 
@@ -27,7 +31,7 @@ const StudentInfo = () => {
   return (
     <div>
       <BackButton />
-      <Tabs defaultValue="opinnot">
+      <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="opinnot">Opinnot</TabsTrigger>
           <TabsTrigger value="hoks">HOKS</TabsTrigger>
