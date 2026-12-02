@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ProjectStatus, StudentProject } from '../../../types';
+import { isEditableStatus } from '@/lib/project-status';
 import { CREATE_WORKTIME_ENTRY } from '../../../graphql/CreateWorktimeEntry';
 import { DELETE_WORKTIME_ENTRY } from '../../../graphql/DeleteWorktimeEntry';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
@@ -44,7 +45,7 @@ const TimeTrackingListItem: React.FC<TimeTrackingListItemProps> = ({ id, startDa
       <TableCell>{endDate.toLocaleTimeString('fi-FI', { timeStyle: 'short' })}</TableCell>
       <TableCell>{minutes < 10 ? `${hours}.0${minutes}` : `${hours}.${minutes}`}</TableCell>
       <TableCell>{description}</TableCell>
-      {status === ProjectStatus.Working && (
+      {isEditableStatus(status) && (
         <TableCell>
           <Button
             variant="ghost"
@@ -100,11 +101,11 @@ const TimeTrackingTable: React.FC<TimeTrackingTableProps> = ({ project, studentI
             <TableHead>Lopetus klo</TableHead>
             <TableHead>Kesto</TableHead>
             <TableHead>Kuvaus</TableHead>
-            {project?.projectStatus === ProjectStatus.Working && <TableHead></TableHead>}
+            {isEditableStatus(project?.projectStatus) && <TableHead></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {project?.projectStatus === ProjectStatus.Working && (
+          {isEditableStatus(project?.projectStatus) && (
             <TableRow>
               <TableCell>
                 <Input

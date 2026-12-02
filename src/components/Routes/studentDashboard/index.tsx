@@ -81,7 +81,11 @@ const StudentDashboard: React.FC = () => {
         />
         <StudentProjectList
           title="Työn alla"
-          projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Working)}
+          projects={[
+            // Projects returned for corrections first.
+            ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Rejected),
+            ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Working),
+          ]}
           openEditProject={handleOpenEditProject}
         />
         <StudentProjectList

@@ -29,6 +29,12 @@ export interface StudentProject {
   startDate?: Date;
   deadline?: Date;
   worktimeEntries?: WorktimeEntry[];
+  teacherComment?: string | null;
+  /** When the student last returned the project for review. */
+  returnedAt?: string | null;
+  /** When a teacher last accepted the project or returned it for corrections. */
+  reviewedAt?: string | null;
+  reviewedBy?: { firstName: string; lastName: string } | null;
 };
 
 export type Student = {
