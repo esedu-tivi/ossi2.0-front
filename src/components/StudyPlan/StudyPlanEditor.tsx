@@ -1,7 +1,7 @@
 // Teacher's controls for a student's study plan (HOKS):
 // - full qualification: choose the tutkintonimike (path); its mandatory units from
 //   ePerusteet replace the previous title's units
-// - partial qualification: add and remove individual units of the student's peruste
+// - both: add and remove individual units of the student's peruste, e.g. optional units
 
 import { useMemo, useState } from 'react';
 import { useMutation } from '@apollo/client';
@@ -82,11 +82,9 @@ const StudyPlanEditor = ({ student }: { student: EditableStudent }) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {student.qualificationCompletion === 'FULL_COMPLETION' ? (
-          <TitleChooser {...props} />
-        ) : (
-          <UnitChooser {...props} />
-        )}
+        {/* A full qualification also has optional and other units besides the title's mandatory ones. */}
+        {student.qualificationCompletion === 'FULL_COMPLETION' && <TitleChooser {...props} />}
+        <UnitChooser {...props} />
         {error && <p className="text-sm text-destructive">{error}</p>}
       </CardContent>
     </Card>
@@ -218,13 +216,15 @@ function UnitChooser({ student, busy, run, assignUnit, unassignUnit }: ChooserPr
 
   const groups = [
     { label: 'Tutkinnon pakolliset osat', units: available.filter(u => u.isMandatory) },
-    { label: 'Muut tutkinnon osat', units: available.filter(u => !u.isMandatory) },
+    { label: 'Valinnaiset ja muut tutkinnon osat', units: available.filter(u => !u.isMandatory) },
   ].filter(group => group.units.length > 0);
 
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Osatutkinnon suorittaja: valitse opiskelijalle suoritettavat tutkinnon osat opiskelijan perusteesta.
+        {student.qualificationCompletion === 'FULL_COMPLETION'
+          ? 'Tutkinnon osat: tutkintonimike tuo pakolliset osat. Lisää valinnaiset ja muut suoritettavat tutkinnon osat opiskelijan perusteesta.'
+          : 'Osatutkinnon suorittaja: valitse opiskelijalle suoritettavat tutkinnon osat opiskelijan perusteesta.'}
       </p>
 
       {assignedUnits.length === 0 ? (
