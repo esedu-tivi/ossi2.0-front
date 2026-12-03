@@ -26,8 +26,9 @@ export interface StudentProject {
   projectStatus: ProjectStatus;
   projectPlan: string;
   projectReport: string;
-  startDate?: Date;
-  deadline?: Date;
+  startDate?: string | null;
+  /** A deadline set by a teacher. */
+  deadlineDate?: string | null;
   worktimeEntries?: WorktimeEntry[];
   teacherComment?: string | null;
   /** When the student last returned the project for review. */
@@ -136,7 +137,6 @@ export interface UnitPart {
 
 export interface AssignedProject extends Omit<StudentProject, 'parentProject'> {
   projectId: string
-  deadlineDate: Date
   parentProject: Project
   teacherComment: string
 }

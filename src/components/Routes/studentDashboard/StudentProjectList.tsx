@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { columnClassName, type DropState, type ProjectColumn } from '@/lib/project-moves';
 import { ProjectStatus, StudentProject } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
+import ProjectCardDetails from './ProjectCardDetails';
 
 interface StudentProjectListProps {
   title: string;
@@ -36,6 +37,7 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, column, 
                     needsCorrections={project.projectStatus === ProjectStatus.Rejected}
                     drag={drag}
                     isDragging={dragSnapshot.isDragging}
+                    details={<ProjectCardDetails project={project} />}
                   />
                 )}
               </Draggable>
