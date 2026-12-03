@@ -17,6 +17,8 @@ export const GET_STUDENT_PROJECTS = gql`
             startDate
             deadlineDate
             teacherComment
+            returnedAt
+            reviewedAt
             parentProject {
               id
               name

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import { cn } from '@/lib/utils';
 import { BaseProject } from '../../../types';
@@ -11,9 +11,11 @@ interface StudentProjectListItemProps {
   /** When the item can be dragged to another column. */
   drag?: DraggableProvided;
   isDragging?: boolean;
+  /** More about the project under its name, e.g. its schedule. */
+  details?: ReactNode;
 }
 
-const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project, openEditProject, needsCorrections = false, drag, isDragging = false }) => {
+const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project, openEditProject, needsCorrections = false, drag, isDragging = false, details }) => {
   return (
     <button
       ref={drag?.innerRef}
@@ -26,12 +28,13 @@ const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project
         isDragging && 'bg-background shadow-lg ring-2 ring-primary',
       )}
     >
-      <span className="block">{project.name}</span>
+      <span className="block font-medium">{project.name}</span>
       {needsCorrections && (
         <span className="mt-1 inline-block rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
           Odottaa korjauksia
         </span>
       )}
+      {details}
     </button>
   );
 };

@@ -6,6 +6,18 @@ export type InternalLinkKind = 'theme' | 'project';
 export const internalLink = (kind: InternalLinkKind, id: string | number) =>
   `/${kind === 'theme' ? 'themes' : 'projects'}/${id}`;
 
+/**
+ * Opens an OSSI page in a new tab. The login is kept per tab (sessionStorage), and a plain
+ * link to a new tab starts without it, at the login page. A tab opened by window.open without
+ * "noopener" gets a copy of this tab's sessionStorage, so the user stays logged in there.
+ * For a link's click and middle click.
+ */
+export function openInNewTab(event: { preventDefault: () => void; button?: number }, path: string) {
+  if (event.button !== undefined && event.button > 1) return;
+  event.preventDefault();
+  window.open(path, '_blank');
+}
+
 /** The theme or project of a link, or null for another address. */
 export function parseInternalLink(href: string | null | undefined): { kind: InternalLinkKind; id: string } | null {
   const match = /^\/(themes|projects)\/(\d+)\/?$/.exec(href ?? '');

@@ -5,6 +5,7 @@
 //   RETURNED  waiting for review: read only, the return can be cancelled
 //   ACCEPTED  read only, with the teacher's feedback
 
+import { projectSchedule } from '@/lib/project-schedule';
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { BookOpen, CheckCircle2, Clock, TriangleAlert } from 'lucide-react';
@@ -106,11 +107,8 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
       setError(null);
     }
 
-    let timeDifference = 0;
-    if (assignedProject.deadline && assignedProject.startDate) {
-      timeDifference = (assignedProject.deadline?.valueOf() - assignedProject.startDate?.valueOf()) - (assignedProject.deadline?.valueOf() - new Date().valueOf());
-    }
-    setDaysUsed(Math.floor(timeDifference / 1000 / 60 / 60 / 24));
+    // The field is deadlineDate: reading 'deadline' left the days at 0.
+    setDaysUsed(projectSchedule({ ...assignedProject, duration: assignedProject.parentProject?.duration }).daysUsed);
   }, [data, loading, projectId, loadedProjectId]);
 
   useEffect(() => {
