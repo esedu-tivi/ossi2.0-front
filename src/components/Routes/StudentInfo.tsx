@@ -1,7 +1,6 @@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import Internships from "./Internships";
 import StudentStudyPlan from "@/components/StudyPlan/StudentStudyPlan";
-import EditStudies from "./EditStudies";
 import StudentProjectsPath from "./StudentProjectsPath";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
@@ -14,8 +13,9 @@ const StudentInfo = () => {
   const { studentId } = useParams()
   // A link can open a tab, e.g. ?tab=projektit from the projects to review.
   const [searchParams] = useSearchParams()
-  const tabs = ["opinnot", "hoks", "projektit", "harjoittelujaksot", "tyoaika"]
-  const initialTab = tabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "opinnot"
+  // The HOKS is the student's real study plan; the former "opinnot" tab showed example data.
+  const tabs = ["hoks", "projektit", "harjoittelujaksot", "tyoaika"]
+  const initialTab = tabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "hoks"
 
   const { data, loading, error } = useQuery(GET_STUDENT, { variables: { studentId } })
 
@@ -33,15 +33,11 @@ const StudentInfo = () => {
       <BackButton />
       <Tabs defaultValue={initialTab}>
         <TabsList>
-          <TabsTrigger value="opinnot">Opinnot</TabsTrigger>
           <TabsTrigger value="hoks">HOKS</TabsTrigger>
           <TabsTrigger value="projektit">Projektit</TabsTrigger>
           <TabsTrigger value="harjoittelujaksot">Harjoittelujaksot</TabsTrigger>
           <TabsTrigger value="tyoaika">Työaika</TabsTrigger>
         </TabsList>
-        <TabsContent value="opinnot">
-          <EditStudies student={student} />
-        </TabsContent>
         <TabsContent value="hoks">
           <StudentStudyPlan studentId={String(studentId)} />
         </TabsContent>

@@ -3,6 +3,7 @@
 // unit, e.g. completed at another school; the student sees them.
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation } from '@apollo/client';
 import { CheckCircle2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +18,10 @@ import {
   REMOVE_COMPETENCE_ACKNOWLEDGEMENT,
   REMOVE_QUALIFICATION_UNIT_ACKNOWLEDGEMENT,
 } from '@/graphql/StudentCompetences';
+import { internalLink } from '@/lib/internal-links';
 import AcknowledgeDialog, { type AcknowledgeValue } from './AcknowledgeDialog';
+import type { CompetenceProject } from './UnitDetails';
+import { statusLabel } from './study-plan-units';
 
 export type CompetenceMethod = 'PROJECT' | 'RECOGNITION' | 'WORKPLACE';
 
@@ -65,12 +69,37 @@ const acknowledgementText = (a: Acknowledgement) => {
   return `${what} · ${date(a.acknowledgedAt)}${by(a.acknowledgedBy)}`;
 };
 
-const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAcknowledge }: {
+/** Where an osaaminen not yet acknowledged is gained: the unit's projects, or none (#65). */
+function GainedIn({ projects, teacher }: { projects: CompetenceProject[]; teacher: boolean }) {
+  if (projects.length === 0) {
+    return (
+      <span className={`block text-xs ${teacher ? 'text-amber-800' : 'text-muted-foreground'}`}>
+        {teacher ? 'Ei projektia: tunnistettava tai hankittava työpaikalla' : 'Ei projektia: sovi hankkimisesta opettajan kanssa'}
+      </span>
+    );
+  }
+  return (
+    <span className="block text-xs text-muted-foreground">
+      Hankitaan:{' '}
+      {projects.map((project, i) => (
+        <span key={project.id}>
+          {i > 0 && ', '}
+          <Link to={internalLink('project', project.id)} className="underline-offset-4 hover:underline">{project.name}</Link>
+          {project.status && ` (${statusLabel[project.status].toLowerCase()})`}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAcknowledge, projectsByCompetence }: {
   studentId: string;
   unit: Unit;
   acknowledgements: Map<string, Acknowledgement>;
   completion?: UnitCompletion;
   canAcknowledge: boolean;
+  /** Osaaminen id → the unit's projects that give it. */
+  projectsByCompetence?: Map<string, CompetenceProject[]>;
 }) => {
   const { addAlert } = useAlerts();
   const { confirm, ConfirmDialog } = useConfirmDialog();
@@ -173,6 +202,9 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
                       : <span className="mt-1.5 ml-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
                   <span className="min-w-0 flex-1">
                     {requirement.description}
+                    {!acknowledgement && projectsByCompetence && (
+                      <GainedIn projects={projectsByCompetence.get(id) ?? []} teacher={canAcknowledge} />
+                    )}
                     {acknowledgement && (
                       <span className="block text-xs text-muted-foreground">
                         {acknowledgementText(acknowledgement)}
