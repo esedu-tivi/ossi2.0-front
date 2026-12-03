@@ -15,7 +15,7 @@ import { ListPlugin } from "@platejs/list/react";
 import { LinkPlugin } from "@platejs/link/react";
 import { unwrapLink, upsertLink } from "@platejs/link";
 import LinkDialog, { type LinkValue } from "@/components/common/LinkDialog";
-import { serializeToHtml } from "@/components/common/plate-editor-html";
+import { prepareListsForPlate, serializeToHtml } from "@/components/common/plate-editor-html";
 import { MediaEmbedPlugin, ImagePlugin } from "@platejs/media/react";
 import { TrailingBlockPlugin } from "platejs";
 import { Plate, PlateContent, useEditorSelector, usePlateEditor } from "platejs/react";
@@ -529,7 +529,7 @@ const PlateEditor = ({
           .join('');
       }
       try {
-        const deserialized = editor.api.html.deserialize({ element: html });
+        const deserialized = editor.api.html.deserialize({ element: prepareListsForPlate(html) });
         editor.tf.setValue(deserialized as Value);
       } catch {
         editor.tf.setValue([{ type: "p", children: [{ text: html }] }] as Value);

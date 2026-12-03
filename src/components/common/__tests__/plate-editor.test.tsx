@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { serializeToHtml } from '../plate-editor-html';
+import { prepareListsForPlate, serializeToHtml } from '../plate-editor-html';
 
 // Mock platejs/react — jsdom does not support contenteditable
 vi.mock('platejs/react', async () => {
@@ -215,5 +215,42 @@ describe('serializeToHtml', () => {
   it('returns empty paragraph for empty text', () => {
     const nodes = [{ type: 'p', children: [{ text: '' }] }];
     expect(serializeToHtml(nodes)).toBe('<p></p>');
+  });
+});
+
+describe('lists (saved lists survive editing)', () => {
+  it('nests a deeper item in the previous one and closes the lists', () => {
+    const nodes = [
+      { type: 'p', children: [{ text: 'Ennen' }] },
+      { type: 'p', listStyleType: 'disc', indent: 1, children: [{ text: 'A' }] },
+      { type: 'p', listStyleType: 'disc', indent: 2, children: [{ text: 'A1' }] },
+      { type: 'p', listStyleType: 'disc', indent: 1, children: [{ text: 'B' }] },
+      { type: 'p', children: [{ text: 'Jälkeen' }] },
+      { type: 'p', listStyleType: 'decimal', indent: 1, children: [{ text: 'Yksi' }] },
+    ];
+    expect(serializeToHtml(nodes)).toBe(
+      '<p>Ennen</p><ul><li>A<ul><li>A1</li></ul></li><li>B</li></ul><p>Jälkeen</p><ol><li>Yksi</li></ol>',
+    );
+  });
+
+  it('starts a new list when the type changes at the same level', () => {
+    const nodes = [
+      { type: 'p', listStyleType: 'disc', indent: 1, children: [{ text: 'a' }] },
+      { type: 'p', listStyleType: 'decimal', indent: 1, children: [{ text: '1' }] },
+    ];
+    expect(serializeToHtml(nodes)).toBe('<ul><li>a</li></ul><ol><li>1</li></ol>');
+  });
+
+  it('marks list items for Plate with their style and level', () => {
+    // markdown-it's loose list wraps items in <p>; a nested list is inside its item.
+    const html = prepareListsForPlate('<p>x</p><ul>\n<li><p>A</p>\n<ol><li>A1</li><li>A2</li></ol></li>\n<li>B</li>\n</ul>');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const items = Array.from(doc.querySelectorAll('li')).map(li => [li.textContent?.trim(), li.dataset.listStyleType, li.dataset.indent]);
+    expect(items).toEqual([['A', 'disc', '1'], ['A1', 'decimal', '2'], ['A2', 'decimal', '2'], ['B', 'disc', '1']]);
+    expect(doc.querySelector('li p')).toBeNull();
+  });
+
+  it('leaves a text without lists as it is', () => {
+    expect(prepareListsForPlate('<p>Ei listaa</p>')).toBe('<p>Ei listaa</p>');
   });
 });
