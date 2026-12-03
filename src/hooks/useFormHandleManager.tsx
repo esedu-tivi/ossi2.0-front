@@ -97,6 +97,13 @@ export const useFormHandleManager = (initialState: FormState) => {
     setSelectorOpen(true);
   };
 
+  // A chip's remove button. Removing a theme keeps the osaamiset, like changing the themes.
+  const handleRemoveItem = (field: SelectorField, id: string) => {
+    const without = (items: Item[]) => items.filter(item => String(item.id) !== String(id));
+    setFormData((prevFormData) => ({ ...prevFormData, [field]: without(prevFormData[field] as Item[]) }));
+    setSelectedItems((prevSelectedItems) => ({ ...prevSelectedItems, [field]: without(prevSelectedItems[field] ?? []) }));
+  };
+
   const handleNotifyStudents = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = event.target;
     setFormData((prev) => ({
@@ -119,6 +126,7 @@ export const useFormHandleManager = (initialState: FormState) => {
     handleToggleActivity,
     handleAdd,
     handleAddItem,
+    handleRemoveItem,
     handleEditorChange,
     handleNotifyStudents,
     handleChangeTeema,

@@ -54,6 +54,7 @@ const EditProject: React.FC = () => {
         handleToggleActivity,
         handleEditorChange,
         handleAddItem,
+        handleRemoveItem,
         handleNotifyStudents,
     } = useFormHandleManager(initialState);
 
@@ -301,6 +302,7 @@ const EditProject: React.FC = () => {
                             label="Teemat"
                             items={formData.includedInParts}
                             onAdd={() => handleAddItem('includedInParts')}
+                            onRemove={id => handleRemoveItem('includedInParts', id)}
                             currentField="includedInParts"
                         />
 
@@ -308,6 +310,7 @@ const EditProject: React.FC = () => {
                             label="Osaamiset"
                             items={formData.competenceRequirements}
                             onAdd={() => handleAddItem('competenceRequirements')}
+                            onRemove={id => handleRemoveItem('competenceRequirements', id)}
                             currentField="competenceRequirements"
                         />
                         {formData.competenceRequirements.length === 0 && <MissingCompetencesNotice />}
@@ -316,6 +319,7 @@ const EditProject: React.FC = () => {
                             label="Tunnisteet"
                             items={formData.tags}
                             onAdd={() => handleAddItem('tags')}
+                            onRemove={id => handleRemoveItem('tags', id)}
                             currentField="tags"
                         />
 
