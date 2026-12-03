@@ -16,6 +16,8 @@ vi.mock('platejs/react', async () => {
         className,
         role: 'textbox',
       }),
+    // No link at the cursor (the link bar is hidden).
+    useEditorSelector: () => null,
     usePlateEditor: () => ({
       tf: {
         toggleMark: vi.fn(),

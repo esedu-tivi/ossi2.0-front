@@ -134,7 +134,8 @@ const LinkDialog = ({ open, initial, onSave, onRemove, onClose }: {
       if (!target || target.kind !== tab) return setError(tab === 'theme' ? 'Valitse teema.' : 'Valitse projekti.');
       url = internalLink(target.kind, target.id);
     }
-    onSave({ url, text: text.trim() || url, newTab });
+    // OSSI's own links open in the same tab: in a new tab the user is not logged in.
+    onSave({ url, text: text.trim() || url, newTab: tab === 'web' && newTab });
   };
 
   return (
@@ -167,10 +168,14 @@ const LinkDialog = ({ open, initial, onSave, onRemove, onClose }: {
           <Label htmlFor="link-text">Linkin teksti</Label>
           <Input id="link-text" value={text} onChange={e => setText(e.target.value)} placeholder="Teksti, joka näkyy linkkinä" />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={newTab} onCheckedChange={checked => setNewTab(checked === true)} />
-          Avaa uuteen välilehteen
-        </label>
+        {tab === 'web'
+          ? (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={newTab} onCheckedChange={checked => setNewTab(checked === true)} />
+              Avaa uuteen välilehteen
+            </label>
+          )
+          : <p className="text-sm text-muted-foreground">OSSIn teema tai projekti avautuu samaan välilehteen.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         <DialogFooter className="gap-2">

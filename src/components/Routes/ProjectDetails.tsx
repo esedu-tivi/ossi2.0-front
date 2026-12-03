@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useTeacherRole } from '@/hooks/useTeacherRole';
+import { useInAppLinks } from '@/hooks/useInAppLinks';
 import { useQuery } from "@apollo/client";
 import { Copy, Pencil, BarChart3 } from "lucide-react";
 import { GET_PROJECT_BY_ID } from "../../graphql/GetProjectById";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 const ProjectDetails = () => {
   const navigate = useNavigate();
   const { isAdmin } = useTeacherRole();
+  const openInApp = useInAppLinks();
   const { projectId } = useParams();
 
   const { loading, error, data } = useQuery(GET_PROJECT_BY_ID, {
@@ -99,12 +101,12 @@ const ProjectDetails = () => {
 
           <div>
             <h3 className="mb-2 text-lg font-semibold">Projektin kuvaus</h3>
-            <div className="prose max-w-none rounded-md border bg-white p-3" dangerouslySetInnerHTML={{ __html: safeDescription }} />
+            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeDescription }} />
           </div>
 
           <div>
             <h3 className="mb-2 text-lg font-semibold">Materiaalit</h3>
-            <div className="prose max-w-none rounded-md border bg-white p-3" dangerouslySetInnerHTML={{ __html: safeMaterials }} />
+            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeMaterials }} />
           </div>
 
           <div>
