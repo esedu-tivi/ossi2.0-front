@@ -8,6 +8,9 @@ import { useQuery } from '@apollo/client';
 import { Badge } from '@/components/ui/badge';
 import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
 import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
+import { Link } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { internalLink } from '@/lib/internal-links';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type ProjectStatus = 'WORKING' | 'RETURNED' | 'ACCEPTED' | 'REJECTED';
@@ -187,7 +190,8 @@ const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStud
                           <ul className="space-y-2">
                             {unit.parts.map(part => (
                               <li key={part.id} className="rounded border p-3">
-                                <p className="font-medium">{part.name}</p>
+                                {/* OSSI's links open the student's or the teacher's page by role (#60). */}
+                                <Link to={internalLink('theme', part.id)} className="font-medium text-primary underline-offset-4 hover:underline">{part.name}</Link>
                                 {part.projects.length === 0 ? (
                                   <p className="text-sm text-muted-foreground">Ei projekteja.</p>
                                 ) : (
@@ -196,7 +200,7 @@ const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStud
                                       const status = statusByProject.get(String(project.id));
                                       return (
                                         <li key={project.id} className="flex items-center justify-between gap-2 text-sm">
-                                          <span>{project.name}</span>
+                                          <Link to={internalLink('project', project.id)} className="underline-offset-4 hover:underline">{project.name}</Link>
                                           {status ? (
                                             <Badge className={statusClass[status]}>{statusLabel[status]}</Badge>
                                           ) : (
