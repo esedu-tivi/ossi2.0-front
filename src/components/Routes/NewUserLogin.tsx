@@ -105,8 +105,8 @@ const NewUserLogin: React.FC = () => {
         >
             <div className="flex min-h-screen items-center justify-center p-6">
                 <Card className="w-full max-w-3xl overflow-hidden pt-0">
-                    <CardHeader className="bg-primary px-6 py-4">
-                        <CardTitle className="text-center text-xl text-primary-foreground">
+                    <CardHeader className="border-b bg-muted px-6 py-4">
+                        <CardTitle className="text-center text-xl text-foreground">
                             Uuden k&auml;ytt&auml;j&auml;n luonti
                         </CardTitle>
                     </CardHeader>

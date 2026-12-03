@@ -82,17 +82,17 @@ const ReorderParts: React.FC = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Banner */}
-      <div className="relative rounded-lg bg-primary px-6 py-4 text-center">
+      <div className="relative rounded-md border bg-muted px-6 py-4 text-center">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={() => navigate("/qualificationunitparts")}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground hover:bg-accent hover:text-foreground"
         >
           <ArrowLeft className="h-6 w-6" />
         </Button>
-        <h2 className="text-2xl font-bold text-primary-foreground">
+        <h2 className="text-2xl font-bold text-foreground">
           Teemojen järjestys
         </h2>
       </div>

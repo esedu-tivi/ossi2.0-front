@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { ThemeToggle } from './theme-toggle';
+import { UserNav } from './user-nav';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -49,8 +50,10 @@ export function AppHeader() {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="ml-auto">
+      {/* Like GitHub: the theme, notifications and the user at the right. */}
+      <div className="ml-auto flex items-center gap-1">
         <ThemeToggle />
+        <UserNav />
       </div>
     </header>
   );

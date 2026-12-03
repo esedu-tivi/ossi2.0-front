@@ -31,8 +31,8 @@ const StudentProjectsPath = ({ student }: { student: Student }) => {
 
   return (
     <Card className="overflow-hidden pt-0">
-      <CardHeader className="bg-primary py-5 text-center">
-        <CardTitle className="text-lg font-bold text-primary-foreground">
+      <CardHeader className="border-b bg-muted py-5 text-center">
+        <CardTitle className="text-lg font-bold text-foreground">
           {student.firstName} {student.lastName}: projektit
         </CardTitle>
       </CardHeader>

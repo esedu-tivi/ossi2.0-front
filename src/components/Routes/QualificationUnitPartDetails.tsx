@@ -54,9 +54,9 @@ const QualificationUnitPartDetails = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6 rounded-lg bg-muted/30 p-6">
       {/* Header */}
-      <div className="flex items-center gap-4 rounded-lg bg-primary px-6 py-4">
-        <BackButton variant="ghost" className="mb-0 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground" />
-        <h2 className="text-xl font-semibold text-primary-foreground">
+      <div className="flex items-center gap-4 rounded-md border bg-muted px-6 py-4">
+        <BackButton variant="ghost" className="mb-0 text-foreground hover:bg-accent hover:text-foreground" />
+        <h2 className="text-xl font-semibold text-foreground">
           {part.name}
         </h2>
       </div>

@@ -63,7 +63,7 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
   const expired = qualification.validUntil ? new Date(qualification.validUntil) < new Date() : false;
 
   return (
-    <div className="space-y-1 text-sm text-primary-foreground/90">
+    <div className="space-y-1 text-sm text-muted-foreground">
       <p>
         Peruste {qualification.diaarinumero ?? qualification.id}
         {validFrom && <>, voimassa {validFrom} alkaen</>}
@@ -113,8 +113,8 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
 
   return (
     <Card className="overflow-hidden pt-0">
-      <CardHeader className="bg-primary py-5 text-center">
-        <CardTitle className="space-y-1 text-primary-foreground">
+      <CardHeader className="border-b bg-muted py-5 text-center">
+        <CardTitle className="space-y-1 text-foreground">
           <p className="text-lg font-bold">Opintosuunnitelma</p>
           <p className="text-2xl">
             {student.firstName} {student.lastName}

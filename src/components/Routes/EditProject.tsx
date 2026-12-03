@@ -235,8 +235,8 @@ const EditProject: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Banner */}
-                <div className="rounded-lg bg-primary px-6 py-4 text-center">
-                    <h2 className="text-2xl font-bold text-primary-foreground">
+                <div className="rounded-md border bg-muted px-6 py-4 text-center">
+                    <h2 className="text-2xl font-bold text-foreground">
                         Muokkaa projektia #{project.id} {project.name}
                     </h2>
                 </div>

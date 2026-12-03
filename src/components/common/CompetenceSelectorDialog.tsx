@@ -156,9 +156,9 @@ const CompetenceSelectorDialog = ({ open, partIds, selected, onSave, onClose }: 
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
       <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
-        <DialogHeader className="rounded-t-lg bg-primary px-6 py-4 text-primary-foreground">
-          <DialogTitle className="text-primary-foreground">Valitse osaamiset</DialogTitle>
-          <DialogDescription className="text-primary-foreground/80">
+        <DialogHeader className="rounded-t-lg border-b bg-muted px-6 py-4 text-foreground">
+          <DialogTitle className="text-foreground">Valitse osaamiset</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             Ammattitaitovaatimukset, joita projektin tekeminen kehittää. Osaamiset tulevat teemojen tutkinnon osista (ePerusteet).
           </DialogDescription>
         </DialogHeader>

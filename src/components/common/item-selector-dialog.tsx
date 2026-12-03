@@ -120,8 +120,8 @@ const ItemSelectorDialog: React.FC<ItemSelectorDialogProps> = ({
     >
       <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-lg">
 
-        <DialogHeader className="rounded-t-lg bg-primary px-6 py-4 text-primary-foreground">
-          <DialogTitle className="text-primary-foreground">
+        <DialogHeader className="rounded-t-lg border-b bg-muted px-6 py-4 text-foreground">
+          <DialogTitle className="text-foreground">
             {title}
           </DialogTitle>
           <DialogDescription className="sr-only">{title}</DialogDescription>

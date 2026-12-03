@@ -130,8 +130,8 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
         <div className="flex h-full flex-col sm:flex-row">
           {/* Notification list */}
           <div className="max-h-[50vh] shrink-0 overflow-y-auto border-b sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r">
-            <div className="bg-primary p-4 text-center">
-              <h2 className="text-lg font-semibold text-primary-foreground">Ilmoitukset</h2>
+            <div className="border-b bg-muted p-4 text-center">
+              <h2 className="text-lg font-semibold text-foreground">Ilmoitukset</h2>
             </div>
             {pendingStaff > 0 && (
               <Link

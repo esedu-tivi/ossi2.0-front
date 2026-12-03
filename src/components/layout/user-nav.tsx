@@ -6,7 +6,8 @@ import { ROLE_LABEL, useTeacherRole } from '@/hooks/useTeacherRole';
 import { Bell, LogOut, RefreshCw, Settings } from 'lucide-react';
 import AuthContext, { useAuth } from '@/utils/auth-context';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useProfilePhoto } from '@/hooks/useProfilePhoto';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -39,9 +40,10 @@ export function UserNav() {
 
   const onLogOut = useLogout();
   const { role: teacherRole } = useTeacherRole();
+  const photo = useProfilePhoto();
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       {/* Notification bell */}
       <Button
         variant="ghost"
@@ -50,11 +52,11 @@ export function UserNav() {
         onClick={() => setNotificationPanelOpen(true)}
         aria-label="Ilmoitukset"
       >
-        <Bell className="size-5" />
+        <Bell className="size-4" />
         {unreadCount > 0 && (
           <Badge
             variant="destructive"
-            className="absolute -top-1 -right-1 flex size-5 items-center justify-center p-0 text-[10px]"
+            className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center p-0 text-[10px]"
           >
             {unreadCount}
           </Badge>
@@ -71,14 +73,17 @@ export function UserNav() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent hover:text-accent-foreground transition-colors"
+            aria-label="Käyttäjävalikko"
+            className="relative ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full ring-offset-background transition-shadow hover:ring-2 hover:ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Avatar>
+              {/* The Microsoft 365 photo, as in Teams; the initials without one. */}
+              {photo && <AvatarImage src={photo} alt="" />}
               <AvatarFallback>{getInitials(userEmail)}</AvatarFallback>
             </Avatar>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="bottom" className="w-56">
+        <DropdownMenuContent align="end" side="bottom" className="w-56">
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
               <p className="text-sm font-medium leading-none">{userEmail}</p>

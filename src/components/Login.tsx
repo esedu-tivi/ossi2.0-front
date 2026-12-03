@@ -22,12 +22,10 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-darker via-brand-dark to-brand-darker p-4">
-      <Card className="w-full max-w-md gap-0 overflow-hidden pt-0 shadow-xl">
-        <div className="flex justify-center border-b-4 border-brand-lime bg-brand-dark px-6 py-6">
-          <BrandLogo className="h-14" />
-        </div>
-        <CardHeader className="pt-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted p-4">
+      <BrandLogo className="h-14" />
+      <Card className="w-full max-w-md gap-0 shadow-none">
+        <CardHeader className="text-center">
           <CardTitle className="text-3xl font-bold tracking-tight text-heading">
             Ossi 2.0
           </CardTitle>

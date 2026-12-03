@@ -66,11 +66,11 @@ const ProjectDetails = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Header */}
-      <div className="rounded-lg bg-primary px-6 py-4">
+      <div className="rounded-md border bg-muted px-6 py-4">
         <div className="flex items-center gap-2">
-          <BackButton variant="ghost" className="mb-0 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground" />
+          <BackButton variant="ghost" className="mb-0 text-foreground hover:bg-accent hover:text-foreground" />
         </div>
-        <h2 className="mt-2 text-2xl font-bold text-primary-foreground">
+        <h2 className="mt-2 text-2xl font-bold text-foreground">
           #{project.id} {project.name}
         </h2>
       </div>

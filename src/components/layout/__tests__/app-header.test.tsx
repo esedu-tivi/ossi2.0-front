@@ -15,6 +15,11 @@ vi.mock('@/components/ui/sidebar', () => ({
   ),
 }));
 
+// The user menu needs Apollo and MSAL; it has its own place in the header.
+vi.mock('../user-nav', () => ({
+  UserNav: () => <div data-testid="user-nav">UserNav</div>,
+}));
+
 vi.mock('@/components/ui/separator', () => ({
   Separator: () => <hr />,
 }));
