@@ -4,8 +4,11 @@
 // Used by the student (StudentStudies) and by the teacher (StudentInfo > HOKS).
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Link } from 'react-router-dom';
+import { useQuery } from '@apollo/client';
 import { Badge } from '@/components/ui/badge';
+import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
+import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
+import { Link } from 'react-router-dom';
 import { internalLink } from '@/lib/internal-links';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -86,7 +89,8 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
   );
 }
 
-const StudyPlan = ({ student }: { student: StudyPlanStudent }) => {
+/** canAcknowledge: a teacher, admin or counselor can acknowledge osaamiset and units (#39). */
+const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStudent; canAcknowledge?: boolean }) => {
   const qualification = student.studyingQualification;
   const title = student.studyingQualificationTitle?.name ? student.studyingQualificationTitle : null;
   const units = student.assignedQualificationUnits ?? [];
@@ -101,6 +105,12 @@ const StudyPlan = ({ student }: { student: StudyPlanStudent }) => {
   const titleUnitsNotAssigned = (title?.mandatoryUnits ?? []).filter(unit => !assignedUnitIds.has(unit.id));
   const totalScope = units.reduce((sum, unit) => sum + (unit.scope ?? 0), 0);
   const acceptedProjects = [...statusByProject.values()].filter(status => status === 'ACCEPTED').length;
+
+  // Acknowledged osaamiset and whole units (#61).
+  const { data: competenceData } = useQuery<{ studentCompetences: { competences: Acknowledgement[] | null; unitCompletions: UnitCompletion[] | null } | null }>(
+    GET_STUDENT_COMPETENCES, { variables: { studentId: String(student.id) }, skip: !student.id, fetchPolicy: 'cache-and-network' });
+  const acknowledgements = new Map((competenceData?.studentCompetences?.competences ?? []).map(a => [String(a.competenceRequirementId), a]));
+  const completions = new Map((competenceData?.studentCompetences?.unitCompletions ?? []).map(u => [String(u.qualificationUnitId), u]));
 
   return (
     <Card>
@@ -151,15 +161,22 @@ const StudyPlan = ({ student }: { student: StudyPlanStudent }) => {
               {units.map(unit => {
                 const projects = unit.parts.flatMap(part => part.projects);
                 const accepted = projects.filter(p => statusByProject.get(String(p.id)) === 'ACCEPTED').length;
+                const requirementIds = unit.competenceRequirementGroups.flatMap(group => group.requirements.map(r => String(r.id)));
+                const acknowledgedCount = requirementIds.filter(id => acknowledgements.has(id)).length;
+                const completion = completions.get(String(unit.id));
 
                 return (
                   <AccordionItem key={unit.id} value={String(unit.id)}>
                     <AccordionTrigger>
                       <span className="flex flex-1 flex-wrap items-center justify-between gap-2 pr-2">
-                        <span className="font-semibold">{unit.name}</span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">{unit.name}</span>
+                          {completion && <Badge className="bg-green-100 text-green-900">Kuitattu</Badge>}
+                        </span>
                         <span className="text-sm text-muted-foreground">
                           {unit.scope != null && <>{unit.scope} osp · </>}
                           projektit {accepted}/{projects.length}
+                          {requirementIds.length > 0 && <> · osaamiset {acknowledgedCount}/{requirementIds.length}</>}
                         </span>
                       </span>
                     </AccordionTrigger>
@@ -199,23 +216,13 @@ const StudyPlan = ({ student }: { student: StudyPlanStudent }) => {
                         )}
                       </div>
 
-                      <div>
-                        <h3 className="mb-2 font-semibold">Ammattitaitovaatimukset</h3>
-                        {unit.competenceRequirementGroups.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Ei ammattitaitovaatimuksia.</p>
-                        ) : (
-                          unit.competenceRequirementGroups.map(group => (
-                            <div key={group.id} className="mb-3">
-                              <p className="text-sm font-medium">{group.title}</p>
-                              <ul className="ml-5 list-disc text-sm">
-                                {group.requirements.map(requirement => (
-                                  <li key={requirement.id}>{requirement.description}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                      <UnitCompetences
+                        studentId={String(student.id)}
+                        unit={unit}
+                        acknowledgements={acknowledgements}
+                        completion={completion}
+                        canAcknowledge={canAcknowledge}
+                      />
                     </AccordionContent>
                   </AccordionItem>
                 );
@@ -235,9 +242,6 @@ const StudyPlan = ({ student }: { student: StudyPlanStudent }) => {
           </section>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          Valinnaiset tutkinnon osat ja tutkinnon osien suoritusmerkinnät eivät ole vielä järjestelmässä.
-        </p>
       </CardContent>
     </Card>
   );

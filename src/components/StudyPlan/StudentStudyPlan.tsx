@@ -20,7 +20,7 @@ const StudentStudyPlan = ({ studentId }: { studentId: string }) => {
   return (
     <div className="space-y-4">
       <StudyPlanEditor student={student} />
-      <StudyPlan student={student} />
+      <StudyPlan student={student} canAcknowledge />
     </div>
   );
 };
