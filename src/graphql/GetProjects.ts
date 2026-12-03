@@ -17,6 +17,7 @@ export const GET_PROJECTS = gql`
         }
         materials
         isActive
+        competenceCount
         tags {
           name
         }

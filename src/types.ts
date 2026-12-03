@@ -60,6 +60,8 @@ export interface Project {
   id: number;
   name: string;
   includedInQualificationUnitParts: { id: number; name: string }[];
+  /** Osaamiset linked to the project; 0 is a gap shown to teachers (#66). */
+  competenceCount?: number;
 }
 
 export interface SortConfig {

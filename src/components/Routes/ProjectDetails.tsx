@@ -9,6 +9,7 @@ import DOMPurify from "dompurify";
 import BackButton from "@/components/common/back-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { MissingCompetencesNotice } from "@/components/common/NoCompetencesBadge";
 import { Input } from "@/components/ui/input";
 
 const ProjectDetails = () => {
@@ -136,9 +137,7 @@ const ProjectDetails = () => {
                   <Badge key={competence.id}>{competence.description}</Badge>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Ei osaamisia lisättynä.
-                </p>
+                <MissingCompetencesNotice onEdit={isAdmin ? () => navigate(`/teacherprojects/edit/${project.id}`) : undefined} />
               )}
             </div>
           </div>

@@ -7,7 +7,8 @@
 
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
+import NoCompetencesBadge from '@/components/common/NoCompetencesBadge';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { internalLink } from '@/lib/internal-links';
@@ -38,14 +39,7 @@ function ProjectCompetences({ project, acknowledgements, teacher }: {
 }) {
   const competences = project.competenceRequirements ?? [];
   if (competences.length === 0) {
-    return teacher ? (
-      <Badge
-        className="gap-1 bg-amber-100 text-amber-900"
-        title="Projektiin ei ole liitetty osaamisia, joten sen hyväksyminen ei kerrytä osaamisia. Liitä osaamiset projektin muokkauksessa."
-      >
-        <AlertTriangle className="size-3" /> Ei osaamisia
-      </Badge>
-    ) : null;
+    return teacher ? <NoCompetencesBadge /> : null;
   }
   const acknowledged = competences.filter(c => acknowledgements.has(String(c.id))).length;
   return (
