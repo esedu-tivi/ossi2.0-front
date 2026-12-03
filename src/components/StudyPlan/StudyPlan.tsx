@@ -11,6 +11,8 @@ import type { Acknowledgement, UnitCompletion } from './UnitCompetences';
 import { UnitAdder, UnitRemoveButton } from './UnitEditing';
 import type { ProjectStatus, UnitOption } from './study-plan-units';
 import UnitDetails from './UnitDetails';
+import NextSteps from './NextSteps';
+import { nextSteps } from './next-steps';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export interface StudyPlanStudent {
@@ -107,6 +109,7 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
     GET_STUDENT_COMPETENCES, { variables: { studentId: String(student.id) }, skip: !student.id, fetchPolicy: 'cache-and-network' });
   const acknowledgements = new Map((competenceData?.studentCompetences?.competences ?? []).map(a => [String(a.competenceRequirementId), a]));
   const completions = new Map((competenceData?.studentCompetences?.unitCompletions ?? []).map(u => [String(u.qualificationUnitId), u]));
+  const steps = nextSteps(units, statusByProject, new Set(acknowledgements.keys()), new Set(completions.keys()));
 
   return (
     <Card>
@@ -147,6 +150,8 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
             Projekteja hyväksytty: {acceptedProjects}/{statusByProject.size}
           </span>
         </div>
+
+        {units.length > 0 && <NextSteps steps={steps} teacher={canAcknowledge} />}
 
         <section>
           <h2 className="mb-3 text-lg font-semibold">Tutkinnon osat</h2>
