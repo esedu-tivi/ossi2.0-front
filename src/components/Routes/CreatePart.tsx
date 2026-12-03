@@ -296,7 +296,7 @@ const CreatePart: React.FC = () => {
                                             ref={provided.innerRef}
                                             {...provided.draggableProps}
                                             {...provided.dragHandleProps}
-                                            className="mb-1 cursor-grab rounded border bg-white p-3"
+                                            className="mb-1 cursor-grab rounded border bg-card p-3"
                                         >
                                             {project.name}
                                         </div>

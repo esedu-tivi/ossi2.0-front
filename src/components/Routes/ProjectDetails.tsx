@@ -97,17 +97,17 @@ const ProjectDetails = () => {
         <div className="space-y-4">
           <div>
             <h3 className="mb-2 text-lg font-semibold">Projektin nimi</h3>
-            <div className="rounded-md border bg-white p-3">{project.name}</div>
+            <div className="rounded-md border bg-card p-3">{project.name}</div>
           </div>
 
           <div>
             <h3 className="mb-2 text-lg font-semibold">Projektin kuvaus</h3>
-            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeDescription }} />
+            <div className="rich-text rounded-md border bg-card p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeDescription }} />
           </div>
 
           <div>
             <h3 className="mb-2 text-lg font-semibold">Materiaalit</h3>
-            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeMaterials }} />
+            <div className="rich-text rounded-md border bg-card p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeMaterials }} />
           </div>
 
           <div>

@@ -23,6 +23,7 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { UserNav } from './user-nav';
+import BrandLogo from '@/components/common/brand-logo';
 import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
@@ -80,8 +81,19 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="p-4">
-        <UserNav />
+      <SidebarHeader className="gap-0 p-0">
+        {/* The IT-velhot logo on its dark green, with the lime of the logo as a stripe. */}
+        <button
+          type="button"
+          onClick={() => navigate(role === 'teacher' ? '/teacherdashboard' : '/studentdashboard')}
+          className="flex items-center border-b-4 border-brand-lime bg-brand-dark px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-brand-lime"
+          aria-label="OSSI – etusivulle"
+        >
+          <BrandLogo />
+        </button>
+        <div className="p-4">
+          <UserNav />
+        </div>
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent>

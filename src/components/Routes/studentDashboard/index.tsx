@@ -12,6 +12,7 @@ import StudentEditProject from './StudentEditProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
 import WorktimeCard from './WorktimeCard';
+import { AcceptedIcon, ReturnedIcon, WorkingIcon } from './board-status';
 
 const StudentDashboard: React.FC = () => {
   const [editOpen, setEditOpen] = useState(false);
@@ -96,6 +97,9 @@ const StudentDashboard: React.FC = () => {
   };
 
   const unitParts = assignedQualificationUnits.flatMap((u: QualificationUnit) => u.parts);
+  // The theme of a project, shown on its card.
+  const themeOf = (projectId: number) =>
+    unitParts.find((part: { projects: BaseProject[] }) => part.projects.some(p => p.id === projectId))?.name as string | undefined;
   const assignedById = (id: string) =>
     assignedProjects.find((p: StudentProject) => String(p.parentProject.id) === id) as StudentProject | undefined;
   const availableById = (id: string) =>
@@ -159,6 +163,9 @@ const StudentDashboard: React.FC = () => {
           />
           <StudentProjectList
             title="Työn alla"
+            icon={<WorkingIcon />}
+            description="Kesken olevat ja korjattavaksi palautetut."
+            themeOf={themeOf}
             column="working"
             dropState={dropState('working')}
             projects={[
@@ -170,6 +177,9 @@ const StudentDashboard: React.FC = () => {
           />
           <StudentProjectList
             title="Palautetut"
+            icon={<ReturnedIcon />}
+            description="Odottavat opettajan arviointia."
+            themeOf={themeOf}
             column="returned"
             dropState={dropState('returned')}
             projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Returned)}
@@ -177,6 +187,9 @@ const StudentDashboard: React.FC = () => {
           />
           <StudentProjectList
             title="Valmiit"
+            icon={<AcceptedIcon />}
+            description="Hyväksytyt projektit."
+            themeOf={themeOf}
             column="accepted"
             dropState={dropState('accepted')}
             projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Accepted)}

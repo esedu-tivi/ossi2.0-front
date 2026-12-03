@@ -40,14 +40,14 @@ const ProjectCardDetails = ({ project }: { project: StudentProject }) => {
 
   if (project.projectStatus === ProjectStatus.Returned) {
     return project.returnedAt ? (
-      <span className="block text-xs text-muted-foreground">
+      <span className="mt-1.5 block text-xs text-muted-foreground">
         Palautettu {shortDate(project.returnedAt)} · odottaa arviointia ({daysAgo(new Date(project.returnedAt))})
       </span>
     ) : null;
   }
   if (project.projectStatus === ProjectStatus.Accepted) {
     return (
-      <span className="block text-xs text-muted-foreground">
+      <span className="mt-1.5 block text-xs text-muted-foreground">
         {project.reviewedAt ? `Hyväksytty ${shortDate(project.reviewedAt)}` : 'Hyväksytty'}
         {minutes > 0 && ` · työaikaa ${formatMinutes(minutes)}`}
       </span>
@@ -56,7 +56,7 @@ const ProjectCardDetails = ({ project }: { project: StudentProject }) => {
 
   const feedback = project.projectStatus === ProjectStatus.Rejected ? plainText(project.teacherComment) : '';
   return (
-    <span className="mt-0.5 block space-y-0.5 text-xs text-muted-foreground">
+    <span className="mt-1.5 block space-y-0.5 text-xs text-muted-foreground">
       {project.projectStatus === ProjectStatus.Rejected && project.reviewedAt && (
         <span className="block">Palautettu korjattavaksi {shortDate(project.reviewedAt)}</span>
       )}

@@ -11,7 +11,7 @@ const RichText = ({ text, empty = '-', className }: { text: string | null | unde
   if (!text) return <p className={cn('text-muted-foreground', className)}>{empty}</p>;
   if (!isHtml(text)) return <p className={cn('whitespace-pre-line', className)}>{text}</p>;
 
-  return <div className={cn('plate-editor-content', className)} onClick={openInApp} dangerouslySetInnerHTML={{ __html: sanitizeRichText(text) }} />;
+  return <div className={cn('rich-text', className)} onClick={openInApp} dangerouslySetInnerHTML={{ __html: sanitizeRichText(text) }} />;
 };
 
 export default RichText;

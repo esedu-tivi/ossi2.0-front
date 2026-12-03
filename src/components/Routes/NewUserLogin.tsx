@@ -104,8 +104,8 @@ const NewUserLogin: React.FC = () => {
             transition={{ duration: 0.4 }}
         >
             <div className="flex min-h-screen items-center justify-center p-6">
-                <Card className="w-full max-w-3xl">
-                    <CardHeader className="bg-primary rounded-t-xl px-6 py-4">
+                <Card className="w-full max-w-3xl overflow-hidden pt-0">
+                    <CardHeader className="bg-primary px-6 py-4">
                         <CardTitle className="text-center text-xl text-primary-foreground">
                             Uuden k&auml;ytt&auml;j&auml;n luonti
                         </CardTitle>
