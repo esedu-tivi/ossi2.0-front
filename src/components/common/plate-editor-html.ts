@@ -80,13 +80,71 @@ function serializeNode(node: SlateElement | SlateText): string {
   }
 }
 
-function mergeAdjacentLists(html: string): string {
-  return html.replace(/<\/ul>\s*<ul>/g, "").replace(/<\/ol>\s*<ol>/g, "");
+/**
+ * Plate keeps a list as paragraphs with listStyleType and indent (1 = top level). Consecutive
+ * ones become one <ul>/<ol>; a deeper indent is a list nested in the previous item.
+ */
+export function serializeToHtml(nodes: Descendant[]): string {
+  let html = "";
+  const open: string[] = []; // the open lists' tags, each with an open <li>
+  const closeTo = (level: number) => {
+    while (open.length > level) html += `</li></${open.pop()}>`;
+  };
+
+  for (const node of nodes as (SlateElement | SlateText)[]) {
+    const el = node as SlateElement;
+    if (!("text" in node) && el.listStyleType) {
+      const tag = el.listStyleType === "decimal" ? "ol" : "ul";
+      const level = Math.max(1, el.indent ?? 1);
+      closeTo(level);
+      if (open.length === level && open[level - 1] !== tag) closeTo(level - 1);
+      if (open.length === level) html += "</li><li>";
+      while (open.length < level) {
+        open.push(tag);
+        html += `<${tag}><li>`;
+      }
+      html += serializeChildren(el.children);
+    } else {
+      closeTo(0);
+      html += serializeNode(node);
+    }
+  }
+  closeTo(0);
+  return html;
 }
 
-export function serializeToHtml(nodes: Descendant[]): string {
-  const raw = nodes.map((n) => serializeNode(n as SlateElement | SlateText)).join("");
-  return mergeAdjacentLists(raw);
+/**
+ * Plate's list plugin reads <ul>/<li> only when pasting; loading a saved text drops the lists.
+ * This marks each <li> the way the plugin's paste does: its list style and nesting level, and
+ * a nested list after its item. A loose Markdown list's <li><p>…</p></li> is unwrapped.
+ */
+export function prepareListsForPlate(html: string): string {
+  if (!/<li[\s>]/i.test(html) || typeof DOMParser === "undefined") return html;
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+
+  // A nested list goes right after its item, keeping the order of several.
+  for (const li of Array.from(body.querySelectorAll("li"))) {
+    let previous: Element = li;
+    for (const child of Array.from(li.children)) {
+      if (child.tagName === "UL" || child.tagName === "OL") {
+        previous.after(child);
+        previous = child;
+      }
+    }
+  }
+  for (const li of Array.from(body.querySelectorAll("li"))) {
+    for (const child of Array.from(li.children)) {
+      if (child.tagName === "P" || child.tagName === "DIV") child.replaceWith(...Array.from(child.childNodes));
+    }
+    let level = 0;
+    for (let parent = li.parentElement; parent && parent !== body; parent = parent.parentElement) {
+      if (parent.tagName === "UL" || parent.tagName === "OL") level++;
+    }
+    const list = li.closest("ul, ol");
+    li.dataset.indent = String(Math.max(1, level));
+    li.dataset.listStyleType = list?.tagName === "OL" ? "decimal" : "disc";
+  }
+  return body.innerHTML;
 }
 
 // ---------------------------------------------------------------------------
