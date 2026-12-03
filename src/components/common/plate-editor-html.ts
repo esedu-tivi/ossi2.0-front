@@ -70,8 +70,9 @@ function serializeNode(node: SlateElement | SlateText): string {
     case "blockquote":
       return `<blockquote>${inner}</blockquote>`;
     case "a":
-      // A link opened in a new tab gets rel too, so the new page cannot reach this one.
-      return el.target === "_blank"
+      // A link opened in a new tab gets rel too, so the new page cannot reach this one. OSSI's
+      // own links ("/themes/12") always open in the same tab: the login is kept per tab.
+      return el.target === "_blank" && !(el.url ?? "").startsWith("/")
         ? `<a href="${escapeHtml(el.url ?? "")}" target="_blank" rel="noopener noreferrer">${inner}</a>`
         : `<a href="${escapeHtml(el.url ?? "")}">${inner}</a>`;
     default:

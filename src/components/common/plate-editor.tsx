@@ -18,7 +18,8 @@ import LinkDialog, { type LinkValue } from "@/components/common/LinkDialog";
 import { serializeToHtml } from "@/components/common/plate-editor-html";
 import { MediaEmbedPlugin, ImagePlugin } from "@platejs/media/react";
 import { TrailingBlockPlugin } from "platejs";
-import { Plate, PlateContent, usePlateEditor } from "platejs/react";
+import { Plate, PlateContent, useEditorSelector, usePlateEditor } from "platejs/react";
+import { parseInternalLink } from "@/lib/internal-links";
 import { Label } from "@/components/ui/label";
 import { toggleList } from "@platejs/list";
 
@@ -174,13 +175,9 @@ const LinkElement = ({ attributes, children, element }: LinkElementProps) => {
     <a
       {...attributes}
       href={element.url}
-      className="text-blue-600 underline cursor-pointer hover:text-blue-800"
-      onClick={(e) => {
-        e.preventDefault();
-        if (element.url) {
-          window.open(element.url, "_blank", "noopener,noreferrer");
-        }
-      }}
+      className="text-blue-600 underline cursor-text hover:text-blue-800"
+      // Clicking a link in the editor places the cursor in it; the link bar shows it.
+      onClick={(e) => e.preventDefault()}
     >
       {children}
     </a>
@@ -227,6 +224,13 @@ function Separator() {
 // Toolbar
 // ---------------------------------------------------------------------------
 
+/** A link's address for the link bar: OSSI's own links by what they are. */
+function describeLink(url: string) {
+  const internal = parseInternalLink(url);
+  if (internal) return `OSSIn ${internal.kind === "theme" ? "teema" : "projekti"} (${url})`;
+  return url;
+}
+
 function EditorToolbar({ editor }: { editor: EditorInstance }) {
   const toggleMark = useCallback((e: React.MouseEvent, mark: string) => {
     e.preventDefault();
@@ -267,9 +271,8 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
   const [linkDialog, setLinkDialog] = useState<{ selection: unknown; initial: { url?: string; text?: string; newTab?: boolean }; editing: boolean } | null>(null);
   const slate = editor as unknown as LinkEditor;
 
-  const handleLink = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
+  const openLinkDialog = useCallback(
+    () => {
       const selection = slate.selection;
       const linkEntry = selection ? slate.api.above({ match: { type: "a" } }) : undefined;
       if (linkEntry) {
@@ -285,6 +288,29 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
     },
     [slate]
   );
+
+  const handleLink = (e: React.MouseEvent) => {
+    e.preventDefault();
+    openLinkDialog();
+  };
+
+  // The link the cursor is in, shown below the toolbar with its address and actions.
+  const linkAtCursor = useEditorSelector((ed) => {
+    try {
+      const entry = (ed as unknown as LinkEditor).api.above({ match: { type: "a" } });
+      return entry ? `${entry[0].url ?? ""}\u0000${JSON.stringify(entry[1])}` : null;
+    } catch {
+      return null;
+    }
+  }, []);
+  const [cursorUrl, cursorPathJson] = linkAtCursor ? linkAtCursor.split("\u0000") : [null, null];
+
+  const unlinkAtCursor = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!cursorPathJson) return;
+    slate.tf.select(slate.api.range(JSON.parse(cursorPathJson)));
+    unwrapLink(editor as never);
+  };
 
   const restoreSelection = () => {
     if (linkDialog?.selection) slate.tf.select(linkDialog.selection);
@@ -359,6 +385,7 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
   const iconSize = 16;
 
   return (
+    <>
     <div className="flex flex-wrap items-center gap-0.5 border-b px-2 py-1">
       <ToolbarBtn icon={<Heading1 size={iconSize} />} active={isBlockActive("h1")} onMouseDown={(e) => toggleBlock(e, () => editor.tf.h1.toggle())} title="Otsikko 1" />
       <ToolbarBtn icon={<Heading2 size={iconSize} />} active={isBlockActive("h2")} onMouseDown={(e) => toggleBlock(e, () => editor.tf.h2.toggle())} title="Otsikko 2" />
@@ -424,6 +451,26 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
   </DropdownMenuContent>
 </DropdownMenu>
     </div>
+    {cursorUrl !== null && (
+      <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-sm" contentEditable={false}>
+        <Link size={14} className="shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1 truncate" title={cursorUrl}>
+          {describeLink(cursorUrl)}
+        </span>
+        <button type="button" className="rounded px-2 py-0.5 hover:bg-muted" onMouseDown={(e) => { e.preventDefault(); openLinkDialog(); }}>
+          Muokkaa
+        </button>
+        {!cursorUrl.startsWith("/") && (
+          <a href={cursorUrl} target="_blank" rel="noopener noreferrer" className="rounded px-2 py-0.5 text-primary hover:bg-muted">
+            Avaa
+          </a>
+        )}
+        <button type="button" className="rounded px-2 py-0.5 text-destructive hover:bg-muted" onMouseDown={unlinkAtCursor}>
+          Poista linkki
+        </button>
+      </div>
+    )}
+    </>
   );
 }
 

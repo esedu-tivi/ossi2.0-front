@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTeacherRole } from '@/hooks/useTeacherRole';
+import { useInAppLinks } from '@/hooks/useInAppLinks';
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { Download, Pencil, Trash2 } from "lucide-react";
@@ -17,6 +18,7 @@ import { useAlerts } from "@/context/use-alerts";
 const QualificationUnitPartDetails = () => {
   const navigate = useNavigate();
   const { isAdmin } = useTeacherRole();
+  const openInApp = useInAppLinks();
   const { partId } = useParams();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [legacyOpen, setLegacyOpen] = useState(false);
@@ -70,13 +72,13 @@ const QualificationUnitPartDetails = () => {
           <div>
             <h3 className="mb-2 text-lg font-semibold">Teeman kuvaus</h3>
             {/* Content sanitized with DOMPurify */}
-            <div className="prose max-w-none rounded-md border bg-white p-3" dangerouslySetInnerHTML={{ __html: safeDescription }} />
+            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeDescription }} />
           </div>
 
           <div>
             <h3 className="mb-2 text-lg font-semibold">Materiaalit</h3>
             {/* Content sanitized with DOMPurify */}
-            <div className="prose max-w-none rounded-md border bg-white p-3" dangerouslySetInnerHTML={{ __html: safeMaterials }} />
+            <div className="prose max-w-none rounded-md border bg-white p-3" onClick={openInApp} dangerouslySetInnerHTML={{ __html: safeMaterials }} />
           </div>
         </div>
 
