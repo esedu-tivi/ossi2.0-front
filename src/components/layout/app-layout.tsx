@@ -10,9 +10,10 @@ interface AppLayoutProps {
 const AppLayout = ({ children }: AppLayoutProps) => (
   <SidebarProvider>
     <AppSidebar />
-    <SidebarInset>
+    {/* min-w-0: wide content (tables) scrolls in its own box instead of widening the page. */}
+    <SidebarInset className="min-w-0">
       <AppHeader />
-      <main className="flex-1 p-4 md:p-6">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
     </SidebarInset>
   </SidebarProvider>
 );

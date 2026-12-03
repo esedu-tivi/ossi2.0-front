@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DataTable, { type TableHeaderCell } from '../data-table';
@@ -140,5 +140,35 @@ describe('DataTable', () => {
     const tbody = table.querySelector('tbody');
     expect(tbody).toBeInTheDocument();
     expect(tbody!.children).toHaveLength(0);
+  });
+});
+
+describe('DataTable remembered search', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  const renderTable = (searchKey?: string) => render(
+    <DataTable<TestItem> headerCells={headerCells} data={sampleData} searchKey={searchKey}>
+      {renderRows}
+    </DataTable>,
+  );
+
+  it('remembers the search in the tab when returning to the list', async () => {
+    const { unmount } = renderTable('people');
+    await userEvent.type(screen.getByPlaceholderText('Hae...'), 'bert');
+    expect(screen.queryByText('Anna')).not.toBeInTheDocument();
+    unmount();
+
+    renderTable('people');
+    expect(screen.getByPlaceholderText('Hae...')).toHaveValue('bert');
+    expect(screen.getByText('Bertta')).toBeInTheDocument();
+    expect(screen.queryByText('Anna')).not.toBeInTheDocument();
+  });
+
+  it('does not remember without a key', async () => {
+    const { unmount } = renderTable();
+    await userEvent.type(screen.getByPlaceholderText('Hae...'), 'bert');
+    unmount();
+    renderTable();
+    expect(screen.getByPlaceholderText('Hae...')).toHaveValue('');
   });
 });

@@ -69,7 +69,7 @@ const StudentList = () => {
     if (error) return <p>Error: {error.message}</p>;
 
     return (
-        <DataTable<ParsedStudent> headerCells={headerCells} data={students}>
+        <DataTable<ParsedStudent> headerCells={headerCells} data={students} searchKey="students">
             {(rows) =>
                 <TableBody>
                     {rows.map((student: ParsedStudent) => (
