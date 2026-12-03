@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
 import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
 import { Link } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
 import { internalLink } from '@/lib/internal-links';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
