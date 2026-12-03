@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
-import { useMsal } from '@azure/msal-react';
+import { useLogout } from '@/hooks/useLogout';
+import { ROLE_LABEL, useTeacherRole } from '@/hooks/useTeacherRole';
 import { Bell, LogOut, RefreshCw, Settings } from 'lucide-react';
 import AuthContext, { useAuth } from '@/utils/auth-context';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
@@ -28,7 +29,6 @@ function getInitials(email: string | undefined): string {
 }
 
 export function UserNav() {
-  const { instance } = useMsal();
   const { userEmail } = useAuth();
   const { switchRole, role } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -37,15 +37,8 @@ export function UserNav() {
   const { data: unreadData } = useQuery(GET_UNREAD_NOTIFICATION_COUNT);
   const unreadCount = unreadData?.unreadNotificationCount?.count || 0;
 
-  const onLogOut = () => {
-    sessionStorage.clear();
-    // A dev login (DevLoginForm) has no Microsoft account to sign out of.
-    if (instance.getAllAccounts().length === 0) {
-      window.location.assign("/");
-      return;
-    }
-    instance.logoutRedirect();
-  };
+  const onLogOut = useLogout();
+  const { role: teacherRole } = useTeacherRole();
 
   return (
     <div className="flex items-center gap-2">
@@ -90,7 +83,7 @@ export function UserNav() {
             <div className="flex flex-col space-y-1">
               <p className="text-sm font-medium leading-none">{userEmail}</p>
               <p className="text-xs leading-none text-muted-foreground">
-                {role === 'teacher' ? 'Opettaja' : 'Opiskelija'}
+                {role === 'teacher' ? (teacherRole ? ROLE_LABEL[teacherRole] : 'Opettaja') : 'Opiskelija'}
               </p>
             </div>
           </DropdownMenuLabel>

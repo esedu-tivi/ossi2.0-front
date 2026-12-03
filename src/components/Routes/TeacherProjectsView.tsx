@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import { TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ const headerCells: readonly TableHeaderCell[] = [
 
 export default function ProjectTable() {
   const navigate = useNavigate();
+  const { isAdmin } = useTeacherRole();
 
   //GraphQL query to fetch projects
   const { loading: projectsLoading, error: projectsError, data: projectsData } = useQuery(GET_PROJECTS);
@@ -86,12 +88,12 @@ export default function ProjectTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      {isAdmin && <div className="flex justify-end">
         <Button onClick={() => navigate("/teacherprojects/new")}>
           <Plus />
           Lis&auml;&auml; Projekti
         </Button>
-      </div>
+      </div>}
       {teachingProjectsError && (
         <p className="text-sm text-destructive">Projektien seurantatietoja ei voitu ladata.</p>
       )}
@@ -128,14 +130,14 @@ export default function ProjectTable() {
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2">
-                    <Button
+                    {isAdmin && <Button
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/teacherprojects/edit/${project.id}`)}
                     >
                       <Pencil />
                       Muokkaa
-                    </Button>
+                    </Button>}
                     <Button
                       variant="outline"
                       size="sm"

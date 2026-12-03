@@ -3,6 +3,13 @@ import { render, screen } from '@testing-library/react';
 import { AppSidebar } from '../app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
 
+// The teacher is an admin: all actions are shown (issue #57).
+vi.mock('@/hooks/useTeacherRole', () => ({
+  useTeacherRole: () => ({ role: 'ADMIN', loading: false, isAdmin: true, canReview: true, isPending: false }),
+  ROLE_LABEL: { ADMIN: 'Pääkäyttäjä', TEACHER: 'Opettaja', COUNSELOR: 'Opo', PENDING: 'Odottaa hyväksyntää' },
+}));
+vi.mock('@/hooks/usePendingStaffCount', () => ({ usePendingStaffCount: () => 0 }));
+
 const mockNavigate = vi.fn();
 const mockUseLocation = vi.fn();
 const mockUseAuth = vi.fn();

@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Import, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -59,6 +60,8 @@ const normalize = (text: string | null | undefined) => (text ?? '').toLocaleLowe
 
 const QualificationDetails = () => {
   const { qualificationId } = useParams();
+  // Only an admin changes qualifications and units.
+  const { isAdmin } = useTeacherRole();
   const { data, loading, error, refetch } = useQuery<{ qualification: Qualification | null }>(GET_QUALIFICATION, {
     variables: { id: qualificationId },
   });
@@ -199,12 +202,12 @@ const QualificationDetails = () => {
                 {open.length ? 'Sulje kaikki' : 'Avaa kaikki'}
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={() => setBorrowOpen(true)}>
+            {isAdmin && <Button size="sm" variant="outline" onClick={() => setBorrowOpen(true)}>
               <Import /> Lisää toisesta tutkinnosta
-            </Button>
-            <Button size="sm" onClick={() => setLocalUnitDialog(null)}>
+            </Button>}
+            {isAdmin && <Button size="sm" onClick={() => setLocalUnitDialog(null)}>
               <Plus /> Lisää paikallinen tutkinnon osa
-            </Button>
+            </Button>}
           </div>
         </div>
         {notice && <p className="rounded-md bg-primary/10 px-3 py-2 text-sm">{notice}</p>}
@@ -258,7 +261,7 @@ const QualificationDetails = () => {
                               ? 'Ei käytössä: tutkinnon osaa ei tarjota valittavaksi HOKSiin, teemoihin eikä harjoittelujaksoihin.'
                               : 'Käytössä.'}
                         </span>
-                        <div className="flex flex-wrap gap-2">
+                        {isAdmin && <div className="flex flex-wrap gap-2">
                           {unit.isLocal && (
                             <Button variant="outline" size="sm" onClick={() => setLocalUnitDialog(unit.id)}>
                               <Pencil /> Muokkaa
@@ -280,7 +283,7 @@ const QualificationDetails = () => {
                               {inactive ? 'Ota käyttöön' : 'Poista käytöstä'}
                             </Button>
                           )}
-                        </div>
+                        </div>}
                       </div>
                       {activeError?.unitId === unit.id && <p className="text-sm text-destructive">{activeError.message}</p>}
                       {groups.length === 0 && (

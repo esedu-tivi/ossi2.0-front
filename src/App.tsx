@@ -24,6 +24,10 @@ import NewUserLogin from './components/Routes/NewUserLogin';
 import Workplaces from './components/Routes/Workplaces';
 import TeacherSettings from './components/Routes/TeacherSettings';
 import ProjectReview from './components/Review/ProjectReview';
+import StaffManagement from './components/Staff/StaffManagement';
+import PendingApproval from './components/Staff/PendingApproval';
+import RequireTeacherRole from './components/Staff/RequireTeacherRole';
+import { useTeacherRole } from './hooks/useTeacherRole';
 import StudentInfo from './components/Routes/StudentInfo';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
@@ -41,6 +45,8 @@ const TEACHER_PATHS = [
     '/jobsupervisors',
     '/review',
     '/settings',
+    '/users',
+    '/pending',
 ];
 
 const App = () => {
@@ -48,6 +54,14 @@ const App = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const hasRedirectedRef = useRef(false);
+    const { isPending, role: teacherRole } = useTeacherRole();
+
+    // A teacher waiting for approval sees only the waiting page; once approved, the front page.
+    useEffect(() => {
+        if (role !== 'teacher' || !teacherRole) return;
+        if (isPending && location.pathname !== '/pending') navigate('/pending', { replace: true });
+        else if (!isPending && location.pathname === '/pending') navigate('/teacherdashboard', { replace: true });
+    }, [role, teacherRole, isPending, location.pathname, navigate]);
     const [postLoginLoading, setPostLoginLoading] = useState(true);
 
     const { data: studentData, loading: studentLoading, error: studentError } = useQuery(USER_SETUP, {
@@ -164,7 +178,7 @@ const App = () => {
                         allowedRoles={["teacher"]}
                         element={
                             <AppLayout>
-                                <CreateProject />
+                                <RequireTeacherRole allow="admin"><CreateProject /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
@@ -177,7 +191,7 @@ const App = () => {
                         allowedRoles={["teacher"]}
                         element={
                             <AppLayout>
-                                <EditProject />
+                                <RequireTeacherRole allow="admin"><EditProject /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
@@ -252,7 +266,7 @@ const App = () => {
                     <ProtectedRoute
                         element={
                             <AppLayout>
-                                <CreatePart />
+                                <RequireTeacherRole allow="admin"><CreatePart /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
@@ -264,7 +278,7 @@ const App = () => {
                     <ProtectedRoute
                         element={
                             <AppLayout>
-                                <EditPart />
+                                <RequireTeacherRole allow="admin"><EditPart /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
@@ -276,7 +290,7 @@ const App = () => {
                     <ProtectedRoute
                         element={
                             <AppLayout>
-                                <ReorderParts />
+                                <RequireTeacherRole allow="admin"><ReorderParts /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
@@ -307,6 +321,23 @@ const App = () => {
                         }
                     />
                 }
+            />
+            <Route
+                path="/users"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <RequireTeacherRole allow="admin"><StaffManagement /></RequireTeacherRole>
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/pending"
+                element={<ProtectedRoute allowedRoles={["teacher"]} element={<PendingApproval />} />}
             />
             <Route
                 path="/settings"

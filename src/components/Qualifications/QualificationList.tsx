@@ -2,6 +2,7 @@
 // (koulutuskoodi) with every imported version.
 
 import { useState } from 'react';
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useMutation, useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import { ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
@@ -33,6 +34,8 @@ interface QualificationRow {
 }
 
 const QualificationList = () => {
+  // Only an admin changes qualifications and units.
+  const { isAdmin } = useTeacherRole();
   const { data, loading, error } = useQuery<{ qualifications: QualificationRow[] }>(GET_QUALIFICATIONS);
   const [sync, { loading: syncing }] = useMutation(SYNC_QUALIFICATIONS, {
     refetchQueries: [{ query: GET_QUALIFICATIONS }],
@@ -82,10 +85,10 @@ const QualificationList = () => {
             {lastSync && ` Päivitetty viimeksi ${formatDate(lastSync)}.`}
           </p>
         </div>
-        <Button onClick={checkChanges} disabled={syncing}>
+        {isAdmin && <Button onClick={checkChanges} disabled={syncing}>
           <RefreshCw className={syncing ? 'animate-spin' : undefined} />
           {syncing ? 'Tarkistetaan...' : 'Tarkista muutokset ePerusteista'}
-        </Button>
+        </Button>}
       </div>
 
       {syncError && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">Tarkistus epäonnistui: {syncError}</p>}
