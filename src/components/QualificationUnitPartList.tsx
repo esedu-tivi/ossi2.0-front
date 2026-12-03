@@ -4,12 +4,13 @@ import { useQuery } from "@apollo/client";
 import { TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pencil, Info, Plus, Trash2, Download } from "lucide-react";
+import { Pencil, Info, Plus, Trash2, Download, Link2 } from "lucide-react";
 import { GET_QUALIFICATION_UNIT_PARTS } from "@/graphql/GetQualificationUnitParts";
 import { QualificationUnitPart } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import DeleteThemesDialog, { type ThemeToDelete } from "@/components/common/DeleteThemesDialog";
 import LegacyThemesDialog from "@/components/LegacyOssi/LegacyThemesDialog";
+import LegacyLinksDialog from "@/components/LegacyOssi/LegacyLinksDialog";
 import { useTeacherRole } from "@/hooks/useTeacherRole";
 import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
 import { useAlerts } from "@/context/use-alerts";
@@ -49,6 +50,7 @@ const QualificationUnitPartList = () => {
   const { loading, error, data, refetch } = useQuery(GET_QUALIFICATION_UNIT_PARTS);
   const { data: legacyData } = useQuery<{ legacyOssiEnabled: boolean }>(GET_LEGACY_OSSI_ENABLED);
   const [legacyOpen, setLegacyOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
   const { addAlert } = useAlerts();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -93,6 +95,12 @@ const QualificationUnitPartList = () => {
           <Button variant="outline" onClick={() => setLegacyOpen(true)}>
             <Download />
             Tuo vanhasta OSSIsta
+          </Button>
+        )}
+        {legacyData?.legacyOssiEnabled && (
+          <Button variant="outline" onClick={() => setLinksOpen(true)} title="Muuta teemojen ja projektien linkit vanhan OSSIn sivuille OSSI 2:n linkeiksi">
+            <Link2 />
+            Vanhan OSSIn linkit
           </Button>
         )}
         <Button onClick={() => navigate("/teacherdashboard/reorderparts")}>
@@ -158,6 +166,12 @@ const QualificationUnitPartList = () => {
           const deletedIds = new Set(toDelete.map(theme => String(theme.id)));
           setSelected(prev => new Set([...prev].filter(id => !deletedIds.has(id))));
         }}
+      />
+
+      <LegacyLinksDialog
+        open={linksOpen}
+        onClose={() => setLinksOpen(false)}
+        onSaved={message => { addAlert(message, "success"); void refetch(); }}
       />
 
       <LegacyThemesDialog

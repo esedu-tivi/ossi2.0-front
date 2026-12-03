@@ -3,6 +3,7 @@ import { Archive, Undo2, Save } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import CompetenceSelectorDialog from '@/components/common/CompetenceSelectorDialog';
 import TurndownService from 'turndown';
+import { keepLinkTargets } from '@/lib/turndown-links';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import PlateEditor from '@/components/common/plate-editor';
@@ -24,7 +25,7 @@ import { useFormHandleManager } from '../../hooks/useFormHandleManager';
 
 const EditProject: React.FC = () => {
     const navigate = useNavigate();
-    const turndownService = new TurndownService();
+    const turndownService = keepLinkTargets(new TurndownService());
     const { projectId } = useParams();
 
     const initialState = {

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import TurndownService from 'turndown';
+import { keepLinkTargets } from '@/lib/turndown-links';
 import PlateEditor from '@/components/common/plate-editor';
 import ChipSelector from '@/components/common/chip-selector';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
@@ -25,7 +26,7 @@ const NewProjectForm: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const copiedProject = useMemo(() => location.state || {}, [location.state]);
-    const turndownService = new TurndownService();
+    const turndownService = keepLinkTargets(new TurndownService());
     const initialState = {
         name: '',
         description: '',

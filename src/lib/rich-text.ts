@@ -1,8 +1,14 @@
 // Rich text is stored as HTML (from the Plate editor). Text saved before that may be
 // plain text without tags.
 import DOMPurify from 'dompurify';
+import MarkdownIt from 'markdown-it';
 
 export const isHtml = (text: string) => /<[a-z][^>]*>/i.test(text);
+
+// A link opening in a new tab always gets rel, so the new page cannot reach this one.
+DOMPurify.addHook('afterSanitizeAttributes', node => {
+  if (node.tagName === 'A' && node.getAttribute('target') === '_blank') node.setAttribute('rel', 'noopener noreferrer');
+});
 
 /** Removes everything but the formatting the editor produces. */
 export const sanitizeRichText = (html: string) => DOMPurify.sanitize(html, {
@@ -13,3 +19,12 @@ export const sanitizeRichText = (html: string) => DOMPurify.sanitize(html, {
 /** The text has content: words, or an image or embed (an empty editor gives "<p></p>"). */
 export const hasRichTextContent = (text: string | null | undefined) =>
   !!text && (/<(img|iframe)\b/i.test(text) || text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== '');
+
+const markdown = new MarkdownIt({ html: true });
+
+/**
+ * A theme's or project's stored text as HTML. Until they are stored as HTML (#41), the text
+ * is Markdown that may contain HTML (e.g. links opening in a new tab, embeds, and text from
+ * the old OSSI), rendered as the teacher's views do.
+ */
+export const storedTextToHtml = (text: string | null | undefined) => (text ? markdown.render(text) : '');

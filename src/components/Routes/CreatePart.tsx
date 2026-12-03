@@ -3,6 +3,7 @@ import { Plus, Save, ArrowLeft } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
 import TurndownService from 'turndown';
+import { keepLinkTargets } from '@/lib/turndown-links';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,7 @@ import { GET_QUALIFICATION_UNITS } from '../../graphql/GetQualificationUnits';
 
 const CreatePart: React.FC = () => {
     const navigate = useNavigate();
-    const turndownService = new TurndownService();
+    const turndownService = keepLinkTargets(new TurndownService());
 
     // State to manage form data
     const [formData, setFormData] = useState<CreatePartFormData>({

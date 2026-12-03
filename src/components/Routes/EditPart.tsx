@@ -3,6 +3,7 @@ import { Plus, Save, Undo2, Archive, X, Download } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
 import TurndownService from 'turndown';
+import { keepLinkTargets } from '@/lib/turndown-links';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 
@@ -28,7 +29,7 @@ import { useAlerts } from '@/context/use-alerts';
 const EditPart: React.FC = () => {
     const navigate = useNavigate();
     const { partId } = useParams();
-    const turndownService = new TurndownService();
+    const turndownService = keepLinkTargets(new TurndownService());
     const numericPartId = String(partId);
     const client = useApolloClient();
     const { addAlert } = useAlerts();
