@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { ApolloError, useMutation, useQuery } from "@apollo/client";
 import InternshipForm from "../InternshipForm";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
@@ -159,6 +160,8 @@ const getMutationErrorMessage = (error: unknown): string => {
 }
 
 const Internships = ({ student }: { student: Student }) => {
+  // A counselor (opo) does not edit workplaces, job supervisors or internships.
+  const { canReview } = useTeacherRole();
   const [showAddInternship, setShowAddInternship] = useState(false)
   const [showEditInternship, setShowEditInternship] = useState(false)
   const [formData, setFormData] = useState<InternshipWithoutId>(initFormData);
@@ -342,10 +345,10 @@ const Internships = ({ student }: { student: Student }) => {
   return (
     <>
       <div className="mt-2 mb-4">
-        <Button onClick={handleShowAddForm}>
+        {canReview && <Button onClick={handleShowAddForm}>
           <Plus className="mr-2 h-4 w-4" />
           Lisää harjoittelujakso
-        </Button>
+        </Button>}
       </div>
 
       <DataTable<ParsedInternships>
@@ -369,14 +372,14 @@ const Internships = ({ student }: { student: Student }) => {
                 <TableCell>{internship.endDate}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
-                    <Button
+                    {canReview && <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleShowEditForm(internship.id)}
                     >
                       <Pencil className="mr-1 h-3 w-3" />
                       Muokkaa
-                    </Button>
+                    </Button>}
                     <Button
                       variant="outline"
                       size="sm"
@@ -388,14 +391,14 @@ const Internships = ({ student }: { student: Student }) => {
                       <Info className="mr-1 h-3 w-3" />
                       Tiedot
                     </Button>
-                    <Button
+                    {canReview && <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleDelete(internship.id)}
                     >
                       <Trash2 className="mr-1 h-3 w-3" />
                       Poista
-                    </Button>
+                    </Button>}
                   </div>
                 </TableCell>
               </TableRow>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useMutation, useQuery } from "@apollo/client"
 import { useNavigate } from "react-router-dom"
 import { GET_WORKPLACES } from "../../graphql/GetWorkplaces"
@@ -95,6 +96,8 @@ const jobSupervisorsHeaderCells: readonly TableHeaderCell[] = [
 ]
 
 const Workplaces = () => {
+  // A counselor (opo) does not edit workplaces, job supervisors or internships.
+  const { canReview } = useTeacherRole();
   const navigate = useNavigate()
   const { loading: workplaceLoading, error: workplaceError, data: workplaceData } = useQuery(GET_WORKPLACES)
   const { loading: jobSupervisorsLoading, error: jobSupervisorsError, data: jobSupervisorsData } = useQuery(GET_JOB_SUPERVISORS)
@@ -421,14 +424,14 @@ const Workplaces = () => {
   return (
     <>
       <div className=" mb-4 flex flex-wrap justify-end gap-2">
-        <Button onClick={handleShowNewWorkplaceForm}>
+        {canReview && <Button onClick={handleShowNewWorkplaceForm}>
           <Plus className="mr-2 h-4 w-4" />
           Lisää työpaikka
-        </Button>
-        <Button onClick={handleShowNewJobSupervisorForm}>
+        </Button>}
+        {canReview && <Button onClick={handleShowNewJobSupervisorForm}>
           <UserPlus className="mr-2 h-4 w-4" />
           Lisää uusi työpaikkaohjaaja
-        </Button>
+        </Button>}
       </div>
 
       <Accordion type="single" collapsible value={expandedAccordion} onValueChange={setExpandedAccordion}>
@@ -463,14 +466,14 @@ const Workplaces = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          <Button
+                          {canReview && <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleShowEditForm(Number(workplace.id))}
                           >
                             <Pencil className="mr-1 h-3 w-3" />
                             Muokkaa
-                          </Button>
+                          </Button>}
                           <Button
                             variant="outline"
                             size="sm"
@@ -479,14 +482,14 @@ const Workplaces = () => {
                             <Info className="mr-1 h-3 w-3" />
                             Tiedot
                           </Button>
-                          <Button
+                          {canReview && <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleDelete(Number(workplace.id), workplace.name)}
                           >
                             <Trash2 className="mr-1 h-3 w-3" />
                             Poista
-                          </Button>
+                          </Button>}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -524,14 +527,14 @@ const Workplaces = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          <Button
+                          {canReview && <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleShowEditJobSupervisorForm(jobSupervisor.id)}
                           >
                             <Pencil className="mr-1 h-3 w-3" />
                             Muokkaa
-                          </Button>
+                          </Button>}
                           <Button
                             variant="outline"
                             size="sm"
@@ -540,14 +543,14 @@ const Workplaces = () => {
                             <Info className="mr-1 h-3 w-3" />
                             Tiedot
                           </Button>
-                          <Button
+                          {canReview && <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleJobSupervisorDelete(jobSupervisor.id, jobSupervisor.fullName, jobSupervisor.workplace?.id)}
                           >
                             <Trash2 className="mr-1 h-3 w-3" />
                             Poista
-                          </Button>
+                          </Button>}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
-import { ChevronRight, ClipboardCheck, ExternalLink } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, ExternalLink, UserPlus } from 'lucide-react';
 import { GET_NOTIFICATIONS } from '@/graphql/GetNotifications';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
 import { MARK_NOTIFICATION_AS_READ } from '@/graphql/MarkNotificationAsRead';
@@ -20,8 +20,9 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/utils/auth-context';
 import RichText from '@/components/common/RichText';
+import { useTeacherRole } from '@/hooks/useTeacherRole';
+import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
   __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification';
@@ -90,12 +91,13 @@ interface NotificationPanelProps {
 
 export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
-  const { role } = useAuth();
+  const { canReview } = useTeacherRole();
+  const pendingStaff = usePendingStaffCount();
 
   const { data, refetch } = useQuery<{ notifications: { notifications: RawNotification[] | null } | null }>(GET_NOTIFICATIONS);
   const { refetch: refetchUnread } = useQuery(GET_UNREAD_NOTIFICATION_COUNT);
   const { data: reviewData } = useQuery<{ projectsToReview: { projects: unknown[] | null } | null }>(GET_PROJECTS_TO_REVIEW, {
-    skip: !open || role !== 'teacher',
+    skip: !open || !canReview,
     fetchPolicy: 'cache-and-network',
   });
   const [markNotificationAsRead] = useMutation(MARK_NOTIFICATION_AS_READ);
@@ -131,7 +133,18 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
             <div className="bg-primary p-4 text-center">
               <h2 className="text-lg font-semibold text-primary-foreground">Ilmoitukset</h2>
             </div>
-            {role === 'teacher' && toReview > 0 && (
+            {pendingStaff > 0 && (
+              <Link
+                to="/users"
+                onClick={onClose}
+                className="flex items-center gap-2 border-b bg-amber-50 p-3 text-sm font-medium text-amber-950 transition-colors hover:bg-amber-100"
+              >
+                <UserPlus className="size-4 shrink-0" />
+                <span className="flex-1">Odottaa hyväksyntää ({pendingStaff})</span>
+                <ChevronRight className="size-4 shrink-0" />
+              </Link>
+            )}
+            {canReview && toReview > 0 && (
               <Link
                 to="/teacherdashboard"
                 onClick={onClose}

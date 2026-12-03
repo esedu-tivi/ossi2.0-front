@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAlerts } from '@/context/use-alerts';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { hasRichTextContent } from '@/lib/rich-text';
 import { formatMinutes } from '@/lib/worktime';
 import { ProjectStatus } from '@/types';
@@ -57,6 +58,8 @@ const ProjectReview = () => {
   const navigate = useNavigate();
   const { addAlert } = useAlerts();
   const { confirm, ConfirmDialog } = useConfirmDialog();
+  // A counselor (opo) sees the project but does not review it.
+  const { canReview: mayReview } = useTeacherRole();
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -85,7 +88,7 @@ const ProjectReview = () => {
 
   const entries = [...(project.worktimeEntries ?? [])].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const total = entries.reduce((sum, entry) => sum + minutes(entry), 0);
-  const canReview = project.projectStatus === ProjectStatus.Returned;
+  const canReview = mayReview && project.projectStatus === ProjectStatus.Returned;
   const themes = project.parentProject.includedInQualificationUnitParts.map(theme => theme.name).join(', ');
 
   const review = async (status: ProjectStatus.Accepted | ProjectStatus.Rejected) => {
@@ -220,6 +223,7 @@ const ProjectReview = () => {
           {project.projectStatus === ProjectStatus.Accepted && `Projekti on hyväksytty ${date(project.reviewedAt)}.`}
           {project.projectStatus === ProjectStatus.Rejected && 'Projekti on palautettu korjattavaksi. Voit tarkistaa sen, kun opiskelija palauttaa sen uudelleen.'}
           {project.projectStatus === ProjectStatus.Working && 'Projekti on työn alla. Voit tarkistaa sen, kun opiskelija palauttaa sen.'}
+          {!mayReview && project.projectStatus === ProjectStatus.Returned && 'Projekti odottaa opettajan tarkistusta.'}
         </p>
       )}
       <ConfirmDialog />

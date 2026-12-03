@@ -10,6 +10,7 @@ import { QualificationUnitPart } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import DeleteThemesDialog, { type ThemeToDelete } from "@/components/common/DeleteThemesDialog";
 import LegacyThemesDialog from "@/components/LegacyOssi/LegacyThemesDialog";
+import { useTeacherRole } from "@/hooks/useTeacherRole";
 import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
 import { useAlerts } from "@/context/use-alerts";
 
@@ -52,6 +53,8 @@ const QualificationUnitPartList = () => {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [toDelete, setToDelete] = useState<ThemeToDelete[]>([]);
+  // Only an admin creates, edits, deletes, imports and reorders themes.
+  const { isAdmin } = useTeacherRole();
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Error: {error.message}</p>;
@@ -70,7 +73,7 @@ const QualificationUnitPartList = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2 justify-end">
+      {isAdmin && <div className="flex flex-wrap gap-2 justify-end">
         {selectedParts.length > 0 && (
           <>
             <Button variant="ghost" onClick={() => setSelected(new Set())}>
@@ -96,32 +99,32 @@ const QualificationUnitPartList = () => {
           <Plus />
           J&auml;rjestele Teemoja
         </Button>
-      </div>
+      </div>}
       <DataTable<QualificationUnitPart> headerCells={tableHeaderCells} data={parts}>
         {rows =>
           <TableBody>
             {rows.map((part) => (
               <TableRow key={part.id} data-state={selected.has(String(part.id)) ? "selected" : undefined}>
                 <TableCell>
-                  <Checkbox
+                  {isAdmin && <Checkbox
                     checked={selected.has(String(part.id))}
                     onCheckedChange={checked => toggle(String(part.id), checked === true)}
                     aria-label={`Valitse ${part.name}`}
-                  />
+                  />}
                 </TableCell>
                 <TableCell>{part.id}</TableCell>
                 <TableCell>{part.name}</TableCell>
                 <TableCell>{part.parentQualificationUnit?.name}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
-                    <Button
+                    {isAdmin && <Button
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/qualificationunitparts/edit/${part.id}`)}
                     >
                       <Pencil />
                       Muokkaa
-                    </Button>
+                    </Button>}
                     <Button
                       variant="outline"
                       size="sm"
@@ -130,7 +133,7 @@ const QualificationUnitPartList = () => {
                       <Info />
                       Tiedot
                     </Button>
-                    <Button
+                    {isAdmin && <Button
                       variant="outline"
                       size="sm"
                       className="text-destructive hover:text-destructive"
@@ -139,7 +142,7 @@ const QualificationUnitPartList = () => {
                       title="Poista teema"
                     >
                       <Trash2 />
-                    </Button>
+                    </Button>}
                   </div>
                 </TableCell>
               </TableRow>

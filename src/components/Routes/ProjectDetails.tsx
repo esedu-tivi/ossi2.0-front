@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useQuery } from "@apollo/client";
 import { Copy, Pencil, BarChart3 } from "lucide-react";
 import { GET_PROJECT_BY_ID } from "../../graphql/GetProjectById";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 
 const ProjectDetails = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useTeacherRole();
   const { projectId } = useParams();
 
   const { loading, error, data } = useQuery(GET_PROJECT_BY_ID, {
@@ -72,14 +74,14 @@ const ProjectDetails = () => {
 
       {/* Action Buttons */}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={handleCopy}>
+        {isAdmin && <Button onClick={handleCopy}>
           <Copy className="mr-2 h-4 w-4" />
           Kopioi
-        </Button>
-        <Button onClick={() => navigate(`/teacherprojects/edit/${project.id}`)}>
+        </Button>}
+        {isAdmin && <Button onClick={() => navigate(`/teacherprojects/edit/${project.id}`)}>
           <Pencil className="mr-2 h-4 w-4" />
           Muokkaa
-        </Button>
+        </Button>}
         <Button>
           <BarChart3 className="mr-2 h-4 w-4" />
           Suoritusaste

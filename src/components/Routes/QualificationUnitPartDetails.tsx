@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { Download, Pencil, Trash2 } from "lucide-react";
@@ -15,6 +16,7 @@ import { useAlerts } from "@/context/use-alerts";
 
 const QualificationUnitPartDetails = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useTeacherRole();
   const { partId } = useParams();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [legacyOpen, setLegacyOpen] = useState(false);
@@ -92,7 +94,7 @@ const QualificationUnitPartDetails = () => {
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-semibold">Projektit</h3>
-              {legacyData?.legacyOssiEnabled && (
+              {isAdmin && legacyData?.legacyOssiEnabled && (
                 <Button variant="outline" size="sm" onClick={() => setLegacyOpen(true)}>
                   <Download className="h-4 w-4" />
                   Tuo vanhasta OSSIsta
@@ -113,7 +115,7 @@ const QualificationUnitPartDetails = () => {
       </div>
 
       {/* Bottom Right Buttons */}
-      <div className="flex justify-end gap-2">
+      {isAdmin && <div className="flex justify-end gap-2">
         <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)}>
           <Trash2 className="mr-2 h-4 w-4" />
           Poista
@@ -122,7 +124,7 @@ const QualificationUnitPartDetails = () => {
           <Pencil className="mr-2 h-4 w-4" />
           Muokkaa
         </Button>
-      </div>
+      </div>}
 
       <LegacyProjectsDialog
         open={legacyOpen}

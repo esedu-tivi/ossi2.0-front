@@ -29,6 +29,13 @@ vi.mock('../../../context/use-alerts', () => ({
 
 import Workplaces from '../Workplaces';
 
+// The teacher is an admin: all actions are shown (issue #57).
+vi.mock('@/hooks/useTeacherRole', () => ({
+  useTeacherRole: () => ({ role: 'ADMIN', loading: false, isAdmin: true, canReview: true, isPending: false }),
+  ROLE_LABEL: { ADMIN: 'Pääkäyttäjä', TEACHER: 'Opettaja', COUNSELOR: 'Opo', PENDING: 'Odottaa hyväksyntää' },
+}));
+vi.mock('@/hooks/usePendingStaffCount', () => ({ usePendingStaffCount: () => 0 }));
+
 const mockWorkplaces = [
   {
     id: '1',

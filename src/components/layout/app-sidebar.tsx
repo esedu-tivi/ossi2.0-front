@@ -9,6 +9,7 @@ import {
   Award,
   ClipboardList,
   Settings,
+  Users,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -22,12 +23,16 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { UserNav } from './user-nav';
+import { useTeacherRole } from '@/hooks/useTeacherRole';
+import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface MenuItem {
   text: string;
   icon: React.ReactNode;
   route: string;
   activeMatch?: 'exact' | 'prefix' | 'none';
+  /** A number shown next to the item, e.g. staff waiting for approval. */
+  count?: number;
 }
 
 const teacherMenu: MenuItem[] = [
@@ -54,7 +59,12 @@ export function AppSidebar() {
   const location = useLocation();
   const { role } = useAuth();
 
-  const menuItems = role === 'teacher' ? teacherMenu : studentMenu;
+  const { isAdmin } = useTeacherRole();
+  const pendingStaff = usePendingStaffCount();
+  // An admin also manages users and their roles.
+  const menuItems = role === 'teacher'
+    ? [...teacherMenu, ...(isAdmin ? [{ text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff }] : [])]
+    : studentMenu;
   const itemIsActive = (item: MenuItem) => {
     if (role === 'teacher') {
       return item.activeMatch === 'prefix'
@@ -87,6 +97,11 @@ export function AppSidebar() {
                   >
                     {item.icon}
                     <span>{item.text}</span>
+                    {item.count ? (
+                      <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white" aria-label={`${item.count} odottaa hyväksyntää`}>
+                        {item.count}
+                      </span>
+                    ) : null}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
