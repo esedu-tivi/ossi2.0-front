@@ -72,4 +72,25 @@ describe('ChipSelector', () => {
     expect(screen.queryByText('React')).not.toBeInTheDocument();
     expect(screen.queryByText('TypeScript')).not.toBeInTheDocument();
   });
+
+  it('removes a chip with its remove button', async () => {
+    const onRemove = vi.fn();
+    render(
+      <ChipSelector
+        label="Osaamiset"
+        items={items}
+        onAdd={vi.fn()}
+        onRemove={onRemove}
+        currentField="competenceRequirements"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Poista Typed JS' }));
+    expect(onRemove).toHaveBeenCalledWith('2');
+  });
+
+  it('has no remove buttons without onRemove', () => {
+    render(<ChipSelector label="Teknologiat" items={items} onAdd={vi.fn()} currentField="technologies" />);
+    expect(screen.queryByRole('button', { name: /Poista/ })).not.toBeInTheDocument();
+  });
 });

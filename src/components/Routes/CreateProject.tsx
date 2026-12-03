@@ -45,6 +45,7 @@ const NewProjectForm: React.FC = () => {
         selectorOpen,
         handleAdd,
         handleAddItem,
+        handleRemoveItem,
         currentField,
         selectedItems,
         setSelectedItems,
@@ -243,6 +244,7 @@ const NewProjectForm: React.FC = () => {
                         label="Teema"
                         items={formData.includedInParts}
                         onAdd={() => handleAddItem('includedInParts')}
+                            onRemove={id => handleRemoveItem('includedInParts', id)}
                         currentField="includedInParts"
                     />
 
@@ -250,6 +252,7 @@ const NewProjectForm: React.FC = () => {
                         label="Osaamiset"
                         items={formData.competenceRequirements}
                         onAdd={() => handleAddItem('competenceRequirements')}
+                            onRemove={id => handleRemoveItem('competenceRequirements', id)}
                         currentField="competenceRequirements"
                     />
 
@@ -257,6 +260,7 @@ const NewProjectForm: React.FC = () => {
                         label="Tunnisteet"
                         items={formData.tags}
                         onAdd={() => handleAddItem('tags')}
+                            onRemove={id => handleRemoveItem('tags', id)}
                         currentField="tags"
                     />
                 </div>
