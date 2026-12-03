@@ -44,6 +44,20 @@ const StudentDashboard: React.FC = () => {
   // A link can open a project, e.g. ?project=12 from a notification of a review.
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedProject = searchParams.get('project');
+  // ?start=12 opens the start of a project, e.g. from a theme page.
+  const projectToStart = searchParams.get('start');
+  useEffect(() => {
+    if (!projectToStart || !data) return;
+    const project = (data.me.user.assignedQualificationUnits ?? [])
+      .flatMap((unit: QualificationUnit) => unit.parts)
+      .flatMap((part: { projects: BaseProject[] }) => part.projects)
+      .find((p: BaseProject) => String(p.id) === projectToStart);
+    if (project) {
+      setSelectedAssignProject(project);
+      setAssignOpen(true);
+    }
+    setSearchParams(params => { params.delete('start'); return params; }, { replace: true });
+  }, [projectToStart, data, setSearchParams]);
   useEffect(() => {
     if (!linkedProject || !data) return;
     const assigned = (data.me.user.assignedProjects ?? []).some((p: StudentProject) => String(p.parentProject.id) === linkedProject);

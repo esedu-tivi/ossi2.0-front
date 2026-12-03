@@ -76,3 +76,25 @@ export const IMPORT_LEGACY_PROJECTS = gql`
     }
   }
 `;
+
+/** Admin: the old OSSI's links in themes and projects to OSSI 2 links (issue #77); dryRun only reports. */
+export const CONVERT_LEGACY_LINKS = gql`
+  mutation ConvertLegacyLinks($dryRun: Boolean!) {
+    convertLegacyLinks(dryRun: $dryRun) {
+      success
+      message
+      dryRun
+      convertedLinks
+      changedTexts
+      unresolvedLinks {
+        kind
+        id
+        name
+        field
+        href
+        text
+        reason
+      }
+    }
+  }
+`;

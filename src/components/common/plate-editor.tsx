@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Descendant, Value } from "platejs";
 import { KEYS } from "platejs";
 import {
@@ -13,6 +13,9 @@ import {
 import { IndentPlugin } from "@platejs/indent/react";
 import { ListPlugin } from "@platejs/list/react";
 import { LinkPlugin } from "@platejs/link/react";
+import { unwrapLink, upsertLink } from "@platejs/link";
+import LinkDialog, { type LinkValue } from "@/components/common/LinkDialog";
+import { serializeToHtml } from "@/components/common/plate-editor-html";
 import { MediaEmbedPlugin, ImagePlugin } from "@platejs/media/react";
 import { TrailingBlockPlugin } from "platejs";
 import { Plate, PlateContent, usePlateEditor } from "platejs/react";
@@ -88,6 +91,22 @@ interface LinkElementProps {
   attributes: Record<string, unknown>;
   children: React.ReactNode;
   element: { url?: string; [key: string]: unknown };
+}
+
+/** The editor calls the link dialog needs (Plate's editor API). */
+interface LinkEditor {
+  selection: unknown;
+  api: {
+    above: (options: { match: { type: string } }) => [{ url?: string; target?: string }, unknown] | undefined;
+    range: (at: unknown) => unknown;
+    after: (at: unknown) => unknown;
+    string: (at: unknown) => string;
+  };
+  tf: {
+    select: (at: unknown) => void;
+    focus: (options?: { edge?: "start" | "end" }) => void;
+    insertText: (text: string, options: { at: unknown }) => void;
+  };
 }
 
 interface EditorInstance {
@@ -169,77 +188,7 @@ const LinkElement = ({ attributes, children, element }: LinkElementProps) => {
 };
 
 // ---------------------------------------------------------------------------
-// HTML Serializer
-// ---------------------------------------------------------------------------
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function serializeLeaf(node: SlateText): string {
-  let text = escapeHtml(node.text);
-  if (!text) return "";
-  if (node.bold) text = `<strong>${text}</strong>`;
-  if (node.italic) text = `<em>${text}</em>`;
-  if (node.underline) text = `<u>${text}</u>`;
-  return text;
-}
-
-function serializeChildren(children: (SlateElement | SlateText)[]): string {
-  return children.map((child) => serializeNode(child)).join("");
-}
-
-function serializeNode(node: SlateElement | SlateText): string {
-  if ("text" in node) return serializeLeaf(node as SlateText);
-
-  const el = node as SlateElement;
-  const inner = serializeChildren(el.children);
-
-  if (el.listStyleType) {
-    const tag = el.listStyleType === "disc" ? "ul" : "ol";
-    return `<${tag}><li>${inner}</li></${tag}>`;
-  }
-
-  switch (el.type) {
-    case "media_embed":
-      return `<div style="margin:1.5rem 0;"><iframe src="${escapeHtml(
-        el.url ?? ""
-      )}" style="width:100%;aspect-ratio:16/9;border-radius:8px;border:none;" allowfullscreen></iframe></div>`;
-    case "img":
-    case "image":
-      return `<div style="margin:1.5rem 0;text-align:center;"><img src="${escapeHtml(
-        el.url ?? ""
-      )}" style="max-width:100%;border-radius:8px;" /></div>`;
-    case "h1":
-      return `<h1>${inner}</h1>`;
-    case "h2":
-      return `<h2>${inner}</h2>`;
-    case "h3":
-      return `<h3>${inner}</h3>`;
-    case "blockquote":
-      return `<blockquote>${inner}</blockquote>`;
-    case "a":
-      return `<a href="${escapeHtml(el.url ?? "")}">${inner}</a>`;
-    default:
-      return `<p>${inner}</p>`;
-  }
-}
-
-function mergeAdjacentLists(html: string): string {
-  return html.replace(/<\/ul>\s*<ul>/g, "").replace(/<\/ol>\s*<ol>/g, "");
-}
-
-export function serializeToHtml(nodes: Descendant[]): string {
-  const raw = nodes.map((n) => serializeNode(n as SlateElement | SlateText)).join("");
-  return mergeAdjacentLists(raw);
-}
-
-// ---------------------------------------------------------------------------
-// Toolbar Button
+// HTML Serializer: see plate-editor-html.ts
 // ---------------------------------------------------------------------------
 
 function ToolbarBtn({
@@ -313,26 +262,62 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
     }
   };
 
-const handleLink = useCallback(
-  (e: React.MouseEvent) => {
-    e.preventDefault();
+  // The link dialog (issue #60). The editor loses its selection when the dialog opens, so
+  // the selection is kept and put back before the link is added, changed or removed.
+  const [linkDialog, setLinkDialog] = useState<{ selection: unknown; initial: { url?: string; text?: string; newTab?: boolean }; editing: boolean } | null>(null);
+  const slate = editor as unknown as LinkEditor;
 
-    const url = window.prompt("URL:");
-    if (!url) return;
+  const handleLink = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      const selection = slate.selection;
+      const linkEntry = selection ? slate.api.above({ match: { type: "a" } }) : undefined;
+      if (linkEntry) {
+        const [link, path] = linkEntry;
+        setLinkDialog({
+          selection: slate.api.range(path),
+          initial: { url: link.url, text: slate.api.string(path), newTab: link.target === "_blank" },
+          editing: true,
+        });
+      } else {
+        setLinkDialog({ selection, initial: { text: selection ? slate.api.string(selection) : "" }, editing: false });
+      }
+    },
+    [slate]
+  );
 
-    editor.tf.insertNodes([
-      {
-        type: "a",
-        url,
-        children: [{ text: url }],
-      },
-      { type: "p", children: [{ text: "" }] },
-    ]);
+  const restoreSelection = () => {
+    if (linkDialog?.selection) slate.tf.select(linkDialog.selection);
+    else slate.tf.focus({ edge: "end" });
+  };
 
-    editor.tf.focus();
-  },
-  [editor]
-);
+  const saveLink = (link: LinkValue) => {
+    restoreSelection();
+    upsertLink(editor as never, {
+      url: link.url,
+      text: link.text,
+      target: link.newTab ? "_blank" : undefined,
+      skipValidation: true,
+    });
+    // Continue writing after the link, not inside it: a space follows a new link, and the
+    // cursor is placed after it. (At the very edge of the link the browser keeps the cursor
+    // inside the link.) The dialog gives the focus back as it closes, so this is done after that.
+    const added = linkDialog?.editing ? undefined : slate.api.above({ match: { type: "a" } });
+    const after = added ? slate.api.after(added[1]) as { path: number[]; offset: number } | undefined : undefined;
+    if (after) slate.tf.insertText(" ", { at: after });
+    setLinkDialog(null);
+    setTimeout(() => {
+      editor.tf.focus();
+      if (after) slate.tf.select({ path: after.path, offset: after.offset + 1 });
+    }, 0);
+  };
+
+  const removeLink = () => {
+    restoreSelection();
+    unwrapLink(editor as never);
+    setLinkDialog(null);
+    setTimeout(() => editor.tf.focus(), 0);
+  };
 
   const handleEmbed = useCallback(() => {
     const input = window.prompt("YouTube URL:");
@@ -395,6 +380,15 @@ const handleLink = useCallback(
       <ToolbarBtn icon={<Quote size={iconSize} />} active={isBlockActive("blockquote")} onMouseDown={(e) => toggleBlock(e, () => editor.tf.blockquote.toggle())} title="Lainaus" />
 
       <ToolbarBtn icon={<Link size={iconSize} />} title="Linkki" onMouseDown={handleLink} />
+      {linkDialog && (
+        <LinkDialog
+          open
+          initial={linkDialog.initial}
+          onSave={saveLink}
+          onRemove={linkDialog.editing ? removeLink : undefined}
+          onClose={() => setLinkDialog(null)}
+        />
+      )}
 
     <DropdownMenu>
   <DropdownMenuTrigger asChild>
@@ -465,6 +459,8 @@ const PlateEditor = ({
       }),
       LinkPlugin.configure({
         render: { node: LinkElement },
+        // The cursor can be just after a link, so writing after a link does not extend it.
+        rules: { selection: { affinity: "hard" } },
       }),
       MediaEmbedPlugin.configure({
         render: { node: MediaEmbedElement },

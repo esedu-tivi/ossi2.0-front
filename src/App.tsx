@@ -25,6 +25,9 @@ import Workplaces from './components/Routes/Workplaces';
 import TeacherSettings from './components/Routes/TeacherSettings';
 import ProjectReview from './components/Review/ProjectReview';
 import StaffManagement from './components/Staff/StaffManagement';
+import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
+import StudentThemePage from './components/Routes/studentDashboard/StudentThemePage';
+import StudentProjectPage from './components/Routes/studentDashboard/StudentProjectPage';
 import PendingApproval from './components/Staff/PendingApproval';
 import RequireTeacherRole from './components/Staff/RequireTeacherRole';
 import { useTeacherRole } from './hooks/useTeacherRole';
@@ -47,6 +50,8 @@ const TEACHER_PATHS = [
     '/settings',
     '/users',
     '/pending',
+    '/themes',
+    '/projects',
 ];
 
 const App = () => {
@@ -98,7 +103,7 @@ const App = () => {
         } else if (isStudent && !isSetUp && location.pathname !== '/studentdashboard/newuserlogin') {
             navigate('/studentdashboard/newuserlogin');
             hasRedirectedRef.current = true;
-        } else if (isStudent && isSetUp && !location.pathname.startsWith('/studentdashboard')) {
+        } else if (isStudent && isSetUp && !['/studentdashboard', '/themes/', '/projects/'].some(path => location.pathname.startsWith(path))) {
             navigate('/studentdashboard');
             hasRedirectedRef.current = true;
         }
@@ -158,7 +163,12 @@ const App = () => {
                 <Route index element={<StudentDashboard />} />
                 <Route path="harjoittelujaksot" element={<StudentInternships />} />
                 <Route path="opinnot" element={<StudentStudies />} />
+                <Route path="themes/:id" element={<StudentThemePage />} />
+                <Route path="projects/:id" element={<StudentProjectPage />} />
             </Route>
+            {/* OSSI's own links in themes and projects (issue #60), for teachers and students. */}
+            <Route path="/themes/:id" element={<ProtectedRoute element={<InternalLinkRedirect kind="theme" />} />} />
+            <Route path="/projects/:id" element={<ProtectedRoute element={<InternalLinkRedirect kind="project" />} />} />
             <Route
                 path="/teacherprojects"
                 element={
