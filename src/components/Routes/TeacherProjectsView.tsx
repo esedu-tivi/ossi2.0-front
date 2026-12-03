@@ -8,7 +8,10 @@ import { GET_PROJECTS } from "@/graphql/GetProjects";
 import { Project } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import { USER_SETUP } from "@/graphql/UserSetup";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import NoCompetencesBadge from "@/components/common/NoCompetencesBadge";
 import { GET_ASSIGNED_TEACHING_PROJECT_IDS } from "@/graphql/GetAssignedTeachingProjectIds";
 import { UNASSIGN_TEACHING_PROJECT } from "@/graphql/UnassignTeachingProject";
 import { ASSIGN_TEACHING_PROJECT } from "@/graphql/AssignTeachingProject";
@@ -33,6 +36,12 @@ const headerCells: readonly TableHeaderCell[] = [
     sortPath: "includedInQualificationUnitParts.name"
   },
   {
+    id: 5,
+    type: "sort",
+    label: "Osaamiset",
+    sortPath: "competenceCount"
+  },
+  {
     id: 3,
     type: "none",
     label: "Projekti seurannassa"
@@ -47,6 +56,7 @@ const headerCells: readonly TableHeaderCell[] = [
 export default function ProjectTable() {
   const navigate = useNavigate();
   const { isAdmin } = useTeacherRole();
+  const [onlyWithoutCompetences, setOnlyWithoutCompetences] = useState(false);
 
   //GraphQL query to fetch projects
   const { loading: projectsLoading, error: projectsError, data: projectsData } = useQuery(GET_PROJECTS);
@@ -82,18 +92,31 @@ export default function ProjectTable() {
   if (projectsError || userError) return <p>Error: {projectsError?.message || userError?.message}</p>;
 
   // Extract the projects from the data object. If there are no projects, default to an empty array.
-  const projects: Project[] = projectsData?.projects.projects || [];
+  const allProjects: Project[] = projectsData?.projects.projects || [];
+  const withoutCompetences = allProjects.filter(project => project.competenceCount === 0).length;
+  const projects = onlyWithoutCompetences ? allProjects.filter(project => project.competenceCount === 0) : allProjects;
 
   const teachingProjectsIds = teachingProjectsCalled && teachingProjectsData ? teachingProjectsData.assignedTeachingProjects?.assignedProjects.map((project: Pick<Project, "id">) => project.id) : []
 
   return (
     <div className="space-y-4">
-      {isAdmin && <div className="flex justify-end">
-        <Button onClick={() => navigate("/teacherprojects/new")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Projects without osaamiset are gaps to fix (#66). */}
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="only-without-competences"
+            checked={onlyWithoutCompetences}
+            onCheckedChange={checked => setOnlyWithoutCompetences(checked === true)}
+          />
+          <Label htmlFor="only-without-competences" className="font-normal">
+            Näytä vain projektit ilman osaamisia ({withoutCompetences})
+          </Label>
+        </div>
+        {isAdmin && <Button onClick={() => navigate("/teacherprojects/new")}>
           <Plus />
           Lis&auml;&auml; Projekti
-        </Button>
-      </div>}
+        </Button>}
+      </div>
       {teachingProjectsError && (
         <p className="text-sm text-destructive">Projektien seurantatietoja ei voitu ladata.</p>
       )}
@@ -108,6 +131,9 @@ export default function ProjectTable() {
                   {project.includedInQualificationUnitParts
                     .map((part) => part.name)
                     .join(", ")}
+                </TableCell>
+                <TableCell>
+                  {project.competenceCount === 0 ? <NoCompetencesBadge /> : project.competenceCount}
                 </TableCell>
                 <TableCell>
                   {teachingProjectsError ? (

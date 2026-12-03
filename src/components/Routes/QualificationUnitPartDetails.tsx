@@ -11,6 +11,7 @@ import DOMPurify from "dompurify";
 import BackButton from "@/components/common/back-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import NoCompetencesBadge from "@/components/common/NoCompetencesBadge";
 import LegacyProjectsDialog from "@/components/LegacyOssi/LegacyProjectsDialog";
 import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
 import { useAlerts } from "@/context/use-alerts";
@@ -105,8 +106,11 @@ const QualificationUnitPartDetails = () => {
             </div>
             <div className="flex flex-wrap gap-2">
               {part.projects && part.projects.length > 0 ? (
-                part.projects.map((project: { id: string; name: string }) => (
-                  <Badge key={project.id}>{project.name}</Badge>
+                part.projects.map((project: { id: string; name: string; competenceCount?: number }) => (
+                  <span key={project.id} className="inline-flex items-center gap-1">
+                    <Badge>{project.name}</Badge>
+                    {project.competenceCount === 0 && <NoCompetencesBadge />}
+                  </span>
                 ))
               ) : (
                 <p className="text-sm text-muted-foreground">Ei projekteja lisättynä.</p>

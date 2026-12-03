@@ -18,6 +18,7 @@ export const GET_QUALIFICATION_UNIT_PART_BY_ID = gql`
         projects {
           id
           name
+          competenceCount
         }
       }
     }

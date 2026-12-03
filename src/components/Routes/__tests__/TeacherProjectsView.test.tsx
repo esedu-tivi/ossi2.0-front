@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useQuery, useLazyQuery, useMutation } from '@apollo/client';
 
 vi.mock('@apollo/client', async () => {
@@ -22,6 +23,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 import ProjectTable from '../TeacherProjectsView';
+import { GET_PROJECTS } from '@/graphql/GetProjects';
 
 // The teacher is an admin: all actions are shown (issue #57).
 vi.mock('@/hooks/useTeacherRole', () => ({
@@ -96,5 +98,27 @@ describe('TeacherProjectsView', () => {
     expect(screen.getByText('Toinen projekti')).toBeInTheDocument();
     expect(screen.getByText('Osa 1')).toBeInTheDocument();
     expect(screen.getByText('Osa 2')).toBeInTheDocument();
+  });
+
+  it('marks projects without osaamiset and can show only them (issue #66)', async () => {
+    const projects = [
+      { ...mockProjects[0], competenceCount: 3 },
+      { ...mockProjects[1], competenceCount: 0 },
+    ];
+    // Every render asks both queries again, so answer by the query.
+    vi.mocked(useQuery).mockImplementation(query => ({
+      loading: false,
+      error: undefined,
+      data: query === GET_PROJECTS ? { projects: { projects } } : { me: { user: { id: '1' } } },
+    }) as never);
+
+    render(<ProjectTable />);
+
+    expect(screen.getAllByText('Ei osaamisia')).toHaveLength(1);
+    expect(screen.getByText('Testiprojekti')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('Näytä vain projektit ilman osaamisia (1)'));
+    expect(screen.queryByText('Testiprojekti')).not.toBeInTheDocument();
+    expect(screen.getByText('Toinen projekti')).toBeInTheDocument();
   });
 });

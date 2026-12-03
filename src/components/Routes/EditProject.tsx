@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useQuery, useMutation } from '@apollo/client';
+import { MissingCompetencesNotice } from '@/components/common/NoCompetencesBadge';
 import { GET_PROJECT_BY_ID } from '../../graphql/GetProjectById';
 import { GET_PROJECTS } from '../../graphql/GetProjects';
 import { UPDATE_PROJECT } from '../../graphql/UpdateProject';
@@ -309,6 +310,7 @@ const EditProject: React.FC = () => {
                             onAdd={() => handleAddItem('competenceRequirements')}
                             currentField="competenceRequirements"
                         />
+                        {formData.competenceRequirements.length === 0 && <MissingCompetencesNotice />}
 
                         <ChipSelector
                             label="Tunnisteet"
