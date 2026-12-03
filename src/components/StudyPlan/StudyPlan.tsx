@@ -7,14 +7,11 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { useQuery } from '@apollo/client';
 import { Badge } from '@/components/ui/badge';
 import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
-import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
+import type { Acknowledgement, UnitCompletion } from './UnitCompetences';
 import { UnitAdder, UnitRemoveButton } from './UnitEditing';
-import type { UnitOption } from './study-plan-units';
-import { Link } from 'react-router-dom';
-import { internalLink } from '@/lib/internal-links';
+import type { ProjectStatus, UnitOption } from './study-plan-units';
+import UnitDetails from './UnitDetails';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-type ProjectStatus = 'WORKING' | 'RETURNED' | 'ACCEPTED' | 'REJECTED';
 
 export interface StudyPlanStudent {
   id: string;
@@ -47,25 +44,11 @@ export interface StudyPlanStudent {
     parts: {
       id: number;
       name: string;
-      projects: { id: number; name: string }[];
+      projects: { id: number; name: string; competenceRequirements?: { id: number; description: string | null }[] | null }[];
     }[];
   }[] | null;
   assignedProjects?: { projectId?: string | null; projectStatus?: ProjectStatus | null }[] | null;
 }
-
-const statusLabel: Record<ProjectStatus, string> = {
-  WORKING: 'Työn alla',
-  RETURNED: 'Palautettu',
-  ACCEPTED: 'Hyväksytty',
-  REJECTED: 'Hylätty',
-};
-
-const statusClass: Record<ProjectStatus, string> = {
-  WORKING: 'bg-amber-100 text-amber-900',
-  RETURNED: 'bg-sky-100 text-sky-900',
-  ACCEPTED: 'bg-green-100 text-green-900',
-  REJECTED: 'bg-red-100 text-red-900',
-};
 
 // ePerusteet dates are midnight Finnish time; show them as Finnish dates.
 const formatDate = (iso?: string | null) =>
@@ -198,56 +181,20 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
                         </span>
                       </span>
                     </AccordionTrigger>
-                    <AccordionContent className="space-y-4">
-                      <div>
-                        <h3 className="mb-2 font-semibold">Teemat ja projektit</h3>
-                        {unit.parts.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Tutkinnon osalle ei ole vielä teemoja.</p>
-                        ) : (
-                          <ul className="space-y-2">
-                            {unit.parts.map(part => (
-                              <li key={part.id} className="rounded border p-3">
-                                {/* OSSI's links open the student's or the teacher's page by role (#60). */}
-                                <Link to={internalLink('theme', part.id)} className="font-medium text-primary underline-offset-4 hover:underline">{part.name}</Link>
-                                {part.projects.length === 0 ? (
-                                  <p className="text-sm text-muted-foreground">Ei projekteja.</p>
-                                ) : (
-                                  <ul className="mt-2 space-y-1">
-                                    {part.projects.map(project => {
-                                      const status = statusByProject.get(String(project.id));
-                                      return (
-                                        <li key={project.id} className="flex items-center justify-between gap-2 text-sm">
-                                          <Link to={internalLink('project', project.id)} className="underline-offset-4 hover:underline">{project.name}</Link>
-                                          {status ? (
-                                            <Badge className={statusClass[status]}>{statusLabel[status]}</Badge>
-                                          ) : (
-                                            <Badge variant="outline">Ei aloitettu</Badge>
-                                          )}
-                                        </li>
-                                      );
-                                    })}
-                                  </ul>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <UnitCompetences
+                    <AccordionContent>
+                      <UnitDetails
                         studentId={String(student.id)}
                         unit={unit}
+                        statusByProject={statusByProject}
                         acknowledgements={acknowledgements}
                         completion={completion}
                         canAcknowledge={canAcknowledge}
-                      />
-                      {unitOptions && (
-                        <div className="flex justify-end border-t pt-2">
-                          {mandatoryIds.has(unit.id)
+                        footer={unitOptions && (
+                          mandatoryIds.has(unit.id)
                             ? <span className="text-sm text-muted-foreground">Pakollinen tutkinnon osa</span>
-                            : <UnitRemoveButton studentId={String(student.id)} unit={unit} />}
-                        </div>
-                      )}
+                            : <UnitRemoveButton studentId={String(student.id)} unit={unit} />
+                        )}
+                      />
                     </AccordionContent>
                   </AccordionItem>
                 );
