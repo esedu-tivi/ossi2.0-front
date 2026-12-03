@@ -92,7 +92,7 @@ const StudentInternships: React.FC = () => {
         </p>
       </div>
 
-      <DataTable<ParsedRow> headerCells={headerCells} data={rows}>
+      <DataTable<ParsedRow> headerCells={headerCells} data={rows} searchKey="myInternships">
         {(tableRows) => (
           <TableBody>
             {tableRows.length === 0 ? (

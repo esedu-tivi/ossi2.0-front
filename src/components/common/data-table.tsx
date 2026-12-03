@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useRememberedState } from '@/hooks/useRememberedState';
 import { Search, ArrowUp, ArrowDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -41,6 +42,8 @@ export interface DataTableProps<T> {
     | React.ReactElement<typeof TableBody>
     | ((data: T[]) => React.ReactNode);
   data: T[];
+  /** Remembers the search in the browser tab under this key, e.g. 'projects'. */
+  searchKey?: string;
 }
 
 interface DataTableHeadProps {
@@ -118,8 +121,8 @@ const DataTableHead = ({
 
           if (cell.type === 'search') {
             return (
-              <TableHead key={cell.id}>
-                <div className="relative flex items-center">
+              <TableHead key={cell.id} className="w-48">
+                <div className="relative flex min-w-36 items-center">
                   <Search className="absolute left-2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Hae..."
@@ -147,8 +150,9 @@ const DataTable = <T,>({
   headerCells,
   children,
   data,
+  searchKey,
 }: DataTableProps<T>) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useRememberedState(searchKey && `search:${searchKey}`, '');
   const [sortConfig, setSortConfig] = useState<SortConfig>({
     column: null,
     order: null,

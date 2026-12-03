@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { TableBody, TableRow, TableCell } from "@/components/ui/table";
+import TruncatedText from "@/components/common/truncated-text";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Pencil, Info, Plus, Trash2, Download, Link2 } from "lucide-react";
@@ -108,7 +109,7 @@ const QualificationUnitPartList = () => {
           J&auml;rjestele Teemoja
         </Button>
       </div>}
-      <DataTable<QualificationUnitPart> headerCells={tableHeaderCells} data={parts}>
+      <DataTable<QualificationUnitPart> headerCells={tableHeaderCells} data={parts} searchKey="themes">
         {rows =>
           <TableBody>
             {rows.map((part) => (
@@ -121,25 +122,29 @@ const QualificationUnitPartList = () => {
                   />}
                 </TableCell>
                 <TableCell>{part.id}</TableCell>
-                <TableCell>{part.name}</TableCell>
-                <TableCell>{part.parentQualificationUnit?.name}</TableCell>
+                <TableCell><TruncatedText className="max-w-sm" text={part.name} /></TableCell>
+                <TableCell><TruncatedText text={part.parentQualificationUnit?.name} /></TableCell>
                 <TableCell>
                   <div className="flex gap-2">
                     {isAdmin && <Button
+                      aria-label="Muokkaa"
+                      title="Muokkaa"
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/qualificationunitparts/edit/${part.id}`)}
                     >
                       <Pencil />
-                      Muokkaa
+                      <span className="hidden 2xl:inline">Muokkaa</span>
                     </Button>}
                     <Button
+                      aria-label="Tiedot"
+                      title="Tiedot"
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/qualificationunitparts/${part.id}`)}
                     >
                       <Info />
-                      Tiedot
+                      <span className="hidden 2xl:inline">Tiedot</span>
                     </Button>
                     {isAdmin && <Button
                       variant="outline"

@@ -440,7 +440,7 @@ const Workplaces = () => {
             Työpaikat
           </AccordionTrigger>
           <AccordionContent className="px-4">
-            <DataTable<Workplace> headerCells={headerCells} data={workplaces}>
+            <DataTable<Workplace> headerCells={headerCells} data={workplaces} searchKey="workplaces">
               {rows =>
                 <TableBody>
                   {rows.map((workplace) => (
@@ -504,7 +504,7 @@ const Workplaces = () => {
             Työpaikkaohjaajat
           </AccordionTrigger>
           <AccordionContent className="px-4">
-            <DataTable<JobSupervisorWithFullNameAndWorkplace> headerCells={jobSupervisorsHeaderCells} data={jobSupervisors}>
+            <DataTable<JobSupervisorWithFullNameAndWorkplace> headerCells={jobSupervisorsHeaderCells} data={jobSupervisors} searchKey="jobSupervisors">
               {rows =>
                 <TableBody>
                   {rows.map((jobSupervisor) => (

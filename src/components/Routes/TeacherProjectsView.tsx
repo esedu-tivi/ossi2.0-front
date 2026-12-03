@@ -8,7 +8,9 @@ import { GET_PROJECTS } from "@/graphql/GetProjects";
 import { Project } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import { USER_SETUP } from "@/graphql/UserSetup";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useRememberedState } from "@/hooks/useRememberedState";
+import TruncatedText from "@/components/common/truncated-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import NoCompetencesBadge from "@/components/common/NoCompetencesBadge";
@@ -44,7 +46,7 @@ const headerCells: readonly TableHeaderCell[] = [
   {
     id: 3,
     type: "none",
-    label: "Projekti seurannassa"
+    label: "Seurannassa"
   },
   {
     id: 4,
@@ -56,7 +58,7 @@ const headerCells: readonly TableHeaderCell[] = [
 export default function ProjectTable() {
   const navigate = useNavigate();
   const { isAdmin } = useTeacherRole();
-  const [onlyWithoutCompetences, setOnlyWithoutCompetences] = useState(false);
+  const [onlyWithoutCompetences, setOnlyWithoutCompetences] = useRememberedState('projects:onlyWithoutCompetences', false);
 
   //GraphQL query to fetch projects
   const { loading: projectsLoading, error: projectsError, data: projectsData } = useQuery(GET_PROJECTS);
@@ -120,17 +122,15 @@ export default function ProjectTable() {
       {teachingProjectsError && (
         <p className="text-sm text-destructive">Projektien seurantatietoja ei voitu ladata.</p>
       )}
-      <DataTable<Project> headerCells={headerCells} data={projects}>
+      <DataTable<Project> headerCells={headerCells} data={projects} searchKey="projects">
         {rows =>
           <TableBody>
             {rows.map((project) => (
               <TableRow key={project.id}>
                 <TableCell>{project.id}</TableCell>
-                <TableCell>{project.name}</TableCell>
+                <TableCell><TruncatedText className="max-w-64" text={project.name} /></TableCell>
                 <TableCell>
-                  {project.includedInQualificationUnitParts
-                    .map((part) => part.name)
-                    .join(", ")}
+                  <TruncatedText className="max-w-48" text={project.includedInQualificationUnitParts.map((part) => part.name).join(", ")} />
                 </TableCell>
                 <TableCell>
                   {project.competenceCount === 0 ? <NoCompetencesBadge /> : project.competenceCount}
@@ -157,27 +157,33 @@ export default function ProjectTable() {
                 <TableCell>
                   <div className="flex gap-2">
                     {isAdmin && <Button
+                      aria-label="Muokkaa"
+                      title="Muokkaa"
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/teacherprojects/edit/${project.id}`)}
                     >
                       <Pencil />
-                      Muokkaa
+                      <span className="hidden 2xl:inline">Muokkaa</span>
                     </Button>}
                     <Button
+                      aria-label="Tiedot"
+                      title="Tiedot"
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/teacherprojects/${project.id}`)}
                     >
                       <Info />
-                      Tiedot
+                      <span className="hidden 2xl:inline">Tiedot</span>
                     </Button>
                     <Button
+                      aria-label="Käyttöaste"
+                      title="Käyttöaste"
                       variant="outline"
                       size="sm"
                     >
                       <BarChart3 />
-                      K&auml;ytt&ouml;aste
+                      <span className="hidden 2xl:inline">K&auml;ytt&ouml;aste</span>
                     </Button>
                   </div>
                 </TableCell>
