@@ -8,6 +8,8 @@ import { useQuery } from '@apollo/client';
 import { Badge } from '@/components/ui/badge';
 import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
 import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
+import { UnitAdder, UnitRemoveButton } from './UnitEditing';
+import type { UnitOption } from './study-plan-units';
 import { Link } from 'react-router-dom';
 import { internalLink } from '@/lib/internal-links';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -89,8 +91,15 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
   );
 }
 
-/** canAcknowledge: a teacher, admin or counselor can acknowledge osaamiset and units (#39). */
-const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStudent; canAcknowledge?: boolean }) => {
+/**
+ * canAcknowledge: a teacher, admin or counselor can acknowledge osaamiset and units (#39).
+ * unitOptions: the units of the student's peruste; given, a teacher adds and removes units here.
+ */
+const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
+  student: StudyPlanStudent;
+  canAcknowledge?: boolean;
+  unitOptions?: UnitOption[];
+}) => {
   const qualification = student.studyingQualification;
   const title = student.studyingQualificationTitle?.name ? student.studyingQualificationTitle : null;
   const units = student.assignedQualificationUnits ?? [];
@@ -103,6 +112,10 @@ const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStud
 
   const assignedUnitIds = new Set(units.map(unit => unit.id));
   const titleUnitsNotAssigned = (title?.mandatoryUnits ?? []).filter(unit => !assignedUnitIds.has(unit.id));
+  // A full qualification's and its title's mandatory units cannot be removed (the backend refuses).
+  const mandatoryIds = new Set(student.qualificationCompletion === 'FULL_COMPLETION'
+    ? [...(unitOptions ?? []).filter(u => u.isMandatory).map(u => u.id), ...(title?.mandatoryUnits ?? []).map(u => u.id)]
+    : []);
   const totalScope = units.reduce((sum, unit) => sum + (unit.scope ?? 0), 0);
   const acceptedProjects = [...statusByProject.values()].filter(status => status === 'ACCEPTED').length;
 
@@ -154,6 +167,11 @@ const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStud
 
         <section>
           <h2 className="mb-3 text-lg font-semibold">Tutkinnon osat</h2>
+          {unitOptions && (
+            <div className="mb-3">
+              <UnitAdder studentId={String(student.id)} options={unitOptions} assignedIds={assignedUnitIds} />
+            </div>
+          )}
           {units.length === 0 ? (
             <p className="text-sm text-muted-foreground">Opiskelijalle ei ole vielä liitetty tutkinnon osia.</p>
           ) : (
@@ -223,6 +241,13 @@ const StudyPlan = ({ student, canAcknowledge = false }: { student: StudyPlanStud
                         completion={completion}
                         canAcknowledge={canAcknowledge}
                       />
+                      {unitOptions && (
+                        <div className="flex justify-end border-t pt-2">
+                          {mandatoryIds.has(unit.id)
+                            ? <span className="text-sm text-muted-foreground">Pakollinen tutkinnon osa</span>
+                            : <UnitRemoveButton studentId={String(student.id)} unit={unit} />}
+                        </div>
+                      )}
                     </AccordionContent>
                   </AccordionItem>
                 );
