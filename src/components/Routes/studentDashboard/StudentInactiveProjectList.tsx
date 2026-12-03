@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { internalLink, openInNewTab } from '@/lib/internal-links';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { columnClassName, type DropState } from '@/lib/project-moves';
+import { type DropState } from '@/lib/project-moves';
+import BoardColumn from './BoardColumn';
+import { NotStartedIcon } from './board-status';
 import { BaseProject, UnitPart } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 
@@ -36,15 +37,16 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
   const isExpanded = expanded === unitPart.id;
 
   return (
-    <div className="border-b last:border-b-0">
-      <div className="flex items-center transition-colors hover:bg-accent">
+    <div>
+      <div className="flex items-center rounded-md transition-colors hover:bg-accent">
         <button
           onClick={() => handleChange(unitPart.id)}
           aria-expanded={isExpanded}
-          className="flex min-w-0 flex-1 items-center justify-between gap-2 py-3 pl-4 text-left text-sm font-medium"
+          className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-2 text-left text-sm font-medium"
         >
-          <span>{unitPart.name}</span>
-          <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} />
+          <span className="min-w-0 flex-1">{unitPart.name}</span>
+          <span className="rounded-full bg-muted-foreground/15 px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">{inactiveProjects.length}</span>
         </button>
         {/* The theme's content in a new tab, keeping the login (see openInNewTab). */}
         <a
@@ -59,8 +61,8 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
         </a>
       </div>
       {isExpanded && (
-        <div className="px-4 pb-3">
-          <div className="flex flex-col gap-1">
+        <div className="pb-2 pl-2">
+          <div className="flex flex-col gap-2">
             {/* Only one theme is open at a time, so the indexes run from 0 in the column. */}
             {inactiveProjects.map((project, index) => (
               <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} disableInteractiveElementBlocking>
@@ -70,6 +72,8 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
                     openEditProject={() => openEditProject(project)}
                     drag={drag}
                     isDragging={dragSnapshot.isDragging}
+                    icon={<NotStartedIcon />}
+                    details={Number(project.duration) > 0 ? <span className="mt-1.5 block text-xs text-muted-foreground">Arvioitu kesto {project.duration} pv</span> : undefined}
                   />
                 )}
               </Draggable>
@@ -98,14 +102,11 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
   };
 
   return (
-    <Card className={columnClassName(dropState)}>
-      <CardHeader className="bg-primary rounded-t-xl px-6 py-3">
-        <CardTitle className="text-center text-primary-foreground">{title}</CardTitle>
-      </CardHeader>
+    <BoardColumn title={title} icon={<NotStartedIcon />} description="Valitse teemasta projekti ja aloita se." dropState={dropState}>
       {/* Dropping a project at work anywhere in the column cancels its selection. */}
       <Droppable droppableId="available" isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
-          <div ref={provided.innerRef} {...provided.droppableProps} className={cn('min-h-[160px] flex-1 rounded-b-xl pt-6', snapshot.isDraggingOver && 'bg-primary/5')}>
+          <div ref={provided.innerRef} {...provided.droppableProps} className={cn('min-h-[160px] flex-1 space-y-0.5 rounded-b-md px-2 pb-2', snapshot.isDraggingOver && 'bg-primary/5')}>
             {unitParts.map((part) => (
               <UnitPartAccordion
                 key={part.id}
@@ -120,7 +121,7 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
           </div>
         )}
       </Droppable>
-    </Card>
+    </BoardColumn>
   );
 };
 

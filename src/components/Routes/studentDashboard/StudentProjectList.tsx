@@ -1,32 +1,34 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { columnClassName, type DropState, type ProjectColumn } from '@/lib/project-moves';
+import { type DropState, type ProjectColumn } from '@/lib/project-moves';
 import { ProjectStatus, StudentProject } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 import ProjectCardDetails from './ProjectCardDetails';
+import BoardColumn from './BoardColumn';
+import { StatusIcon } from './board-status';
 
 interface StudentProjectListProps {
   title: string;
+  icon: ReactNode;
+  description: string;
   column: ProjectColumn;
   projects: StudentProject[];
   openEditProject: (project: number) => void;
   dropState?: DropState;
+  /** The theme of a project, shown on its card. */
+  themeOf?: (projectId: number) => string | undefined;
 }
 
-const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, column, projects, openEditProject, dropState }) => {
+const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf }) => {
   return (
-    <Card className={columnClassName(dropState)}>
-      <CardHeader className="bg-primary rounded-t-xl px-6 py-3">
-        <CardTitle className="text-center text-primary-foreground">{title}</CardTitle>
-      </CardHeader>
+    <BoardColumn title={title} icon={icon} count={projects.length} description={description} dropState={dropState}>
       <Droppable droppableId={column} isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={cn('flex min-h-[160px] flex-1 flex-col gap-1 overflow-auto rounded-b-xl px-6 pt-6', snapshot.isDraggingOver && 'bg-primary/5')}
+            className={cn('flex min-h-[160px] flex-1 flex-col gap-2 rounded-b-md px-2 pb-2', snapshot.isDraggingOver && 'bg-primary/5')}
           >
             {projects.map((project, index) => (
               <Draggable key={project.parentProject.id} draggableId={`assigned-${project.parentProject.id}`} index={index} disableInteractiveElementBlocking>
@@ -37,6 +39,8 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, column, 
                     needsCorrections={project.projectStatus === ProjectStatus.Rejected}
                     drag={drag}
                     isDragging={dragSnapshot.isDragging}
+                    icon={<StatusIcon status={project.projectStatus} />}
+                    context={themeOf?.(project.parentProject.id)}
                     details={<ProjectCardDetails project={project} />}
                   />
                 )}
@@ -46,7 +50,7 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, column, 
           </div>
         )}
       </Droppable>
-    </Card>
+    </BoardColumn>
   );
 };
 

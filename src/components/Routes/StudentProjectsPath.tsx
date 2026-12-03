@@ -30,8 +30,8 @@ const StudentProjectsPath = ({ student }: { student: Student }) => {
   const projects: Project[] = data?.assignedStudentProjects?.assignedProjects ?? [];
 
   return (
-    <Card>
-      <CardHeader className="bg-primary rounded-t-xl text-center">
+    <Card className="overflow-hidden pt-0">
+      <CardHeader className="bg-primary py-5 text-center">
         <CardTitle className="text-lg font-bold text-primary-foreground">
           {student.firstName} {student.lastName}: projektit
         </CardTitle>

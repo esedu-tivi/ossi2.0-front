@@ -431,7 +431,7 @@ const EditPart: React.FC = () => {
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
                                                 {...provided.dragHandleProps}
-                                                className="mb-1 flex cursor-grab items-center gap-2 rounded border bg-white py-1 pl-3 pr-1"
+                                                className="mb-1 flex cursor-grab items-center gap-2 rounded border bg-card py-1 pl-3 pr-1"
                                             >
                                                 <span className="min-w-0 flex-1 py-2">{project.name}</span>
                                                 <Button

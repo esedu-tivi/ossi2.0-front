@@ -572,7 +572,7 @@ const handleChange = useCallback(
           <EditorToolbar editor={editor} />
           <PlateContent
             placeholder="Kirjoita tähän..."
-            className="plate-editor-content px-3 py-2 text-sm focus-visible:outline-none overflow-y-auto"
+            className="rich-text px-3 py-2 focus-visible:outline-none overflow-y-auto"
             style={{ minHeight: height, maxHeight }}
           />
         </Plate>

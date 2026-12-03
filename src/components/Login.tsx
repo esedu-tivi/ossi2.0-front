@@ -1,3 +1,4 @@
+import BrandLogo from '@/components/common/brand-logo';
 import { useMsal } from "@azure/msal-react";
 import { loginRequest } from "../../authConfig";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -21,10 +22,13 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold tracking-tight">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-darker via-brand-dark to-brand-darker p-4">
+      <Card className="w-full max-w-md gap-0 overflow-hidden pt-0 shadow-xl">
+        <div className="flex justify-center border-b-4 border-brand-lime bg-brand-dark px-6 py-6">
+          <BrandLogo className="h-14" />
+        </div>
+        <CardHeader className="pt-6 text-center">
+          <CardTitle className="text-3xl font-bold tracking-tight text-heading">
             Ossi 2.0
           </CardTitle>
           <CardDescription className="text-base">

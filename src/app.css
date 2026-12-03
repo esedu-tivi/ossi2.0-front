@@ -3,72 +3,200 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Ossi 2.0 Design Token System — Warm & Friendly
+ * Ossi 2.0 Design Token System — IT-velhot, in the style of GitHub (Primer)
  *
- * Replaces the old MUI purple (#65558F) theme with a warm forest green + amber palette.
- * Uses oklch for perceptual uniformity.
+ * GitHub's neutral greys, thin borders, small radius and system font; the colours of the
+ * IT-velhot logo as the primary and accent: dark green #335B2C and lime #A5BE39.
+ *
+ * Light and dark themes: the values are CSS variables, switched by the "dark" class on <html>
+ * (see hooks/useTheme.ts and the script in index.html), and Tailwind's colours read them.
  */
 
-@theme {
-  /* Primary — Gentle forest green */
-  --color-primary: oklch(0.55 0.12 155);
-  --color-primary-foreground: oklch(0.98 0.005 155);
+:root {
+  --brand-dark: #335b2c;
+  --brand-darker: #24421f;
+  --brand-lime: #a5be39;
+  --brand-grey: #e6e6e6;
 
-  /* Accent — Warm amber/orange */
-  --color-accent: oklch(0.75 0.15 65);
-  --color-accent-foreground: oklch(0.25 0.05 65);
+  --background: #ffffff;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --popover: #ffffff;
+  --popover-foreground: #1f2328;
 
-  /* Background & Surface */
-  --color-background: oklch(0.98 0.005 80);
-  --color-foreground: oklch(0.15 0.02 60);
+  --primary: #335b2c;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f8fa;
+  --secondary-foreground: #24292f;
+  --accent: #eef4d9;
+  --accent-foreground: #24421f;
+  --muted: #f6f8fa;
+  --muted-foreground: #59636e;
+  --destructive: #cf222e;
+  --destructive-foreground: #ffffff;
 
-  /* Card */
-  --color-card: oklch(0.99 0.003 80);
-  --color-card-foreground: oklch(0.15 0.02 60);
+  --border: #d1d9e0;
+  --input: #d1d9e0;
+  --ring: #a5be39;
 
-  /* Popover */
-  --color-popover: oklch(0.99 0.003 80);
-  --color-popover-foreground: oklch(0.15 0.02 60);
+  --sidebar: #f6f8fa;
+  --sidebar-foreground: #1f2328;
+  --sidebar-accent: #e7efcc;
+  --sidebar-accent-foreground: #24421f;
+  --sidebar-border: #d1d9e0;
+  --sidebar-ring: #a5be39;
+  --sidebar-primary: #335b2c;
+  --sidebar-primary-foreground: #ffffff;
 
-  /* Muted */
-  --color-muted: oklch(0.94 0.01 80);
-  --color-muted-foreground: oklch(0.45 0.03 60);
+  /* Rich text: headings, links and the lime details */
+  --heading: #24421f;
+  --link: #335b2c;
+  --highlight: #a5be39;
+  --highlight-subtle: #f3f7e4;
+  --highlight-subtle-foreground: #2c4f26;
 
-  /* Secondary */
-  --color-secondary: oklch(0.93 0.015 155);
-  --color-secondary-foreground: oklch(0.30 0.08 155);
+  color-scheme: light;
+}
 
-  /* Destructive — Soft red */
-  --color-destructive: oklch(0.55 0.18 25);
-  --color-destructive-foreground: oklch(0.98 0.01 25);
+.dark {
+  --background: #0d1117;
+  --foreground: #e6edf3;
+  --card: #151b23;
+  --card-foreground: #e6edf3;
+  --popover: #151b23;
+  --popover-foreground: #e6edf3;
 
-  /* Border & Input & Ring */
-  --color-border: oklch(0.88 0.02 80);
-  --color-input: oklch(0.88 0.02 80);
-  --color-ring: oklch(0.55 0.12 155);
+  --primary: #2f6a29;
+  --primary-foreground: #ffffff;
+  --secondary: #212830;
+  --secondary-foreground: #e6edf3;
+  --accent: #26331d;
+  --accent-foreground: #d4e49a;
+  --muted: #212830;
+  --muted-foreground: #9198a1;
+  --destructive: #da3633;
+  --destructive-foreground: #ffffff;
 
-  /* Sidebar */
-  --color-sidebar: oklch(0.96 0.01 155);
-  --color-sidebar-foreground: oklch(0.20 0.04 60);
-  --color-sidebar-accent: oklch(0.90 0.04 155);
-  --color-sidebar-accent-foreground: oklch(0.25 0.08 155);
-  --color-sidebar-border: oklch(0.90 0.02 80);
-  --color-sidebar-ring: oklch(0.55 0.12 155);
-  --color-sidebar-primary: oklch(0.55 0.12 155);
-  --color-sidebar-primary-foreground: oklch(0.98 0.005 155);
+  --border: #3d444d;
+  --input: #3d444d;
+  --ring: #a5be39;
 
-  /* Chart colors */
-  --color-chart-1: oklch(0.55 0.12 155);
-  --color-chart-2: oklch(0.75 0.15 65);
+  --sidebar: #010409;
+  --sidebar-foreground: #e6edf3;
+  --sidebar-accent: #26331d;
+  --sidebar-accent-foreground: #d4e49a;
+  --sidebar-border: #3d444d;
+  --sidebar-ring: #a5be39;
+  --sidebar-primary: #2f6a29;
+  --sidebar-primary-foreground: #ffffff;
+
+  --heading: #c5d97a;
+  --link: #b5cf4e;
+  --highlight: #8aa531;
+  --highlight-subtle: #1c2616;
+  --highlight-subtle-foreground: #d4e49a;
+
+  color-scheme: dark;
+
+  /* Status colours used as Tailwind's palette (bg-amber-100, text-red-700…): reversed, so a
+     light tint with dark text becomes a dark tint with light text. */
+    --color-amber-50: color-mix(in oklab, oklch(27.9% 0.077 45.635) 30%, #0d1117);
+    --color-amber-100: color-mix(in oklab, oklch(41.4% 0.112 45.904) 40%, #0d1117);
+    --color-amber-200: color-mix(in oklab, oklch(47.3% 0.137 46.201) 55%, #0d1117);
+    --color-amber-300: oklch(55.5% 0.163 48.998);
+    --color-amber-400: oklch(66.6% 0.179 58.318);
+    --color-amber-500: oklch(76.9% 0.188 70.08);
+    --color-amber-600: oklch(82.8% 0.189 84.429);
+    --color-amber-700: oklch(87.9% 0.169 91.605);
+    --color-amber-800: oklch(92.4% 0.12 95.746);
+    --color-amber-900: oklch(96.2% 0.059 95.617);
+    --color-amber-950: oklch(98.7% 0.022 95.277);
+    --color-green-50: color-mix(in oklab, oklch(26.6% 0.065 152.934) 30%, #0d1117);
+    --color-green-100: color-mix(in oklab, oklch(39.3% 0.095 152.535) 40%, #0d1117);
+    --color-green-200: color-mix(in oklab, oklch(44.8% 0.119 151.328) 55%, #0d1117);
+    --color-green-300: oklch(52.7% 0.154 150.069);
+    --color-green-400: oklch(62.7% 0.194 149.214);
+    --color-green-500: oklch(72.3% 0.219 149.579);
+    --color-green-600: oklch(79.2% 0.209 151.711);
+    --color-green-700: oklch(87.1% 0.15 154.449);
+    --color-green-800: oklch(92.5% 0.084 155.995);
+    --color-green-900: oklch(96.2% 0.044 156.743);
+    --color-green-950: oklch(98.2% 0.018 155.826);
+    --color-red-50: color-mix(in oklab, oklch(25.8% 0.092 26.042) 30%, #0d1117);
+    --color-red-100: color-mix(in oklab, oklch(39.6% 0.141 25.723) 40%, #0d1117);
+    --color-red-200: color-mix(in oklab, oklch(44.4% 0.177 26.899) 55%, #0d1117);
+    --color-red-300: oklch(50.5% 0.213 27.518);
+    --color-red-400: oklch(57.7% 0.245 27.325);
+    --color-red-500: oklch(63.7% 0.237 25.331);
+    --color-red-600: oklch(70.4% 0.191 22.216);
+    --color-red-700: oklch(80.8% 0.114 19.571);
+    --color-red-800: oklch(88.5% 0.062 18.334);
+    --color-red-900: oklch(93.6% 0.032 17.717);
+    --color-red-950: oklch(97.1% 0.013 17.38);
+    --color-blue-50: color-mix(in oklab, oklch(28.2% 0.091 267.935) 30%, #0d1117);
+    --color-blue-100: color-mix(in oklab, oklch(37.9% 0.146 265.522) 40%, #0d1117);
+    --color-blue-200: color-mix(in oklab, oklch(42.4% 0.199 265.638) 55%, #0d1117);
+    --color-blue-300: oklch(48.8% 0.243 264.376);
+    --color-blue-400: oklch(54.6% 0.245 262.881);
+    --color-blue-500: oklch(62.3% 0.214 259.815);
+    --color-blue-600: oklch(70.7% 0.165 254.624);
+    --color-blue-700: oklch(80.9% 0.105 251.813);
+    --color-blue-800: oklch(88.2% 0.059 254.128);
+    --color-blue-900: oklch(93.2% 0.032 255.585);
+    --color-blue-950: oklch(97% 0.014 254.604);
+}
+
+@theme inline {
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-darker: var(--brand-darker);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-grey: var(--brand-grey);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+
+  --color-heading: var(--heading);
+  --color-link: var(--link);
+
+  --color-chart-1: var(--brand-dark);
+  --color-chart-2: var(--brand-lime);
   --color-chart-3: oklch(0.65 0.12 220);
   --color-chart-4: oklch(0.60 0.15 330);
-  --color-chart-5: oklch(0.70 0.10 110);
+  --color-chart-5: oklch(0.70 0.10 60);
+}
 
-  /* Border radius — rounded for friendly feel */
-  --radius: 0.625rem;
-
-  /* Font */
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+@theme {
+  /* GitHub's radius (6px) and system font */
+  --radius: 0.375rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /* Base styles */
@@ -97,7 +225,7 @@
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
-  background-color: oklch(0.55 0.12 155);
+  background-color: var(--brand-lime);
   animation: bounce 1.4s infinite ease-in-out both;
 }
 
@@ -126,60 +254,134 @@
 }
 
 [data-slate-editor] [data-slate-placeholder] {
-  color: var(--color-muted-foreground);
+  color: var(--muted-foreground);
   opacity: 1;
 }
 
-/* Plate editor content typography */
-.plate-editor-content h1 {
-  font-size: 1.875rem;
-  font-weight: 700;
-  line-height: 2.25rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+/*
+ * Rich text (themes, projects, plans, feedback): the same typography in the editor
+ * (PlateContent) and wherever the text is shown (RichText and the teachers' pages), so a text
+ * looks the same while it is written and when it is read.
+ *
+ * In the editor each block is an element of its own (a list item is a block with a <ul>
+ * inside it); in a saved text the blocks are <p>, <h2>, <ul>… The spacing is set between
+ * blocks so that both get the same.
+ */
+.rich-text {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
-.plate-editor-content h2 {
-  font-size: 1.5rem;
+.rich-text > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.rich-text > * + * {
+  margin-top: 0.75em;
+}
+
+/* The editor's list items follow each other tightly, like the <li>s of a saved list. */
+.rich-text > :is(ul, ol) + :is(ul, ol),
+.rich-text > :has(> :is(ul, ol)) + :has(> :is(ul, ol)) {
+  margin-top: 0.2em;
+}
+
+.rich-text h1,
+.rich-text h2,
+.rich-text h3,
+.rich-text h4 {
+  color: var(--heading);
   font-weight: 600;
-  line-height: 2rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+  line-height: 1.3;
 }
 
-.plate-editor-content h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.75rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+.rich-text h1 { font-size: 1.6em; }
+.rich-text h2 { font-size: 1.35em; }
+.rich-text h3 { font-size: 1.15em; }
+.rich-text h4 { font-size: 1em; }
+
+.rich-text > * + :is(h1, h2, h3, h4) {
+  margin-top: 1.4em;
 }
 
-.plate-editor-content blockquote {
-  border-left: 3px solid var(--color-border);
-  padding-left: 1rem;
-  font-style: italic;
-  color: var(--color-muted-foreground);
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+/* Markdown's "Otsikko\n------" headings were saved with a line under them. */
+.rich-text h2 {
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--border);
 }
 
-.plate-editor-content ul {
-  list-style-type: disc;
-  padding-left: 1.5rem;
-  margin-top: 0.25rem;
-  margin-bottom: 0.25rem;
+.rich-text ul,
+.rich-text ol {
+  padding-left: 1.5em;
 }
 
-.plate-editor-content ol {
-  list-style-type: decimal;
-  padding-left: 1.5rem;
-  margin-top: 0.25rem;
-  margin-bottom: 0.25rem;
+.rich-text ul { list-style-type: disc; }
+.rich-text ol { list-style-type: decimal; }
+.rich-text ul ul { list-style-type: circle; }
+
+.rich-text li + li,
+.rich-text li > :is(ul, ol) {
+  margin-top: 0.2em;
 }
 
-.plate-editor-content a {
-  color: var(--color-primary);
+.rich-text li::marker {
+  color: var(--muted-foreground);
+}
+
+.rich-text blockquote {
+  border-left: 4px solid var(--highlight);
+  background: var(--highlight-subtle);
+  padding: 0.5em 1em;
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: var(--highlight-subtle-foreground);
+}
+
+.rich-text a {
+  color: var(--link);
+  font-weight: 500;
   text-decoration: underline;
+  text-decoration-color: var(--highlight);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
   cursor: pointer;
+}
+
+.rich-text a:hover {
+  text-decoration-color: currentColor;
+}
+
+.rich-text strong { font-weight: 700; }
+.rich-text em { font-style: italic; }
+.rich-text u { text-decoration: underline; }
+
+.rich-text code {
+  background: var(--muted);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+
+.rich-text pre {
+  background: var(--muted);
+  border-radius: 0.375rem;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+}
+
+.rich-text pre code {
+  background: none;
+  padding: 0;
+}
+
+.rich-text hr {
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.rich-text img,
+.rich-text iframe {
+  max-width: 100%;
+  border-radius: 0.5rem;
 }

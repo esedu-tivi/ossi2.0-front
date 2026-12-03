@@ -112,8 +112,8 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
   const steps = nextSteps(units, statusByProject, new Set(acknowledgements.keys()), new Set(completions.keys()));
 
   return (
-    <Card>
-      <CardHeader className="bg-primary rounded-t-xl text-center">
+    <Card className="overflow-hidden pt-0">
+      <CardHeader className="bg-primary py-5 text-center">
         <CardTitle className="space-y-1 text-primary-foreground">
           <p className="text-lg font-bold">Opintosuunnitelma</p>
           <p className="text-2xl">

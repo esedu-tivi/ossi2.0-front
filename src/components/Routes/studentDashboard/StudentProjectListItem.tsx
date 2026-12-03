@@ -1,3 +1,5 @@
+// A project card on the student's board, like a GitHub issue card: the status icon and where
+// the project is (its theme), the name, labels, and details such as the schedule.
 import React, { type ReactNode } from 'react';
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import { cn } from '@/lib/utils';
@@ -6,16 +8,20 @@ import { BaseProject } from '../../../types';
 interface StudentProjectListItemProps {
   project: BaseProject;
   openEditProject: () => void;
-  /** Returned for corrections: shown with a tag and a highlight colour. */
+  /** Returned for corrections: shown with a label. */
   needsCorrections?: boolean;
   /** When the item can be dragged to another column. */
   drag?: DraggableProvided;
   isDragging?: boolean;
+  /** The status icon on the first line. */
+  icon?: ReactNode;
+  /** Where the project is, e.g. its theme, on the first line. */
+  context?: string;
   /** More about the project under its name, e.g. its schedule. */
   details?: ReactNode;
 }
 
-const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project, openEditProject, needsCorrections = false, drag, isDragging = false, details }) => {
+const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project, openEditProject, needsCorrections = false, drag, isDragging = false, icon, context, details }) => {
   return (
     <button
       ref={drag?.innerRef}
@@ -23,14 +29,19 @@ const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project
       {...drag?.dragHandleProps}
       onClick={openEditProject}
       className={cn(
-        'w-full rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        needsCorrections && 'border-l-4 border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100',
-        isDragging && 'bg-background shadow-lg ring-2 ring-primary',
+        'block w-full rounded-md border bg-card p-3 text-left text-sm shadow-xs transition-colors hover:border-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        isDragging && 'shadow-lg ring-2 ring-primary',
       )}
     >
-      <span className="block font-medium">{project.name}</span>
+      {(icon || context) && (
+        <span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+          {icon}
+          {context && <span className="truncate">{context}</span>}
+        </span>
+      )}
+      <span className="block font-medium leading-snug">{project.name}</span>
       {needsCorrections && (
-        <span className="mt-1 inline-block rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
+        <span className="mt-1.5 inline-block rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
           Odottaa korjauksia
         </span>
       )}
