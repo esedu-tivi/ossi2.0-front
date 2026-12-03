@@ -1,10 +1,17 @@
+// The notification panel (issue #55). A teacher gets a notification of a return, a student
+// of a review (accepted or returned for corrections) and of a change in a project. Each
+// notification tells what it is about and opens it: a return its review page, a review the
+// student's project. A teacher also sees the number of projects to review, including returns
+// from before the teacher followed the group, project or tag.
+
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, ExternalLink } from 'lucide-react';
 import { GET_NOTIFICATIONS } from '@/graphql/GetNotifications';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
 import { MARK_NOTIFICATION_AS_READ } from '@/graphql/MarkNotificationAsRead';
+import { GET_PROJECTS_TO_REVIEW } from '@/graphql/ProjectsToReview';
 import {
   Sheet,
   SheetContent,
@@ -13,7 +20,21 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/utils/auth-context';
 import RichText from '@/components/common/RichText';
+
+interface RawNotification {
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification';
+  id: string;
+  hasBeenRead: boolean;
+  time: string;
+  project: { id: string; name: string | null } | null;
+  student?: { id: string; firstName: string; lastName: string; groupName: string | null } | null;
+  status?: 'ACCEPTED' | 'REJECTED';
+  message?: string | null;
+  teacherComment?: string | null;
+  updateMessage?: string | null;
+}
 
 interface Notification {
   id: string;
@@ -21,13 +42,46 @@ interface Notification {
   summary: string;
   details: string;
   timestamp: string;
-  sender: string;
   hasBeenRead: boolean;
-  projectId?: number;
-  teacherComment?: string;
-  status?: 'ACCEPTED' | 'REJECTED';
-  message?: string;
+  teacherComment?: string | null;
+  link?: { to: string; label: string };
 }
+
+const toNotification = (n: RawNotification): Notification => {
+  const project = n.project?.name ?? 'Projekti';
+  const base = { id: n.id, timestamp: n.time, hasBeenRead: n.hasBeenRead };
+
+  if (n.__typename === 'ProjectReturnNotification') {
+    const student = n.student ? `${n.student.firstName} ${n.student.lastName}${n.student.groupName ? `, ${n.student.groupName}` : ''}` : 'Opiskelija';
+    return {
+      ...base,
+      title: 'Uusi palautus',
+      summary: `${project} – ${student}`,
+      details: `${student} palautti projektin ${project} tarkistettavaksi.`,
+      link: n.student && n.project ? { to: `/review/${n.student.id}/${n.project.id}`, label: 'Avaa tarkistus' } : undefined,
+    };
+  }
+  if (n.__typename === 'ProjectStatusChangeNotification') {
+    const accepted = n.status === 'ACCEPTED';
+    return {
+      ...base,
+      title: accepted ? 'Projekti hyväksytty' : 'Palautettu korjattavaksi',
+      summary: project,
+      details: accepted
+        ? `Opettaja hyväksyi projektisi ${project}.`
+        : `Opettaja palautti projektisi ${project} korjattavaksi. Korjaa se palautteen mukaan ja palauta uudelleen.`,
+      teacherComment: n.teacherComment,
+      link: n.project ? { to: `/studentdashboard?project=${n.project.id}`, label: 'Avaa projekti' } : undefined,
+    };
+  }
+  return {
+    ...base,
+    title: 'Projektia päivitetty',
+    summary: project,
+    details: n.updateMessage || `Projektin ${project} tietoja on päivitetty.`,
+    link: n.project ? { to: `/studentdashboard?project=${n.project.id}`, label: 'Avaa projekti' } : undefined,
+  };
+};
 
 interface NotificationPanelProps {
   open: boolean;
@@ -35,46 +89,27 @@ interface NotificationPanelProps {
 }
 
 export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
-  const [selectedNotification, setSelectedNotification] =
-    useState<Notification | null>(null);
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
+  const { role } = useAuth();
 
-  const { data, refetch } = useQuery(GET_NOTIFICATIONS);
+  const { data, refetch } = useQuery<{ notifications: { notifications: RawNotification[] | null } | null }>(GET_NOTIFICATIONS);
   const { refetch: refetchUnread } = useQuery(GET_UNREAD_NOTIFICATION_COUNT);
+  const { data: reviewData } = useQuery<{ projectsToReview: { projects: unknown[] | null } | null }>(GET_PROJECTS_TO_REVIEW, {
+    skip: !open || role !== 'teacher',
+    fetchPolicy: 'cache-and-network',
+  });
   const [markNotificationAsRead] = useMutation(MARK_NOTIFICATION_AS_READ);
 
-  const notifications: Notification[] = (
-    data?.notifications?.notifications?.map((n: Record<string, unknown>) => ({
-      id: n.id,
-      title: n.updateMessage ? 'Projektipäivitys' : 'Projektin palautusilmoitus',
-      summary:
-        (n.updateMessage as string) ||
-        (n.message as string) ||
-        'Projektin palautus on arvioitu.',
-      details:
-        (n.updateMessage as string) ||
-        (n.message as string) ||
-        'Voit tarkistaa palautetun projektin tiedot projektinäkymästä.',
-      timestamp: n.time as string,
-      sender: 'Järjestelmä',
-      hasBeenRead: n.hasBeenRead as boolean,
-      projectId: (n.project as Record<string, unknown>)?.id as number | undefined,
-      teacherComment: (n.teacherComment as string) || '',
-    })) ?? []
-  ).sort(
-    (a: Notification, b: Notification) =>
-      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
+  const notifications = (data?.notifications?.notifications ?? [])
+    .map(toNotification)
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const toReview = reviewData?.projectsToReview?.projects?.length ?? 0;
 
   const handleNotificationClick = async (notif: Notification) => {
     setSelectedNotification(notif);
-    const backendNotification = data.notifications.notifications.find(
-      (n: Record<string, unknown>) => n.id === notif.id
-    );
-    if (!backendNotification.hasBeenRead) {
+    if (!notif.hasBeenRead) {
       try {
-        await markNotificationAsRead({
-          variables: { markNotificationAsReadId2: backendNotification.id },
-        });
+        await markNotificationAsRead({ variables: { markNotificationAsReadId2: notif.id } });
         await refetch();
         await refetchUnread();
       } catch (err) {
@@ -85,23 +120,29 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
 
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-4xl p-0"
-        showCloseButton
-      >
+      <SheetContent side="right" className="w-full p-0 sm:max-w-4xl" showCloseButton>
         <SheetHeader className="sr-only">
           <SheetTitle>Ilmoitukset</SheetTitle>
           <SheetDescription>Ilmoituslista</SheetDescription>
         </SheetHeader>
-        <div className="flex h-full">
+        <div className="flex h-full flex-col sm:flex-row">
           {/* Notification list */}
-          <div className="w-80 shrink-0 border-r overflow-y-auto">
+          <div className="max-h-[50vh] shrink-0 overflow-y-auto border-b sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r">
             <div className="bg-primary p-4 text-center">
-              <h2 className="text-lg font-semibold text-primary-foreground">
-                Ilmoitukset
-              </h2>
+              <h2 className="text-lg font-semibold text-primary-foreground">Ilmoitukset</h2>
             </div>
+            {role === 'teacher' && toReview > 0 && (
+              <Link
+                to="/teacherdashboard"
+                onClick={onClose}
+                className="flex items-center gap-2 border-b bg-amber-50 p-3 text-sm font-medium text-amber-950 transition-colors hover:bg-amber-100"
+              >
+                <ClipboardCheck className="size-4 shrink-0" />
+                <span className="flex-1">Tarkistettavat palautukset ({toReview})</span>
+                <ChevronRight className="size-4 shrink-0" />
+              </Link>
+            )}
+            {notifications.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei ilmoituksia.</p>}
             <div className="divide-y">
               {notifications.map((notif) => (
                 <button
@@ -110,8 +151,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                   onClick={() => handleNotificationClick(notif)}
                   className={cn(
                     'flex w-full flex-col gap-1 p-3 text-left transition-colors hover:bg-accent',
-                    selectedNotification?.id === notif.id &&
-                      'border-l-4 border-l-primary bg-accent',
+                    selectedNotification?.id === notif.id && 'border-l-4 border-l-primary bg-accent',
                     !notif.hasBeenRead && 'bg-blue-50 dark:bg-blue-950/20'
                   )}
                 >
@@ -121,19 +161,15 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                   <span
                     className={cn(
                       'flex items-center gap-2 truncate text-sm',
-                      !notif.hasBeenRead
-                        ? 'font-bold text-primary'
-                        : 'font-medium'
+                      !notif.hasBeenRead ? 'font-bold text-primary' : 'font-medium'
                     )}
                   >
                     {!notif.hasBeenRead && (
-                      <span className="inline-block size-2.5 shrink-0 rounded-full border-2 border-black bg-red-500" />
+                      <span className="inline-block size-2.5 shrink-0 rounded-full border-2 border-black bg-red-500" aria-label="Lukematon" />
                     )}
                     {notif.title}
                   </span>
-                  <span className="truncate text-sm text-muted-foreground">
-                    {notif.summary}
-                  </span>
+                  <span className="truncate text-sm text-muted-foreground">{notif.summary}</span>
                 </button>
               ))}
             </div>
@@ -143,41 +179,31 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
           <div className="flex-1 overflow-y-auto p-6">
             {selectedNotification ? (
               <>
-                <div className="mb-4 border-b pb-2">
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(selectedNotification.timestamp).toLocaleString(
-                      'fi-FI'
-                    )}{' '}
-                    &mdash; {selectedNotification.sender}
-                  </p>
-                </div>
-                <h3 className="text-lg font-semibold">
-                  {selectedNotification.title}
-                </h3>
+                <p className="mb-4 border-b pb-2 text-sm text-muted-foreground">
+                  {new Date(selectedNotification.timestamp).toLocaleString('fi-FI')}
+                </p>
+                <h3 className="text-lg font-semibold">{selectedNotification.title}</h3>
+                <p className="mt-1 font-medium">{selectedNotification.summary}</p>
                 <p className="mt-4 text-sm">{selectedNotification.details}</p>
                 {selectedNotification.teacherComment && (
                   <div className="mt-4">
-                    <h4 className="text-lg font-semibold">
-                      Opettajan kommentti
-                    </h4>
+                    <h4 className="font-semibold">Opettajan palaute</h4>
                     <RichText className="mt-1 text-sm" text={selectedNotification.teacherComment} />
                   </div>
                 )}
-                <div className="mt-6 inline-flex items-center rounded-md border bg-muted/50 p-3">
+                {selectedNotification.link && (
                   <Link
-                    to={`/studentprojects/${selectedNotification.projectId}`}
+                    to={selectedNotification.link.to}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary no-underline hover:underline"
+                    className="mt-6 inline-flex items-center gap-1 rounded-md border bg-muted/50 p-3 text-sm font-medium text-primary hover:underline"
                   >
-                    Avaa projekti
+                    {selectedNotification.link.label}
                     <ExternalLink className="size-4" />
                   </Link>
-                </div>
+                )}
               </>
             ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Valitse ilmoitus nähdäksesi lisätiedot
-              </p>
+              <p className="mt-4 text-sm text-muted-foreground">Valitse ilmoitus nähdäksesi lisätiedot</p>
             )}
           </div>
         </div>

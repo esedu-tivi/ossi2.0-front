@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
+import { useSearchParams } from 'react-router-dom';
 import { DragDropContext, type DragStart, type DropResult } from '@hello-pangea/dnd';
 import { useAlerts } from '@/context/use-alerts';
 import { useStudentProjectActions, type ActionResult } from '@/hooks/useStudentProjectActions';
@@ -39,6 +40,19 @@ const StudentDashboard: React.FC = () => {
       stopPolling();
     };
   }, [loading, data, startPolling, stopPolling]);
+
+  // A link can open a project, e.g. ?project=12 from a notification of a review.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedProject = searchParams.get('project');
+  useEffect(() => {
+    if (!linkedProject || !data) return;
+    const assigned = (data.me.user.assignedProjects ?? []).some((p: StudentProject) => String(p.parentProject.id) === linkedProject);
+    if (assigned) {
+      setSelectedEditProject(Number(linkedProject));
+      setEditOpen(true);
+    }
+    setSearchParams(params => { params.delete('project'); return params; }, { replace: true });
+  }, [linkedProject, data, setSearchParams]);
 
   if (loading || !data) {
     return (
