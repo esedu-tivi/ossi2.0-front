@@ -253,9 +253,9 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
                   {recentlySaved && <p className="text-sm text-muted-foreground">Tallennettu</p>}
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" onClick={handleSave}>Tallenna muutokset</Button>
-                    {project.projectStatus === ProjectStatus.Working && project.parentProject.type !== 'GROUP' && (
+                    {project.projectStatus === ProjectStatus.Working && (
                       <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleCancelProject}>
-                        Peru projektin valinta
+                        {project.parentProject.type === 'GROUP' ? 'Lopeta ryhmätyö' : 'Peru projektin valinta'}
                       </Button>
                     )}
                   </div>
