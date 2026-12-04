@@ -9,10 +9,19 @@ export enum ProjectStatus {
 /** How a project is done and checked (issue #77). */
 export type ProjectType = 'NORMAL' | 'QUICK_TEST' | 'GROUP' | 'TEST' | 'EXTERNAL';
 
+export interface TestAccess {
+  open: boolean;
+  reason: string | null;
+  missingProjects: { id: string | number; name: string | null }[];
+  missingCompetences: number;
+}
+
 export interface BaseProject {
   id: number;
   name: string;
   type?: ProjectType;
+  /** Of a test, for the student: whether it is open (#78). */
+  testAccess?: TestAccess | null;
   description: string;
   materials: string;
   duration: number;

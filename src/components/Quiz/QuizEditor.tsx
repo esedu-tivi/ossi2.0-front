@@ -1,9 +1,10 @@
-// The questions of a quick test (issue #77): multiple choice questions with one or more right
-// answers, and the pass limit. Saved on their own, apart from the project's other fields.
+// The questions of a quick test (issue #77) or a test (#78): multiple choice questions with one
+// or more right answers, in a test also open questions a teacher reviews, and the pass limit.
+// Saved on their own, apart from the project's other fields.
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
-import { ArrowDown, ArrowUp, ListChecks, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListChecks, MessageSquareText, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,10 +16,11 @@ import { GET_QUIZ, SAVE_QUIZ } from '@/graphql/Quiz';
 import { draftError, emptyQuestion, newKey, toDraft, toInput, type DraftQuestion } from './quiz-draft';
 
 interface QuizData {
-  quiz: { passPercent: number | null; questions: { text: string; options: { text: string; isCorrect: boolean | null }[] }[] | null } | null;
+  quiz: { passPercent: number | null; questions: { type: 'CHOICE' | 'OPEN' | null; text: string; options: { text: string; isCorrect: boolean | null }[] }[] | null } | null;
 }
 
-export default function QuizEditor({ projectId }: { projectId: string }) {
+/** allowOpen: a test also has open questions. */
+export default function QuizEditor({ projectId, allowOpen = false }: { projectId: string; allowOpen?: boolean }) {
   const { addAlert } = useAlerts();
   const { data, loading } = useQuery<QuizData>(GET_QUIZ, { variables: { projectId }, fetchPolicy: 'network-only' });
   const [saveQuiz, { loading: saving }] = useMutation(SAVE_QUIZ);
@@ -53,7 +55,7 @@ export default function QuizEditor({ projectId }: { projectId: string }) {
       const { data: result } = await saveQuiz({ variables: { projectId, passPercent, questions: toInput(questions) } });
       const response = result?.saveQuiz;
       if (!response?.success) return setError(response?.message ?? 'Tallennus epäonnistui.');
-      addAlert(`Pikatestin kysymykset tallennettu (${response.questionCount}).`, 'success');
+      addAlert(`${allowOpen ? 'Testin' : 'Pikatestin'} kysymykset tallennettu (${response.questionCount}).`, 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -64,9 +66,11 @@ export default function QuizEditor({ projectId }: { projectId: string }) {
   return (
     <Card className="gap-0 overflow-hidden pt-0">
       <CardHeader className="border-b bg-muted py-4">
-        <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="size-5" /> Pikatestin kysymykset</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="size-5" /> {allowOpen ? 'Testin kysymykset' : 'Pikatestin kysymykset'}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Merkitse oikeat vastaukset. Jos oikeita on useampi, opiskelijan pitää valita ne kaikki. Kysymykset tallennetaan omalla painikkeellaan.
+          Merkitse oikeat vastaukset. Jos oikeita on useampi, opiskelijan pitää valita ne kaikki.
+          {allowOpen && ' Avoimiin kysymyksiin opiskelija kirjoittaa vastauksen, jonka arvioit tarkistusnäkymässä. Hyväksymisraja koskee monivalintoja.'}
+          {' '}Kysymykset tallennetaan omalla painikkeellaan.
         </p>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
@@ -89,10 +93,11 @@ export default function QuizEditor({ projectId }: { projectId: string }) {
             <li key={question.key} className="space-y-2 rounded-md border p-3">
               <div className="flex items-start gap-2">
                 <span className="mt-2 text-sm font-semibold tabular-nums">{index + 1}.</span>
+                {question.type === 'OPEN' && <MessageSquareText className="mt-2.5 size-4 shrink-0 text-muted-foreground" aria-label="Avoin kysymys" />}
                 <Textarea
                   value={question.text}
                   onChange={e => update(question.key, q => ({ ...q, text: e.target.value }))}
-                  placeholder="Kysymys"
+                  placeholder={question.type === 'OPEN' ? 'Avoin kysymys, esim. Kerro omin sanoin…' : 'Kysymys'}
                   aria-label={`Kysymys ${index + 1}`}
                   rows={2}
                   className="flex-1"
@@ -103,6 +108,9 @@ export default function QuizEditor({ projectId }: { projectId: string }) {
                   <Button type="button" variant="ghost" size="icon-sm" onClick={() => setQuestions(prev => prev.filter(q => q.key !== question.key))} aria-label={`Poista kysymys ${index + 1}`}><Trash2 className="size-4" /></Button>
                 </div>
               </div>
+              {question.type === 'OPEN' ? (
+                <p className="pl-6 text-xs text-muted-foreground">Avoin kysymys: opiskelija kirjoittaa vastauksen, ja opettaja arvioi sen.</p>
+              ) : (<>
               <ul className="space-y-1.5 pl-6">
                 {question.options.map((option, i) => (
                   <li key={option.key} className="flex items-center gap-2">
@@ -129,15 +137,23 @@ export default function QuizEditor({ projectId }: { projectId: string }) {
                 onClick={() => update(question.key, q => ({ ...q, options: [...q.options, { key: newKey(), text: '', isCorrect: false }] }))}>
                 <Plus className="size-4" /> Vaihtoehto
               </Button>
+              </>)}
             </li>
           ))}
         </ol>
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap justify-between gap-2">
-          <Button type="button" variant="outline" onClick={() => setQuestions(prev => [...prev, emptyQuestion()])}>
-            <Plus className="size-4" /> Lisää kysymys
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setQuestions(prev => [...prev, emptyQuestion()])}>
+              <Plus className="size-4" /> Lisää kysymys
+            </Button>
+            {allowOpen && (
+              <Button type="button" variant="outline" onClick={() => setQuestions(prev => [...prev, emptyQuestion('OPEN')])}>
+                <MessageSquareText className="size-4" /> Lisää avoin kysymys
+              </Button>
+            )}
+          </div>
           <Button type="button" onClick={save} disabled={saving}>{saving ? 'Tallennetaan...' : 'Tallenna kysymykset'}</Button>
         </div>
       </CardContent>

@@ -17,8 +17,16 @@ describe('quiz draft', () => {
 
   it('leaves out empty options when saving, and reads a saved quiz back', () => {
     const input = toInput([question(' K ', [[' a ', true], ['', false], ['b', false]])]);
-    expect(input).toEqual([{ text: 'K', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: false }] }]);
+    expect(input).toEqual([{ type: 'CHOICE', text: 'K', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: false }] }]);
     const draft = toDraft([{ text: 'K', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: null }] }]);
     expect(draft[0].options.map(o => [o.text, o.isCorrect])).toEqual([['a', true], ['b', false]]);
+  });
+
+  it('an open question needs only its text, and is saved without options (#78)', () => {
+    const open = { ...emptyQuestion('OPEN'), text: 'Kerro omin sanoin' };
+    expect(draftError([open], 80)).toBeNull();
+    expect(draftError([{ ...open, text: '' }], 80)).toMatch(/puuttuu teksti/);
+    expect(toInput([open])).toEqual([{ type: 'OPEN', text: 'Kerro omin sanoin', options: [] }]);
+    expect(toDraft([{ type: 'OPEN', text: 'Kerro', options: [] }])[0].type).toBe('OPEN');
   });
 });

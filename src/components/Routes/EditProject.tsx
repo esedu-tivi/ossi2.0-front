@@ -362,8 +362,10 @@ const EditProject: React.FC = () => {
                 </div>
             </form>
 
-            {/* A quick test's questions are saved on their own (issue #77). */}
-            {formData.type === 'QUICK_TEST' && projectId && <QuizEditor projectId={projectId} />}
+            {/* A quick test's or a test's questions are saved on their own (#77, #78). */}
+            {(formData.type === 'QUICK_TEST' || formData.type === 'TEST') && projectId && (
+                <QuizEditor projectId={projectId} allowOpen={formData.type === 'TEST'} />
+            )}
 
             {currentField === 'competenceRequirements' ? (
 
