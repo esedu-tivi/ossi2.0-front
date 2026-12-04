@@ -10,6 +10,8 @@ export const UPDATE_PROJECT = gql`
         id
         name
         type
+        groupMin
+        groupMax
         description
         duration
         isActive

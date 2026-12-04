@@ -10,6 +10,8 @@ export const GET_PROJECT_BY_ID = gql`
                 id
                 name
                 type
+                groupMin
+                groupMax
                 description
                 duration
                 materials

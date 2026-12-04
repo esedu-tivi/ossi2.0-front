@@ -1,4 +1,5 @@
 import TestUnlocks from '@/components/Quiz/TestUnlocks';
+import TeamsManager from '@/components/Teams/TeamsManager';
 import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import { PROJECT_TYPE_LABEL } from '@/lib/project-types';
 import type { ProjectType } from '@/types';
@@ -184,6 +185,8 @@ const ProjectDetails = () => {
 
       {/* A teacher opens a test to a student or a group (#78). */}
       {project.type === 'TEST' && canReview && <TestUnlocks projectId={String(project.id)} />}
+      {/* A group work's teams (#79). */}
+      {project.type === 'GROUP' && canReview && <TeamsManager projectId={String(project.id)} />}
     </div>
   );
 };
