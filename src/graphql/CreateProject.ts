@@ -9,6 +9,7 @@ export const CREATE_PROJECT = gql`
       project {
         id
         name
+        type
         description
         materials
         duration

@@ -26,11 +26,13 @@ interface StudentAssignProjectProps {
   onClose: () => void;
   studentId: number;
   project: BaseProject | null;
+  /** After starting, e.g. to open a quick test's questions at once. */
+  onStarted?: (project: BaseProject) => void;
 }
 
 type Response = { success: boolean; message: string | null } | null | undefined;
 
-const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClose, studentId, project }) => {
+const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClose, studentId, project, onStarted }) => {
   const [plan, setPlan] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -49,6 +51,9 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
   if (!project) {
     return null;
   }
+
+  // A quick test has no plan: its questions open after starting (issue #77).
+  const isQuickTest = project.type === 'QUICK_TEST';
 
   const startProject = async () => {
     setError(null);
@@ -69,8 +74,9 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
         }
       }
       await client.refetchQueries({ include: [GET_STUDENT_PROJECTS] });
-      addAlert(`Projekti ${project.name} aloitettu.`, 'success');
+      addAlert(`${isQuickTest ? 'Pikatesti' : 'Projekti'} ${project.name} aloitettu.`, 'success');
       onClose();
+      onStarted?.(project);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -88,6 +94,12 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
             <BookOpen className="h-4 w-4" /> Projektin kuvaus
           </Button>
         </DialogHeader>
+        {isQuickTest ? (
+          <p className="text-sm">
+            Pikatestissä vastataan monivalintakysymyksiin, ja vastaukset tarkistetaan heti. Kun tulos on riittävä,
+            pikatesti hyväksytään. Voit yrittää uudelleen niin monta kertaa kuin tarvitset.
+          </p>
+        ) : (
         <div className="space-y-2">
           <PlateEditor
             height={220}
@@ -99,10 +111,11 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
             Suunnitelman voi kirjoittaa nyt tai myöhemmin. Raportti kirjoitetaan projektin lopuksi.
           </p>
         </div>
+        )}
         <DialogFooter className="items-center gap-2">
           {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Peruuta</Button>
-          <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : 'Aloita projekti'}</Button>
+          <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : isQuickTest ? 'Aloita pikatesti' : 'Aloita projekti'}</Button>
         </DialogFooter>
       </DialogContent>
       <ProjectDescription project={project} descriptionOpen={descriptionOpen} onClose={() => setDescriptionOpen(false)} />

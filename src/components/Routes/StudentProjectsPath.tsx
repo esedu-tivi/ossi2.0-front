@@ -3,6 +3,8 @@
 import { useQuery } from '@apollo/client';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
+import QuizAttempts from '@/components/Quiz/QuizAttempts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMinutes } from '@/lib/worktime';
 import { AssignedProject, ProjectStatus, Student } from '../../types';
@@ -46,13 +48,30 @@ const StudentProjectsPath = ({ student }: { student: Student }) => {
                 ? <p className="text-sm text-muted-foreground">{section.empty}</p>
                 : (
                   <ul className="divide-y rounded-md border">
-                    {rows.map(project => (
+                    {rows.map(project => project.parentProject.type === 'QUICK_TEST' ? (
+                      // A quick test is not reviewed: its attempts open here (issue #77).
+                      <li key={project.parentProject.id}>
+                        <details className="group">
+                          <summary className="flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-accent">
+                            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <ProjectTypeIcon type="QUICK_TEST" />
+                              <span className="font-medium">{project.parentProject.name}</span>
+                              <span className="text-sm text-muted-foreground">· pikatesti</span>
+                            </span>
+                            <span className="shrink-0 text-sm text-muted-foreground">Yrityskerrat</span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                          </summary>
+                          <div className="px-3 pb-3"><QuizAttempts projectId={project.parentProject.id} studentId={student.id} /></div>
+                        </details>
+                      </li>
+                    ) : (
                       <li key={project.parentProject.id}>
                         <Link
                           to={`/review/${student.id}/${project.parentProject.id}`}
                           className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="min-w-0 flex-1">
+                            <ProjectTypeIcon type={project.parentProject.type} className="mr-1.5 inline" />
                             <span className="font-medium">{project.parentProject.name}</span>
                             {project.parentProject.includedInQualificationUnitParts?.length
                               ? <span className="text-muted-foreground"> · {project.parentProject.includedInQualificationUnitParts.map(part => part.name).join(', ')}</span>

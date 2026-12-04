@@ -1,3 +1,4 @@
+import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import { useNavigate } from "react-router-dom";
 import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
@@ -128,7 +129,9 @@ export default function ProjectTable() {
             {rows.map((project) => (
               <TableRow key={project.id}>
                 <TableCell>{project.id}</TableCell>
-                <TableCell><TruncatedText className="max-w-64" text={project.name} /></TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-1.5"><ProjectTypeIcon type={project.type} /><TruncatedText className="max-w-64" text={project.name} /></span>
+                </TableCell>
                 <TableCell>
                   <TruncatedText className="max-w-48" text={project.includedInQualificationUnitParts.map((part) => part.name).join(", ")} />
                 </TableCell>

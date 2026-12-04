@@ -1,5 +1,6 @@
 // A project card on the student's board, like a GitHub issue card: the status icon and where
 // the project is (its theme), the name, labels, and details such as the schedule.
+import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import React, { type ReactNode } from 'react';
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import { cn } from '@/lib/utils';
@@ -39,7 +40,10 @@ const StudentProjectListItem: React.FC<StudentProjectListItemProps> = ({ project
           {context && <span className="truncate">{context}</span>}
         </span>
       )}
-      <span className="block font-medium leading-snug">{project.name}</span>
+      <span className="flex items-start gap-1.5 font-medium leading-snug">
+        <ProjectTypeIcon type={project.type} className="mt-0.5" />
+        {project.name}
+      </span>
       {needsCorrections && (
         <span className="mt-1.5 inline-block rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
           Odottaa korjauksia

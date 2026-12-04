@@ -1,3 +1,6 @@
+import ProjectTypeSelect from '@/components/common/ProjectTypeSelect';
+import type { ProjectType } from '@/types';
+import QuizEditor from '@/components/Quiz/QuizEditor';
 import React, { useEffect, useMemo, useState} from 'react';
 import { Archive, Undo2, Save } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
@@ -38,6 +41,7 @@ const EditProject: React.FC = () => {
         tags: [],
         includedInParts: [],
         isActive: false,
+        type: 'NORMAL',
     };
 
     // Usable handles imported from formHandleManager.tsx
@@ -99,6 +103,7 @@ const EditProject: React.FC = () => {
                     includedInParts: project.includedInQualificationUnitParts || [],
                     tags: project.tags || [],
                     isActive: project.isActive,
+                    type: project.type || 'NORMAL',
                     notifyStudents: project.notifyStudents ?? false,
                     notifyStudentsText: project.notifyStudentsText || '',
                 };
@@ -154,6 +159,7 @@ const EditProject: React.FC = () => {
             duration: formData.duration,
             includedInParts: formData.includedInParts.map(part => part.id),
             competenceRequirements: formData.competenceRequirements.map(competence => competence.id),
+            type: formData.type,
             tags: formData.tags.map(tag => tag.id),
             isActive: formData.isActive,
             notifyStudents: Boolean(formData.notifyStudents),
@@ -286,6 +292,10 @@ const EditProject: React.FC = () => {
 
                     {/* Right column */}
                     <div className="space-y-4">
+                        <ProjectTypeSelect
+                            value={formData.type as ProjectType}
+                            onChange={type => setFormData(prev => ({ ...prev, type }))}
+                        />
                         <div>
                             <Label htmlFor="duration">Ajankäyttö</Label>
                             <Input
@@ -351,6 +361,9 @@ const EditProject: React.FC = () => {
                     </Button>
                 </div>
             </form>
+
+            {/* A quick test's questions are saved on their own (issue #77). */}
+            {formData.type === 'QUICK_TEST' && projectId && <QuizEditor projectId={projectId} />}
 
             {currentField === 'competenceRequirements' ? (
 

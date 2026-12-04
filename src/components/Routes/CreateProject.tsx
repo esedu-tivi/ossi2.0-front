@@ -1,3 +1,5 @@
+import ProjectTypeSelect from '@/components/common/ProjectTypeSelect';
+import type { ProjectType } from '@/types';
 import React, { useEffect, useMemo, useState } from 'react';
 import TurndownService from 'turndown';
 import { keepLinkTargets } from '@/lib/turndown-links';
@@ -36,6 +38,7 @@ const NewProjectForm: React.FC = () => {
         tags: [],
         includedInParts: [],
         isActive: false,
+        type: 'NORMAL',
     };
 
     // Usable handles imported from formHandleManager.tsx
@@ -116,6 +119,7 @@ const NewProjectForm: React.FC = () => {
             duration: formData.duration,
             includedInParts: formData.includedInParts.map((part) => part.id),
             competenceRequirements: formData.competenceRequirements.map((competence) => competence.id),
+            type: formData.type,
             tags: formData.tags.map((tag) => tag.id),
             isActive: formData.isActive,
         }
@@ -130,7 +134,9 @@ const NewProjectForm: React.FC = () => {
             if (projectFollowing) {
                 assignTeachingProject({ variables: { teacherId: userData.me.user.id, projectId: response.data.createProject.project.id } })
             }
-            navigate('/teacherprojects');
+            // A quick test's questions are added in editing (issue #77).
+            const createdId = response.data?.createProject?.project?.id;
+            navigate(formData.type === 'QUICK_TEST' && createdId ? `/teacherprojects/edit/${createdId}` : '/teacherprojects');
         } catch (err) {
             console.error('Submission Error:', err);
         }
@@ -228,6 +234,13 @@ const NewProjectForm: React.FC = () => {
 
                 {/* Right column */}
                 <div className="space-y-4">
+                    <ProjectTypeSelect
+                        value={formData.type as ProjectType}
+                        onChange={type => setFormData(prev => ({ ...prev, type }))}
+                    />
+                    {formData.type === 'QUICK_TEST' && (
+                        <p className="text-xs text-muted-foreground">Kysymykset lisätään tallennuksen jälkeen avautuvassa muokkauksessa.</p>
+                    )}
                     <div>
                         <Label htmlFor="duration">Ajankäyttö</Label>
                         <Input
