@@ -57,3 +57,23 @@ export const REMOVE_TEAM_MEMBER = gql`
     removeTeamMember(projectId: $projectId, teamId: $teamId, studentId: $studentId) { ${TEAM_RESPONSE} }
   }
 `;
+
+export const GET_GROUP_WORK_TEAMS = gql`
+  query GroupWorkTeams {
+    groupWorkTeams {
+      success
+      message
+      teams {
+        ${TEAM_FIELDS}
+        createdAt
+        startedAt
+        project {
+          id
+          name
+          groupMin
+          groupMax
+        }
+      }
+    }
+  }
+`;
