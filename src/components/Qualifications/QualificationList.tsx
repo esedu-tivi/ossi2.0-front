@@ -77,7 +77,7 @@ const QualificationList = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-2xl font-semibold">Tutkinnot</h1>
           <p className="text-sm text-muted-foreground">
             Tutkinnon perusteet tuodaan ePerusteista automaattisesti. Avaa peruste nähdäksesi sen tutkinnon osat ja
