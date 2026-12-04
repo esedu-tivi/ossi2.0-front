@@ -84,7 +84,17 @@ export function useStudentProjectActions(studentId: number) {
 
   const cancelSelection = async (project: StudentProject): Promise<ActionResult> => {
     const entries = project.worktimeEntries?.length ?? 0;
-    const confirmed = await confirm({
+    const worktime = entries > 0 ? `${entries} ${entries === 1 ? 'työaikakirjauksesi' : 'työaikakirjaustasi'}` : '';
+    // Quitting a group work removes the student from the team; the others go on (#84).
+    const group = project.parentProject.type === 'GROUP';
+    const confirmed = await confirm(group ? {
+      title: 'Lopeta ryhmätyö',
+      description: 'Sinut poistetaan ryhmästä, ja ryhmätyö poistuu Työn alla -listaltasi. Ryhmän muut jäsenet jatkavat '
+        + 'ja saavat tiedon lopettamisestasi; yhteinen suunnitelma ja raportti jäävät heille.'
+        + (worktime ? ` ${worktime[0].toUpperCase()}${worktime.slice(1)} poistetaan.` : ''),
+      confirmText: 'Lopeta ryhmätyö',
+      cancelText: 'Peruuta',
+    } : {
       title: 'Peru projektin valinta',
       description: 'Projekti poistuu Työn alla -listasta ja palaa valittavien projektien joukkoon. '
         + 'Projektiin kirjoitettu suunnitelma ja raportti'
@@ -101,7 +111,7 @@ export function useStudentProjectActions(studentId: number) {
     } catch (err) {
       return { done: false, error: errorMessage(err) };
     }
-    addAlert(`Projektin ${project.parentProject.name} valinta peruttu.`, 'success');
+    addAlert(group ? `Lopetit ryhmätyön ${project.parentProject.name}.` : `Projektin ${project.parentProject.name} valinta peruttu.`, 'success');
     return { done: true };
   };
 

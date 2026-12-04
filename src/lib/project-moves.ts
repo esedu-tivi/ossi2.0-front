@@ -16,8 +16,8 @@ export function projectMove(from: ProjectColumn, to: ProjectColumn, status?: Pro
   if (from === 'working' && to === 'returned') return type === 'QUICK_TEST' || type === 'TEST' ? null : 'return';
   if (from === 'returned' && to === 'working' && status === ProjectStatus.Returned) return 'cancelReturn';
   // Only a project at work can be cancelled (the backend allows nothing else).
-  // A started group work is not left alone (#79): a teacher moves the student.
-  if (from === 'working' && to === 'available' && status === ProjectStatus.Working && type !== 'GROUP') return 'cancelSelection';
+  // Cancelling a group work quits it: the student is removed from the team.
+  if (from === 'working' && to === 'available' && status === ProjectStatus.Working) return 'cancelSelection';
   return null;
 }
 
