@@ -11,12 +11,15 @@ import {
 } from '@/components/ui/table';
 import { sort, type SortConfig } from '@/utils/sort';
 import { filter } from '@/utils/filter';
+import { cn } from '@/lib/utils';
 
-export type TableHeaderCell =
+export type TableHeaderCell = (
   | {
       id: number | string;
       type: 'search';
-      searchPath: string;
+      /** The fields searched; one of them has to contain the search. */
+      searchPath: string | readonly string[];
+      placeholder?: string;
     }
   | {
       id: number | string;
@@ -34,7 +37,11 @@ export type TableHeaderCell =
       type: 'group';
       label: string;
       colSpan: number;
-    };
+    }
+) & {
+  /** e.g. WIDE_ONLY: the column is hidden on a narrow screen. */
+  className?: string;
+};
 
 export interface DataTableProps<T> {
   headerCells: readonly TableHeaderCell[];
@@ -102,7 +109,7 @@ const DataTableHead = ({
             return (
               <TableHead
                 key={cell.id}
-                className="cursor-pointer select-none"
+                className={cn("cursor-pointer select-none", cell.className)}
                 onClick={() => handleSort(cell.sortPath)}
               >
                 <div className="flex items-center gap-1">
@@ -121,11 +128,12 @@ const DataTableHead = ({
 
           if (cell.type === 'search') {
             return (
-              <TableHead key={cell.id} className="w-48">
-                <div className="relative flex min-w-36 items-center">
+              <TableHead key={cell.id} className={cn("w-48", cell.className)}>
+                <div className="relative flex min-w-28 items-center md:min-w-36">
                   <Search className="absolute left-2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Hae..."
+                    placeholder={cell.placeholder ?? "Hae..."}
+                    aria-label={cell.placeholder ?? "Hae"}
                     value={searchQuery}
                     onChange={onSearchChange}
                     className="h-8 pl-8"
@@ -136,7 +144,7 @@ const DataTableHead = ({
           }
 
           if (cell.type === 'none') {
-            return <TableHead key={cell.id}>{cell.label}</TableHead>;
+            return <TableHead key={cell.id} className={cell.className}>{cell.label}</TableHead>;
           }
 
           return null;
@@ -158,8 +166,8 @@ const DataTable = <T,>({
     order: null,
   });
 
-  const searchPath =
-    headerCells.find((cell) => cell.type === 'search')?.searchPath ?? null;
+  const searchCell = headerCells.find((cell) => cell.type === 'search');
+  const searchPath = searchCell?.type === 'search' ? searchCell.searchPath : null;
 
   const filteredData = useMemo(() => {
     if (!searchPath) return data;

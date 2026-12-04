@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
 import AppDialog from "@/components/common/app-dialog";
@@ -45,12 +45,12 @@ const getFullName = (person?: { firstName: string; lastName: string } | null) =>
 
 const headerCells: readonly TableHeaderCell[] = [
   { id: 0, label: "Työpaikka", type: "sort", sortPath: "workplace.name" },
-  { id: 1, label: "Ohjaaja", type: "sort", sortPath: "workplace.jobSupervisor.lastName" },
-  { id: 2, label: "Tutkinnonosa", type: "sort", sortPath: "qualificationUnit.name" },
-  { id: 3, label: "Info", type: "sort", sortPath: "info" },
-  { id: 4, label: "Aloitusaika", type: "sort", sortPath: "startDate" },
-  { id: 5, label: "Lopetusaika", type: "sort", sortPath: "endDate" },
-  { id: 6, type: "none", label: "" },
+  { id: 1, label: "Ohjaaja", type: "sort", sortPath: "workplace.jobSupervisor.lastName", className: WIDE_ONLY },
+  { id: 2, label: "Tutkinnonosa", type: "sort", sortPath: "qualificationUnit.name", className: WIDE_ONLY },
+  { id: 3, label: "Info", type: "sort", sortPath: "info", className: WIDE_ONLY },
+  { id: 4, label: "Aloitusaika", type: "sort", sortPath: "startDate", className: WIDE_ONLY },
+  { id: 5, label: "Lopetusaika", type: "sort", sortPath: "endDate", className: WIDE_ONLY },
+  { id: 6, type: "none", label: "", className: WIDE_ONLY },
   { id: 7, type: "search", searchPath: "workplace.name" },
 ];
 
@@ -97,7 +97,7 @@ const StudentInternships: React.FC = () => {
           <TableBody>
             {tableRows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-muted-foreground">
+                <TableCell colSpan={8} className="text-muted-foreground">
                   Ei harjoittelujaksoja.
                 </TableCell>
               </TableRow>
@@ -105,23 +105,23 @@ const StudentInternships: React.FC = () => {
               tableRows.map((internship) => (
                 <TableRow key={internship.id}>
                   <TableCell>{internship.workplace?.name ?? ""}</TableCell>
-                  <TableCell>{getFullName(internship.workplace?.jobSupervisor)}</TableCell>
-                  <TableCell>{internship.qualificationUnit?.name ?? ""}</TableCell>
-                  <TableCell>{internship.info ?? ""}</TableCell>
-                  <TableCell>{internship.startDate}</TableCell>
-                  <TableCell>{internship.endDate}</TableCell>
+                  <TableCell className={WIDE_ONLY}>{getFullName(internship.workplace?.jobSupervisor)}</TableCell>
+                  <TableCell className={WIDE_ONLY}>{internship.qualificationUnit?.name ?? ""}</TableCell>
+                  <TableCell className={WIDE_ONLY}>{internship.info ?? ""}</TableCell>
+                  <TableCell className={WIDE_ONLY}>{internship.startDate}</TableCell>
+                  <TableCell className={WIDE_ONLY}>{internship.endDate}</TableCell>
+                  <TableCell className={WIDE_ONLY} />
                   <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelected(internship);
-                        setInfoOpen(true);
-                      }}
-                    >
-                      <Info className="mr-1 h-3 w-3" />
-                      Tiedot
-                    </Button>
+                    <RowActions
+                      name={internship.workplace?.name}
+                      details={[
+                        { label: "Ohjaaja", value: getFullName(internship.workplace?.jobSupervisor) },
+                        { label: "Tutkinnonosa", value: internship.qualificationUnit?.name },
+                        { label: "Aika", value: [internship.startDate, internship.endDate].filter(Boolean).join(" – ") },
+                        { label: "Info", value: internship.info },
+                      ]}
+                      actions={[{ label: "Tiedot", icon: <Info />, onClick: () => { setSelected(internship); setInfoOpen(true); } }]}
+                    />
                   </TableCell>
                 </TableRow>
               ))
