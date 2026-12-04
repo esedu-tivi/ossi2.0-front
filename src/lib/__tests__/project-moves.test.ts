@@ -16,6 +16,7 @@ describe('projectMove', () => {
     expect(projectMove('working', 'returned', ProjectStatus.Working, 'QUICK_TEST')).toBeNull();
     expect(allowedColumns('working', ProjectStatus.Working, 'QUICK_TEST')).not.toContain('returned');
     expect(projectMove('working', 'returned', ProjectStatus.Working, 'TEST')).toBeNull();
+    expect(projectMove('working', 'returned', ProjectStatus.Working, 'EXTERNAL')).toBeNull();
     // Quitting a group work is cancelling it (the student leaves the team).
     expect(projectMove('working', 'available', ProjectStatus.Working, 'GROUP')).toBe('cancelSelection');
   });

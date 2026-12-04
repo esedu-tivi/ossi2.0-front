@@ -59,7 +59,8 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
   const isTest = project.type === 'TEST';
   const locked = isTest && project.testAccess?.open === false;
   const isGroup = project.type === 'GROUP';
-  const noun = isTest ? 'Testi' : isQuickTest ? 'Pikatesti' : 'Projekti';
+  const isExternal = project.type === 'EXTERNAL';
+  const noun = isTest ? 'Testi' : isQuickTest ? 'Pikatesti' : isExternal ? 'Ulkoinen tehtävä' : 'Projekti';
 
   const startProject = async () => {
     setError(null);
@@ -114,6 +115,11 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
               </div>
             )}
           </div>
+        ) : isExternal ? (
+          <p className="text-sm">
+            Ulkoinen tehtävä tehdään projektin kuvauksen ohjeen mukaan, ja sen tarkistaa toinen järjestelmä. Kun tarkistus
+            menee läpi, tehtävä hyväksytään OSSIssa itsestään. Raporttia ei kirjoiteta.
+          </p>
         ) : isTest ? (
           <p className="text-sm">
             Testissä on monivalintakysymyksiä, jotka tarkistetaan heti, ja mahdollisesti avoimia kysymyksiä, joihin kirjoitat

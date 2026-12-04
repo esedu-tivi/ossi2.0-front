@@ -13,6 +13,7 @@ import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
 import WorktimeCard from './WorktimeCard';
 import QuizDialog, { type QuizProject } from '@/components/Quiz/QuizDialog';
+import ExternalTaskDialog, { type ExternalProject } from '@/components/External/ExternalTaskDialog';
 import { isQuizType } from '@/lib/project-types';
 import { AcceptedIcon, ReturnedIcon, WorkingIcon } from './board-status';
 
@@ -23,6 +24,8 @@ const StudentDashboard: React.FC = () => {
   const [selectedAssignProject, setSelectedAssignProject] = useState<BaseProject | null>(null);
   // A quick test opens its questions instead of the project dialog (issue #77).
   const [quizProject, setQuizProject] = useState<QuizProject | null>(null);
+  // An external task opens its description and status (#80).
+  const [externalProject, setExternalProject] = useState<ExternalProject | null>(null);
 
   // While a project is dragged: its column and the columns it can be dropped on.
   const [dragging, setDragging] = useState<{ from: ProjectColumn; targets: ProjectColumn[] } | null>(null);
@@ -85,6 +88,10 @@ const StudentDashboard: React.FC = () => {
   const handleOpenEditProject = (project: number) => {
     const assigned = assignedProjects.find((p: StudentProject) => p.parentProject.id === project) as StudentProject | undefined;
     // A quick test or a test opens its questions (#77, #78), with the status and feedback of a test.
+    if (assigned?.parentProject.type === 'EXTERNAL') {
+      setExternalProject({ ...assigned.parentProject, status: assigned.projectStatus });
+      return;
+    }
     if (assigned && isQuizType(assigned.parentProject.type)) {
       setQuizProject({ ...assigned.parentProject, status: assigned.projectStatus, teacherComment: assigned.teacherComment });
       return;
@@ -216,9 +223,13 @@ const StudentDashboard: React.FC = () => {
         onClose={handleCloseAssignProject}
         studentId={data.me.user.id}
         project={selectedAssignProject}
-        onStarted={project => { if (isQuizType(project.type)) setQuizProject({ ...project, status: ProjectStatus.Working }); }}
+        onStarted={project => {
+          if (isQuizType(project.type)) setQuizProject({ ...project, status: ProjectStatus.Working });
+          if (project.type === 'EXTERNAL') setExternalProject({ ...project, status: ProjectStatus.Working });
+        }}
       />
       <QuizDialog open={quizProject !== null} onClose={() => setQuizProject(null)} project={quizProject} />
+      <ExternalTaskDialog project={externalProject} onClose={() => setExternalProject(null)} />
       <ConfirmDialog />
     </div>
   );

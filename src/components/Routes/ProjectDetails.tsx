@@ -1,5 +1,6 @@
 import TestUnlocks from '@/components/Quiz/TestUnlocks';
 import TeamsManager from '@/components/Teams/TeamsManager';
+import ExternalTaskPanel from '@/components/External/ExternalTaskPanel';
 import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import { PROJECT_TYPE_LABEL } from '@/lib/project-types';
 import type { ProjectType } from '@/types';
@@ -187,6 +188,8 @@ const ProjectDetails = () => {
       {project.type === 'TEST' && canReview && <TestUnlocks projectId={String(project.id)} />}
       {/* A group work's teams (#79). */}
       {project.type === 'GROUP' && canReview && <TeamsManager projectId={String(project.id)} />}
+      {/* An external task's key, sending instructions and results (#80). */}
+      {project.type === 'EXTERNAL' && canReview && <ExternalTaskPanel projectId={String(project.id)} canManageKey={isAdmin} />}
     </div>
   );
 };
