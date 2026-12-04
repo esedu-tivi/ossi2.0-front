@@ -10,6 +10,8 @@ export const CREATE_PROJECT = gql`
         id
         name
         type
+        groupMin
+        groupMax
         description
         materials
         duration

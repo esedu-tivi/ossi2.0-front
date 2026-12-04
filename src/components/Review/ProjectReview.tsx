@@ -10,6 +10,7 @@ import BackButton from '@/components/common/back-button';
 import PlateEditor from '@/components/common/plate-editor';
 import RichText from '@/components/common/RichText';
 import QuizAttempts from '@/components/Quiz/QuizAttempts';
+import ReviewTeam from '@/components/Teams/ReviewTeam';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -130,6 +131,7 @@ const ProjectReview = () => {
           {student.firstName} {student.lastName}{student.groupId && ` · ${student.groupId}`}
           {themes && ` · ${themes}`}
         </p>
+        {project.parentProject.type === 'GROUP' && <ReviewTeam projectId={project.parentProject.id} studentId={student.id} />}
         <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
           {project.returnedAt && <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> Palautettu {date(project.returnedAt)}</span>}
           <span>Työaikaa {formatMinutes(total)}{Number(project.parentProject.duration) > 0 ? ` · arvioitu kesto ${project.parentProject.duration} päivää` : ''}</span>

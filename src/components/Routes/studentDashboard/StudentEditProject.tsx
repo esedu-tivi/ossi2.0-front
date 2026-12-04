@@ -5,6 +5,7 @@
 //   RETURNED  waiting for review: read only, the return can be cancelled
 //   ACCEPTED  read only, with the teacher's feedback
 
+import TeamMembers from '@/components/Teams/TeamMembers';
 import { projectSchedule } from '@/lib/project-schedule';
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
@@ -179,7 +180,10 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(); }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-6xl">
         <DialogHeader className="flex flex-row items-center justify-between">
-          <DialogTitle>{project.parentProject.name}</DialogTitle>
+          <div className="min-w-0 flex-1 space-y-1">
+            <DialogTitle>{project.parentProject.name}</DialogTitle>
+            {project.parentProject.type === 'GROUP' && <TeamMembers projectId={project.parentProject.id} className="text-sm" />}
+          </div>
           <DialogDescription className="sr-only">Projektin suunnitelma, raportti ja työaikakirjaukset</DialogDescription>
           <Button variant="outline" size="sm" onClick={() => setDescriptionOpen(true)}>
             <BookOpen className="h-4 w-4" /> Projektin kuvaus
@@ -249,7 +253,7 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
                   {recentlySaved && <p className="text-sm text-muted-foreground">Tallennettu</p>}
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" onClick={handleSave}>Tallenna muutokset</Button>
-                    {project.projectStatus === ProjectStatus.Working && (
+                    {project.projectStatus === ProjectStatus.Working && project.parentProject.type !== 'GROUP' && (
                       <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleCancelProject}>
                         Peru projektin valinta
                       </Button>

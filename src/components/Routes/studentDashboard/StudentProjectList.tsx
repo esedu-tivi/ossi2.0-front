@@ -6,6 +6,7 @@ import { ProjectStatus, StudentProject } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 import ProjectCardDetails from './ProjectCardDetails';
 import BoardColumn from './BoardColumn';
+import TeamMembers from '@/components/Teams/TeamMembers';
 import { StatusIcon } from './board-status';
 
 interface StudentProjectListProps {
@@ -41,7 +42,10 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, de
                     isDragging={dragSnapshot.isDragging}
                     icon={<StatusIcon status={project.projectStatus} />}
                     context={themeOf?.(project.parentProject.id)}
-                    details={<ProjectCardDetails project={project} />}
+                    details={<>
+                      <ProjectCardDetails project={project} />
+                      {project.parentProject.type === 'GROUP' && <TeamMembers projectId={project.parentProject.id} className="mt-1" />}
+                    </>}
                   />
                 )}
               </Draggable>

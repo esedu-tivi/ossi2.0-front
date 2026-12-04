@@ -1,4 +1,5 @@
 import ProjectTypeSelect from '@/components/common/ProjectTypeSelect';
+import GroupSizeFields from '@/components/Teams/GroupSizeFields';
 import type { ProjectType } from '@/types';
 import React, { useEffect, useMemo, useState } from 'react';
 import TurndownService from 'turndown';
@@ -39,6 +40,8 @@ const NewProjectForm: React.FC = () => {
         includedInParts: [],
         isActive: false,
         type: 'NORMAL',
+        groupMin: 2,
+        groupMax: 4,
     };
 
     // Usable handles imported from formHandleManager.tsx
@@ -120,6 +123,7 @@ const NewProjectForm: React.FC = () => {
             includedInParts: formData.includedInParts.map((part) => part.id),
             competenceRequirements: formData.competenceRequirements.map((competence) => competence.id),
             type: formData.type,
+            ...(formData.type === 'GROUP' ? { groupMin: Number(formData.groupMin), groupMax: Number(formData.groupMax) } : {}),
             tags: formData.tags.map((tag) => tag.id),
             isActive: formData.isActive,
         }
@@ -238,6 +242,10 @@ const NewProjectForm: React.FC = () => {
                         value={formData.type as ProjectType}
                         onChange={type => setFormData(prev => ({ ...prev, type }))}
                     />
+                        {formData.type === 'GROUP' && (
+                            <GroupSizeFields min={Number(formData.groupMin)} max={Number(formData.groupMax)}
+                                onChange={size => setFormData(prev => ({ ...prev, ...size }))} />
+                        )}
                     {(formData.type === 'QUICK_TEST' || formData.type === 'TEST') && (
                         <p className="text-xs text-muted-foreground">Kysymykset lisätään tallennuksen jälkeen avautuvassa muokkauksessa.</p>
                     )}

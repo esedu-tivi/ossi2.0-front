@@ -25,6 +25,7 @@ export const GET_ASSIGNED_PROJECT = gql`
               parentProject {
                 id
                 name
+                type
                 duration
                 description
                 materials

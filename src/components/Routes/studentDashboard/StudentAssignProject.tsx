@@ -20,6 +20,7 @@ import { ASSIGN_STUDENT_PROJECT } from '../../../graphql/AssignStudentProject';
 import { UPDATE_STUDENT_PROJECT } from '../../../graphql/UpdateStudentProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import ProjectDescription from './ProjectDescription';
+import TeamPicker from '@/components/Teams/TeamPicker';
 
 interface StudentAssignProjectProps {
   open: boolean;
@@ -57,6 +58,7 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
   // A test opens when its theme is done or a teacher opens it (#78).
   const isTest = project.type === 'TEST';
   const locked = isTest && project.testAccess?.open === false;
+  const isGroup = project.type === 'GROUP';
   const noun = isTest ? 'Testi' : isQuickTest ? 'Pikatesti' : 'Projekti';
 
   const startProject = async () => {
@@ -98,7 +100,10 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
             <BookOpen className="h-4 w-4" /> Projektin kuvaus
           </Button>
         </DialogHeader>
-        {locked ? (
+        {isGroup ? (
+          // A group work starts as a team (#79).
+          <TeamPicker projectId={project.id} onStarted={onClose} />
+        ) : locked ? (
           <div role="status" className="space-y-2 rounded-md border bg-muted p-3 text-sm">
             <p className="flex items-center gap-2 font-semibold"><Lock className="size-4" /> Testi ei ole vielä auki</p>
             <p>Testi avautuu, kun teeman muut projektit on hyväksytty tai niiden osaamiset kuitattu, tai kun opettaja avaa sen.</p>
@@ -135,7 +140,7 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
         <DialogFooter className="items-center gap-2">
           {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Peruuta</Button>
-          {!locked && <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : `Aloita ${noun.toLowerCase()}`}</Button>}
+          {!locked && !isGroup && <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : `Aloita ${noun.toLowerCase()}`}</Button>}
         </DialogFooter>
       </DialogContent>
       <ProjectDescription project={project} descriptionOpen={descriptionOpen} onClose={() => setDescriptionOpen(false)} />
