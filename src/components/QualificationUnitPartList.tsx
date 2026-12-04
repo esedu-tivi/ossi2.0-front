@@ -15,18 +15,14 @@ import LegacyLinksDialog from "@/components/LegacyOssi/LegacyLinksDialog";
 import { useTeacherRole } from "@/hooks/useTeacherRole";
 import { GET_LEGACY_OSSI_ENABLED } from "@/graphql/LegacyOssi";
 import { useAlerts } from "@/context/use-alerts";
+import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 
 const tableHeaderCells: readonly TableHeaderCell[] = [
   {
     id: 4,
     type: "none",
-    label: ""
-  },
-  {
-    id: 0,
-    type: "sort",
-    label: "ID#",
-    sortPath: "id"
+    label: "",
+    className: WIDE_ONLY
   },
   {
     id: 1,
@@ -38,7 +34,8 @@ const tableHeaderCells: readonly TableHeaderCell[] = [
     id: 2,
     type: "sort",
     label: "Tutkinnonosa",
-    sortPath: "parentQualificationUnit.name"
+    sortPath: "parentQualificationUnit.name",
+    className: WIDE_ONLY
   },
   {
     id: 3,
@@ -114,49 +111,25 @@ const QualificationUnitPartList = () => {
           <TableBody>
             {rows.map((part) => (
               <TableRow key={part.id} data-state={selected.has(String(part.id)) ? "selected" : undefined}>
-                <TableCell>
+                <TableCell className={WIDE_ONLY}>
                   {isAdmin && <Checkbox
                     checked={selected.has(String(part.id))}
                     onCheckedChange={checked => toggle(String(part.id), checked === true)}
                     aria-label={`Valitse ${part.name}`}
                   />}
                 </TableCell>
-                <TableCell>{part.id}</TableCell>
-                <TableCell><TruncatedText className="max-w-sm" text={part.name} /></TableCell>
-                <TableCell><TruncatedText text={part.parentQualificationUnit?.name} /></TableCell>
+                <TableCell><TruncatedText className="max-w-44 sm:max-w-sm" text={part.name} /></TableCell>
+                <TableCell className={WIDE_ONLY}><TruncatedText text={part.parentQualificationUnit?.name} /></TableCell>
                 <TableCell>
-                  <div className="flex gap-2">
-                    {isAdmin && <Button
-                      aria-label="Muokkaa"
-                      title="Muokkaa"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/qualificationunitparts/edit/${part.id}`)}
-                    >
-                      <Pencil />
-                      <span className="hidden 2xl:inline">Muokkaa</span>
-                    </Button>}
-                    <Button
-                      aria-label="Tiedot"
-                      title="Tiedot"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/qualificationunitparts/${part.id}`)}
-                    >
-                      <Info />
-                      <span className="hidden 2xl:inline">Tiedot</span>
-                    </Button>
-                    {isAdmin && <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setToDelete([part])}
-                      aria-label={`Poista ${part.name}`}
-                      title="Poista teema"
-                    >
-                      <Trash2 />
-                    </Button>}
-                  </div>
+                  <RowActions
+                    name={part.name}
+                    details={[{ label: "Tutkinnonosa", value: part.parentQualificationUnit?.name }]}
+                    actions={[
+                      isAdmin && { label: "Muokkaa", icon: <Pencil />, iconOnly: true, onClick: () => navigate(`/qualificationunitparts/edit/${part.id}`) },
+                      { label: "Tiedot", icon: <Info />, iconOnly: true, onClick: () => navigate(`/qualificationunitparts/${part.id}`) },
+                      isAdmin && { label: "Poista teema", icon: <Trash2 />, iconOnly: true, destructive: true, onClick: () => setToDelete([part]) },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}

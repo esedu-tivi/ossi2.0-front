@@ -1,20 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { TableBody, TableRow, TableCell } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Info, Pencil, Archive } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { GET_STUDENTS } from '@/graphql/GetStudents';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import RowActions, { WIDE_ONLY } from '@/components/common/row-actions';
 import DataTable, { type TableHeaderCell } from '@/components/common/data-table';
 import { Student } from '@/types';
 
 const headerCells: readonly TableHeaderCell[] = [
-    {
-        id: 0,
-        type: "sort",
-        label: "ID#",
-        sortPath: "id"
-    },
     {
         id: 1,
         type: "sort",
@@ -25,18 +19,22 @@ const headerCells: readonly TableHeaderCell[] = [
         id: 2,
         type: "sort",
         label: "Ryhm\u00e4",
-        sortPath: "groupId"
+        sortPath: "groupId",
+        className: WIDE_ONLY
     },
     {
         id: 3,
         type: "sort",
         label: "Ammattinimike",
-        sortPath: "studyingQualificationTitle.name"
+        sortPath: "studyingQualificationTitle.name",
+        className: WIDE_ONLY
     },
     {
         id: 4,
         type: "search",
-        searchPath: "fullName"
+        // The name, the group or the tutkintonimike.
+        searchPath: ["fullName", "groupId", "studyingQualificationTitle.name"],
+        placeholder: "Hae nimi, ryhmä, nimike..."
     }
 ]
 
@@ -74,25 +72,24 @@ const StudentList = () => {
                 <TableBody>
                     {rows.map((student: ParsedStudent) => (
                         <TableRow key={student.id}>
-                            <TableCell>{student.id}</TableCell>
-                            <TableCell>{student.fullName}</TableCell>
-                            <TableCell>{student.groupId}</TableCell>
-                            <TableCell>{student.studyingQualificationTitle ? student.studyingQualificationTitle.name : ''}</TableCell>
                             <TableCell>
-                                <div className="flex gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => navigate(`/teacherdashboard/students/${student.id}`)}>
-                                        <Info />
-                                        Tiedot
-                                    </Button>
-                                    <Button variant="outline" size="sm" onClick={() => navigate(`/teacherdashboard/students/${student.id}`)}>
-                                        <Pencil />
-                                        Muokkaa
-                                    </Button>
-                                    <Button variant="outline" size="sm" onClick={() => console.log('Archive')}>
-                                        <Archive />
-                                        Arkistoi
-                                    </Button>
-                                </div>
+                                <Link to={`/teacherdashboard/students/${student.id}`} className="font-medium underline-offset-4 hover:underline">
+                                    {student.fullName}
+                                </Link>
+                            </TableCell>
+                            <TableCell className={WIDE_ONLY}>{student.groupId}</TableCell>
+                            <TableCell className={WIDE_ONLY}>{student.studyingQualificationTitle?.name ?? ''}</TableCell>
+                            <TableCell>
+                                <RowActions
+                                    name={student.fullName}
+                                    details={[
+                                        { label: "Ryhm\u00e4", value: student.groupId },
+                                        { label: "Ammattinimike", value: student.studyingQualificationTitle?.name },
+                                    ]}
+                                    actions={[
+                                        { label: "Tiedot", icon: <Info />, onClick: () => navigate(`/teacherdashboard/students/${student.id}`) },
+                                    ]}
+                                />
                             </TableCell>
                         </TableRow>
                     ))}

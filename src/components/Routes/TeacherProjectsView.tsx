@@ -4,7 +4,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import { TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Info, BarChart3, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Pencil, Info, CheckCircle, XCircle } from "lucide-react";
 import { GET_PROJECTS } from "@/graphql/GetProjects";
 import { Project } from "@/types";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
@@ -15,17 +15,12 @@ import TruncatedText from "@/components/common/truncated-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import NoCompetencesBadge from "@/components/common/NoCompetencesBadge";
+import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 import { GET_ASSIGNED_TEACHING_PROJECT_IDS } from "@/graphql/GetAssignedTeachingProjectIds";
 import { UNASSIGN_TEACHING_PROJECT } from "@/graphql/UnassignTeachingProject";
 import { ASSIGN_TEACHING_PROJECT } from "@/graphql/AssignTeachingProject";
 
 const headerCells: readonly TableHeaderCell[] = [
-  {
-    id: 0,
-    type: "sort",
-    label: "ID#",
-    sortPath: "id"
-  },
   {
     id: 1,
     type: "sort",
@@ -36,18 +31,21 @@ const headerCells: readonly TableHeaderCell[] = [
     id: 2,
     type: "sort",
     label: "Teemat",
-    sortPath: "includedInQualificationUnitParts.name"
+    sortPath: "includedInQualificationUnitParts.name",
+    className: WIDE_ONLY
   },
   {
     id: 5,
     type: "sort",
     label: "Osaamiset",
-    sortPath: "competenceCount"
+    sortPath: "competenceCount",
+    className: WIDE_ONLY
   },
   {
     id: 3,
     type: "none",
-    label: "Seurannassa"
+    label: "Seurannassa",
+    className: WIDE_ONLY
   },
   {
     id: 4,
@@ -128,17 +126,16 @@ export default function ProjectTable() {
           <TableBody>
             {rows.map((project) => (
               <TableRow key={project.id}>
-                <TableCell>{project.id}</TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-1.5"><ProjectTypeIcon type={project.type} /><TruncatedText className="max-w-64" text={project.name} /></span>
+                  <span className="flex items-center gap-1.5"><ProjectTypeIcon type={project.type} /><TruncatedText className="max-w-36 sm:max-w-64" text={project.name} /></span>
                 </TableCell>
-                <TableCell>
+                <TableCell className={WIDE_ONLY}>
                   <TruncatedText className="max-w-48" text={project.includedInQualificationUnitParts.map((part) => part.name).join(", ")} />
                 </TableCell>
-                <TableCell>
+                <TableCell className={WIDE_ONLY}>
                   {project.competenceCount === 0 ? <NoCompetencesBadge /> : project.competenceCount}
                 </TableCell>
-                <TableCell>
+                <TableCell className={WIDE_ONLY}>
                   {teachingProjectsError ? (
                     <XCircle className="h-5 w-5 text-destructive" />
                   ) : teachingProjectsIds.includes(project.id) ? (
@@ -158,37 +155,21 @@ export default function ProjectTable() {
                   )}
                 </TableCell>
                 <TableCell>
-                  <div className="flex gap-2">
-                    {isAdmin && <Button
-                      aria-label="Muokkaa"
-                      title="Muokkaa"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/teacherprojects/edit/${project.id}`)}
-                    >
-                      <Pencil />
-                      <span className="hidden 2xl:inline">Muokkaa</span>
-                    </Button>}
-                    <Button
-                      aria-label="Tiedot"
-                      title="Tiedot"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/teacherprojects/${project.id}`)}
-                    >
-                      <Info />
-                      <span className="hidden 2xl:inline">Tiedot</span>
-                    </Button>
-                    <Button
-                      aria-label="Käyttöaste"
-                      title="Käyttöaste"
-                      variant="outline"
-                      size="sm"
-                    >
-                      <BarChart3 />
-                      <span className="hidden 2xl:inline">K&auml;ytt&ouml;aste</span>
-                    </Button>
-                  </div>
+                  <RowActions
+                    name={project.name}
+                    details={[
+                      { label: "Teemat", value: project.includedInQualificationUnitParts.map((part) => part.name).join(", ") },
+                      { label: "Osaamiset", value: project.competenceCount === 0 ? <NoCompetencesBadge /> : project.competenceCount },
+                    ]}
+                    actions={[
+                      isAdmin && { label: "Muokkaa", icon: <Pencil />, iconOnly: true, onClick: () => navigate(`/teacherprojects/edit/${project.id}`) },
+                      { label: "Tiedot", icon: <Info />, iconOnly: true, onClick: () => navigate(`/teacherprojects/${project.id}`) },
+                      // Following is a column on a wide screen.
+                      !teachingProjectsError && (teachingProjectsIds.includes(project.id)
+                        ? { label: "Lopeta seuraaminen", icon: <CheckCircle />, onClick: () => removeTeachingProjectHandler(project.id), wideHidden: true }
+                        : { label: "Seuraa", icon: <XCircle />, onClick: () => addTeachingProjectHandler(project.id), wideHidden: true }),
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}

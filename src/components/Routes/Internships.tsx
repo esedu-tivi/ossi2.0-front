@@ -16,6 +16,7 @@ import AppDialog from "@/components/common/app-dialog";
 import { convertDateToString } from "../../utils/convertDateToString";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 
 interface InternshipData extends Internship {
   workplace: {
@@ -60,12 +61,6 @@ const initFormData: InternshipWithoutId = {
 
 const headerCells: readonly TableHeaderCell[] = [
   {
-    id: 0,
-    label: "#ID",
-    type: "sort",
-    sortPath: "id",
-  },
-  {
     id: 1,
     label: "Työpaikka",
     type: "sort",
@@ -75,36 +70,42 @@ const headerCells: readonly TableHeaderCell[] = [
     id: 2,
     label: "Ohjaaja",
     type: "sort",
-    sortPath: "workplace.jobSupervisor.lastName"
+    sortPath: "workplace.jobSupervisor.lastName",
+    className: WIDE_ONLY
   },
   {
     id: 3,
     label: "Tutkinnonosa",
     type: "sort",
-    sortPath: "qualificationUnit.name"
+    sortPath: "qualificationUnit.name",
+    className: WIDE_ONLY
   },
   {
     id: 4,
     label: "Info",
     type: "sort",
-    sortPath: "info"
+    sortPath: "info",
+    className: WIDE_ONLY
   },
   {
     id: 5,
     label: "Aloitusaika",
     type: "sort",
-    sortPath: "startDate"
+    sortPath: "startDate",
+    className: WIDE_ONLY
   },
   {
     id: 6,
     label: "Lopetusaika",
     type: "sort",
-    sortPath: "endDate"
+    sortPath: "endDate",
+    className: WIDE_ONLY
   },
   {
     id: 7,
     type: "none",
-    label: ""
+    label: "",
+    className: WIDE_ONLY
   },
   {
     id: 8,
@@ -112,6 +113,9 @@ const headerCells: readonly TableHeaderCell[] = [
     searchPath: "workplace.name"
   }
 ]
+
+const supervisorName = (internship: { workplace?: { jobSupervisor?: { firstName: string, lastName: string } | null } | null }) =>
+  internship.workplace?.jobSupervisor ? `${internship.workplace.jobSupervisor.firstName} ${internship.workplace.jobSupervisor.lastName}` : ""
 
 const getInternshipValidationError = (fd: InternshipWithoutId): string | null => {
   if (!fd.qualificationUnitId || !fd.workplaceId || !fd.jobSupervisorId || !fd.startDate || !fd.endDate) {
@@ -359,47 +363,28 @@ const Internships = ({ student }: { student: Student }) => {
           <TableBody>
             {rows.map(internship => (
               <TableRow key={internship.id}>
-                <TableCell>{internship.id}</TableCell>
                 <TableCell>{internship.workplace?.name}</TableCell>
+                <TableCell className={WIDE_ONLY}>{supervisorName(internship)}</TableCell>
+                <TableCell className={WIDE_ONLY}>{internship.qualificationUnit?.name || ""}</TableCell>
+                <TableCell className={WIDE_ONLY}>{internship.info}</TableCell>
+                <TableCell className={WIDE_ONLY}>{internship.startDate}</TableCell>
+                <TableCell className={WIDE_ONLY}>{internship.endDate}</TableCell>
+                <TableCell className={WIDE_ONLY} />
                 <TableCell>
-                  {internship.workplace?.jobSupervisor
-                    ? `${internship.workplace.jobSupervisor.firstName} ${internship.workplace.jobSupervisor.lastName}`
-                    : ""}
-                </TableCell>
-                <TableCell>{internship.qualificationUnit?.name || ""}</TableCell>
-                <TableCell>{internship.info}</TableCell>
-                <TableCell>{internship.startDate}</TableCell>
-                <TableCell>{internship.endDate}</TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {canReview && <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleShowEditForm(internship.id)}
-                    >
-                      <Pencil className="mr-1 h-3 w-3" />
-                      Muokkaa
-                    </Button>}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedInfoInternship(internship)
-                        setInfoDialogOpen(true)
-                      }}
-                    >
-                      <Info className="mr-1 h-3 w-3" />
-                      Tiedot
-                    </Button>
-                    {canReview && <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDelete(internship.id)}
-                    >
-                      <Trash2 className="mr-1 h-3 w-3" />
-                      Poista
-                    </Button>}
-                  </div>
+                  <RowActions
+                    name={internship.workplace?.name}
+                    details={[
+                      { label: "Ohjaaja", value: supervisorName(internship) },
+                      { label: "Tutkinnonosa", value: internship.qualificationUnit?.name },
+                      { label: "Aika", value: [internship.startDate, internship.endDate].filter(Boolean).join(" – ") },
+                      { label: "Info", value: internship.info },
+                    ]}
+                    actions={[
+                      canReview && { label: "Muokkaa", icon: <Pencil />, onClick: () => handleShowEditForm(internship.id) },
+                      { label: "Tiedot", icon: <Info />, onClick: () => { setSelectedInfoInternship(internship); setInfoDialogOpen(true) } },
+                      canReview && { label: "Poista", icon: <Trash2 />, onClick: () => handleDelete(internship.id) },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}

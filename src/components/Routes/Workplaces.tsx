@@ -3,7 +3,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useMutation, useQuery } from "@apollo/client"
 import { useNavigate } from "react-router-dom"
 import { GET_WORKPLACES } from "../../graphql/GetWorkplaces"
-import { Plus, Pencil, Info, Trash2, UserPlus } from "lucide-react"
+import { Plus, Pencil, Info, Trash2, UserPlus, Building2 } from "lucide-react"
 
 import WorkplaceForm, { WorkplaceFormData } from "../WorkplaceForm"
 import { CREATE_WORKPLACE } from "../../graphql/CreateWorkplace"
@@ -29,6 +29,7 @@ import {
 } from "@/components/common/app-accordion"
 import { Button } from "@/components/ui/button"
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
+import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 
 interface JobSupervisorWithId extends JobSupervisor {
   id: string
@@ -46,12 +47,6 @@ interface JobSupervisorWithFullNameAndWorkplace extends JobSupervisor {
 
 const headerCells: readonly TableHeaderCell[] = [
   {
-    id: 0,
-    sortPath: "id",
-    label: "ID#",
-    type: "sort"
-  },
-  {
     id: 1,
     sortPath: "name",
     label: "Työpaikan nimi",
@@ -60,7 +55,8 @@ const headerCells: readonly TableHeaderCell[] = [
   {
     id: 2,
     label: "Työpaikkaohjaajat",
-    type: "none"
+    type: "none",
+    className: WIDE_ONLY
   },
   {
     id: 3,
@@ -71,12 +67,6 @@ const headerCells: readonly TableHeaderCell[] = [
 
 const jobSupervisorsHeaderCells: readonly TableHeaderCell[] = [
   {
-    id: 0,
-    sortPath: "id",
-    label: "ID#",
-    type: "sort"
-  },
-  {
     id: 1,
     sortPath: "fullName",
     label: "Nimi",
@@ -86,7 +76,8 @@ const jobSupervisorsHeaderCells: readonly TableHeaderCell[] = [
     id: 2,
     sortPath: "workplace.name",
     label: "Työpaikan nimi",
-    type: "sort"
+    type: "sort",
+    className: WIDE_ONLY
   },
   {
     id: 3,
@@ -445,9 +436,8 @@ const Workplaces = () => {
                 <TableBody>
                   {rows.map((workplace) => (
                     <TableRow key={workplace.id}>
-                      <TableCell>{workplace.id}</TableCell>
                       <TableCell>{workplace.name}</TableCell>
-                      <TableCell>
+                      <TableCell className={WIDE_ONLY}>
                         <div className="flex flex-wrap gap-1">
                           {workplace.jobSupervisors?.length
                             ? workplace.jobSupervisors.map((supervisor) => (
@@ -465,32 +455,20 @@ const Workplaces = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {canReview && <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleShowEditForm(Number(workplace.id))}
-                          >
-                            <Pencil className="mr-1 h-3 w-3" />
-                            Muokkaa
-                          </Button>}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleNavigateToWorkplaceDetails(workplace.id)}
-                          >
-                            <Info className="mr-1 h-3 w-3" />
-                            Tiedot
-                          </Button>
-                          {canReview && <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDelete(Number(workplace.id), workplace.name)}
-                          >
-                            <Trash2 className="mr-1 h-3 w-3" />
-                            Poista
-                          </Button>}
-                        </div>
+                        <RowActions
+                          name={workplace.name}
+                          details={[{
+                            label: "Työpaikkaohjaajat",
+                            value: workplace.jobSupervisors?.length
+                              ? workplace.jobSupervisors.map(supervisor => `${supervisor.firstName} ${supervisor.lastName}`).join(", ")
+                              : "Ei liitettyjä ohjaajia",
+                          }]}
+                          actions={[
+                            canReview && { label: "Muokkaa", icon: <Pencil />, onClick: () => handleShowEditForm(Number(workplace.id)) },
+                            { label: "Tiedot", icon: <Info />, onClick: () => handleNavigateToWorkplaceDetails(workplace.id) },
+                            canReview && { label: "Poista", icon: <Trash2 />, onClick: () => handleDelete(Number(workplace.id), workplace.name) },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -509,9 +487,8 @@ const Workplaces = () => {
                 <TableBody>
                   {rows.map((jobSupervisor) => (
                     <TableRow key={jobSupervisor.id}>
-                      <TableCell>{jobSupervisor.id}</TableCell>
                       <TableCell>{jobSupervisor.fullName}</TableCell>
-                      <TableCell>
+                      <TableCell className={WIDE_ONLY}>
                         {jobSupervisor.workplace
                           ? (
                             <Button
@@ -526,32 +503,16 @@ const Workplaces = () => {
                           : ""}
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {canReview && <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleShowEditJobSupervisorForm(jobSupervisor.id)}
-                          >
-                            <Pencil className="mr-1 h-3 w-3" />
-                            Muokkaa
-                          </Button>}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleNavigateToJobSupervisorDetails(jobSupervisor.id)}
-                          >
-                            <Info className="mr-1 h-3 w-3" />
-                            Tiedot
-                          </Button>
-                          {canReview && <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleJobSupervisorDelete(jobSupervisor.id, jobSupervisor.fullName, jobSupervisor.workplace?.id)}
-                          >
-                            <Trash2 className="mr-1 h-3 w-3" />
-                            Poista
-                          </Button>}
-                        </div>
+                        <RowActions
+                          name={jobSupervisor.fullName}
+                          details={[{ label: "Työpaikka", value: jobSupervisor.workplace?.name }]}
+                          actions={[
+                            canReview && { label: "Muokkaa", icon: <Pencil />, onClick: () => handleShowEditJobSupervisorForm(jobSupervisor.id) },
+                            { label: "Tiedot", icon: <Info />, onClick: () => handleNavigateToJobSupervisorDetails(jobSupervisor.id) },
+                            jobSupervisor.workplace && { label: "Työpaikka", icon: <Building2 />, wideHidden: true, onClick: () => handleNavigateToWorkplaceDetails(jobSupervisor.workplace?.id) },
+                            canReview && { label: "Poista", icon: <Trash2 />, onClick: () => handleJobSupervisorDelete(jobSupervisor.id, jobSupervisor.fullName, jobSupervisor.workplace?.id) },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}

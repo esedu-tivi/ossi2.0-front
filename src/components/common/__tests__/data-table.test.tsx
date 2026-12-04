@@ -172,3 +172,19 @@ describe('DataTable remembered search', () => {
     expect(screen.getByPlaceholderText('Hae...')).toHaveValue('');
   });
 });
+
+describe('DataTable search in several fields', () => {
+  it('finds a row by any of the fields, and hides a column on a narrow screen', async () => {
+    const cells: readonly TableHeaderCell[] = [
+      { id: 'name', type: 'sort', label: 'Nimi', sortPath: 'name' },
+      { id: 'city', type: 'none', label: 'Kaupunki', className: 'hidden md:table-cell' },
+      { id: 'search', type: 'search', searchPath: ['name', 'city'], placeholder: 'Hae nimi tai kaupunki...' },
+    ];
+    render(<DataTable headerCells={cells} data={sampleData}>{renderRows}</DataTable>);
+    expect(screen.getByText('Kaupunki')).toHaveClass('hidden');
+
+    await userEvent.type(screen.getByPlaceholderText('Hae nimi tai kaupunki...'), 'tam');
+    expect(screen.getByText('Bertta')).toBeInTheDocument();
+    expect(screen.queryByText('Anna')).not.toBeInTheDocument();
+  });
+});
