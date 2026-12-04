@@ -12,7 +12,8 @@ import StudentEditProject from './StudentEditProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
 import WorktimeCard from './WorktimeCard';
-import QuizDialog from '@/components/Quiz/QuizDialog';
+import QuizDialog, { type QuizProject } from '@/components/Quiz/QuizDialog';
+import { isQuizType } from '@/lib/project-types';
 import { AcceptedIcon, ReturnedIcon, WorkingIcon } from './board-status';
 
 const StudentDashboard: React.FC = () => {
@@ -21,7 +22,7 @@ const StudentDashboard: React.FC = () => {
   const [selectedEditProject, setSelectedEditProject] = useState<number | null>(null);
   const [selectedAssignProject, setSelectedAssignProject] = useState<BaseProject | null>(null);
   // A quick test opens its questions instead of the project dialog (issue #77).
-  const [quizProject, setQuizProject] = useState<BaseProject | null>(null);
+  const [quizProject, setQuizProject] = useState<QuizProject | null>(null);
 
   // While a project is dragged: its column and the columns it can be dropped on.
   const [dragging, setDragging] = useState<{ from: ProjectColumn; targets: ProjectColumn[] } | null>(null);
@@ -83,8 +84,9 @@ const StudentDashboard: React.FC = () => {
 
   const handleOpenEditProject = (project: number) => {
     const assigned = assignedProjects.find((p: StudentProject) => p.parentProject.id === project) as StudentProject | undefined;
-    if (assigned?.parentProject.type === 'QUICK_TEST') {
-      setQuizProject(assigned.parentProject);
+    // A quick test or a test opens its questions (#77, #78), with the status and feedback of a test.
+    if (assigned && isQuizType(assigned.parentProject.type)) {
+      setQuizProject({ ...assigned.parentProject, status: assigned.projectStatus, teacherComment: assigned.teacherComment });
       return;
     }
     setEditOpen(true);
@@ -120,9 +122,11 @@ const StudentDashboard: React.FC = () => {
   };
 
   const handleDragStart = (start: DragStart) => {
-    const { assigned } = draggedProject(start.draggableId);
+    const { assigned, available } = draggedProject(start.draggableId);
     const from = start.source.droppableId as ProjectColumn;
-    setDragging({ from, targets: allowedColumns(from, assigned?.projectStatus, assigned?.parentProject.type) });
+    // A locked test cannot be started (#78).
+    const locked = available?.testAccess?.open === false;
+    setDragging({ from, targets: locked ? [] : allowedColumns(from, assigned?.projectStatus, assigned?.parentProject.type) });
   };
 
   // A drop is a shortcut to the same action as the buttons; the project moves when the
@@ -212,7 +216,7 @@ const StudentDashboard: React.FC = () => {
         onClose={handleCloseAssignProject}
         studentId={data.me.user.id}
         project={selectedAssignProject}
-        onStarted={project => { if (project.type === 'QUICK_TEST') setQuizProject(project); }}
+        onStarted={project => { if (isQuizType(project.type)) setQuizProject({ ...project, status: ProjectStatus.Working }); }}
       />
       <QuizDialog open={quizProject !== null} onClose={() => setQuizProject(null)} project={quizProject} />
       <ConfirmDialog />

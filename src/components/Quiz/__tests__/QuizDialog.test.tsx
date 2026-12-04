@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client';
+import { MemoryRouter } from 'react-router-dom';
 import { AlertContext } from '@/context/alert-context';
 
 vi.mock('@apollo/client', async () => {
@@ -66,6 +67,51 @@ describe('QuizDialog', () => {
     expect(screen.getByLabelText('Väärin')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
+    expect(screen.getByRole('button', { name: 'Lähetä vastaukset' })).toBeInTheDocument();
+  });
+
+  it('a test\'s open question is answered in writing and the test waits for the teacher (#78)', async () => {
+    const test = { passPercent: 100, questions: [
+      { id: '1', type: 'CHOICE', text: 'Valitse', multiple: false, options: [{ id: '11', text: 'Oikea' }, { id: '12', text: 'Väärä' }] },
+      { id: '2', type: 'OPEN', text: 'Kerro, mitä opit', multiple: false, options: [] },
+    ] };
+    vi.mocked(useQuery).mockImplementation(query => ({
+      loading: false, data: query === GET_QUIZ ? { quiz: test } : { quizAttempts: { attempts: [] } },
+    }) as never);
+    submit.mockResolvedValue({ data: { submitQuizAttempt: { success: true, awaitingReview: true, attempt: {
+      id: '1', score: 100, correctCount: 1, questionCount: 1, passed: true, createdAt: '2026-12-04T10:00:00Z',
+      answers: [
+        { questionId: '1', question: 'Valitse', chosen: ['Oikea'], correct: true },
+        { questionId: '2', question: 'Kerro, mitä opit', chosen: [], correct: null, open: true, text: 'Opin verkot.' },
+      ],
+    } } } });
+    render(
+      <AlertContext.Provider value={{ alerts: [], addAlert: vi.fn(), removeAlert: vi.fn() }}>
+        <QuizDialog open onClose={vi.fn()} project={{ id: 7, name: 'Lopputesti', type: 'TEST' }} />
+      </AlertContext.Provider>,
+    );
+    await userEvent.click(screen.getByLabelText('Oikea'));
+    await userEvent.click(screen.getByRole('button', { name: 'Lähetä vastaukset' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('1 vastaamatta');
+
+    await userEvent.type(screen.getByLabelText('Vastaus: Kerro, mitä opit'), 'Opin verkot.');
+    await userEvent.click(screen.getByRole('button', { name: 'Lähetä vastaukset' }));
+    expect(submit.mock.calls[0][0].variables.answers).toEqual([{ questionId: '1', optionIds: ['11'] }, { questionId: '2', text: 'Opin verkot.' }]);
+    expect(await screen.findByText('Odottaa opettajan arviota.')).toBeInTheDocument();
+    expect(screen.getByText(/Opin verkot\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Yritä uudelleen' })).not.toBeInTheDocument();
+  });
+
+  it('a test returned for corrections shows the teacher\'s feedback above the questions', () => {
+    render(
+      <AlertContext.Provider value={{ alerts: [], addAlert: vi.fn(), removeAlert: vi.fn() }}>
+        <MemoryRouter>
+          <QuizDialog open onClose={vi.fn()} project={{ id: 7, name: 'Lopputesti', type: 'TEST', status: 'REJECTED' as never, teacherComment: '<p>Tarkenna vastausta.</p>' }} />
+        </MemoryRouter>
+      </AlertContext.Provider>,
+    );
+    expect(screen.getByText(/palautti testin korjattavaksi/)).toBeInTheDocument();
+    expect(screen.getByText('Tarkenna vastausta.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lähetä vastaukset' })).toBeInTheDocument();
   });
 });

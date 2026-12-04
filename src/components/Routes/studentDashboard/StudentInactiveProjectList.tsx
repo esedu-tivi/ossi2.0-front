@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink, Lock } from 'lucide-react';
 import { internalLink, openInNewTab } from '@/lib/internal-links';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
 import { cn } from '@/lib/utils';
@@ -72,7 +72,8 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
                     openEditProject={() => openEditProject(project)}
                     drag={drag}
                     isDragging={dragSnapshot.isDragging}
-                    icon={<NotStartedIcon />}
+                    icon={project.testAccess?.open === false ? <Lock className="size-4 shrink-0 text-muted-foreground" aria-label="Lukittu" /> : <NotStartedIcon />}
+                    context={project.testAccess?.open === false ? 'Lukittu: avautuu, kun teeman muut projektit on tehty' : undefined}
                     details={Number(project.duration) > 0 ? <span className="mt-1.5 block text-xs text-muted-foreground">Arvioitu kesto {project.duration} pv</span> : undefined}
                   />
                 )}

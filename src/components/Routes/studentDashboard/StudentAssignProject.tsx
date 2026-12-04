@@ -2,7 +2,7 @@
 // (issue #43). The report is written later in the project dialog.
 import React, { useEffect, useState } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -54,6 +54,10 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
 
   // A quick test has no plan: its questions open after starting (issue #77).
   const isQuickTest = project.type === 'QUICK_TEST';
+  // A test opens when its theme is done or a teacher opens it (#78).
+  const isTest = project.type === 'TEST';
+  const locked = isTest && project.testAccess?.open === false;
+  const noun = isTest ? 'Testi' : isQuickTest ? 'Pikatesti' : 'Projekti';
 
   const startProject = async () => {
     setError(null);
@@ -74,7 +78,7 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
         }
       }
       await client.refetchQueries({ include: [GET_STUDENT_PROJECTS] });
-      addAlert(`${isQuickTest ? 'Pikatesti' : 'Projekti'} ${project.name} aloitettu.`, 'success');
+      addAlert(`${noun} ${project.name} aloitettu.`, 'success');
       onClose();
       onStarted?.(project);
     } catch (err) {
@@ -94,7 +98,23 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
             <BookOpen className="h-4 w-4" /> Projektin kuvaus
           </Button>
         </DialogHeader>
-        {isQuickTest ? (
+        {locked ? (
+          <div role="status" className="space-y-2 rounded-md border bg-muted p-3 text-sm">
+            <p className="flex items-center gap-2 font-semibold"><Lock className="size-4" /> Testi ei ole vielä auki</p>
+            <p>Testi avautuu, kun teeman muut projektit on hyväksytty tai niiden osaamiset kuitattu, tai kun opettaja avaa sen.</p>
+            {(project.testAccess?.missingProjects.length ?? 0) > 0 && (
+              <div>
+                <p>Tee ensin:</p>
+                <ul className="ml-5 list-disc">{project.testAccess!.missingProjects.map(p => <li key={p.id}>{p.name}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        ) : isTest ? (
+          <p className="text-sm">
+            Testissä on monivalintakysymyksiä, jotka tarkistetaan heti, ja mahdollisesti avoimia kysymyksiä, joihin kirjoitat
+            vastauksen. Opettaja arvioi avoimet vastaukset ja hyväksyy testin.
+          </p>
+        ) : isQuickTest ? (
           <p className="text-sm">
             Pikatestissä vastataan monivalintakysymyksiin, ja vastaukset tarkistetaan heti. Kun tulos on riittävä,
             pikatesti hyväksytään. Voit yrittää uudelleen niin monta kertaa kuin tarvitset.
@@ -115,7 +135,7 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
         <DialogFooter className="items-center gap-2">
           {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Peruuta</Button>
-          <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : isQuickTest ? 'Aloita pikatesti' : 'Aloita projekti'}</Button>
+          {!locked && <Button onClick={startProject} disabled={saving}>{saving ? 'Aloitetaan...' : `Aloita ${noun.toLowerCase()}`}</Button>}
         </DialogFooter>
       </DialogContent>
       <ProjectDescription project={project} descriptionOpen={descriptionOpen} onClose={() => setDescriptionOpen(false)} />

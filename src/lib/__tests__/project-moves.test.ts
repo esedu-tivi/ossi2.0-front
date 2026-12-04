@@ -15,6 +15,7 @@ describe('projectMove', () => {
   it('does not return a quick test for review (issue #77)', () => {
     expect(projectMove('working', 'returned', ProjectStatus.Working, 'QUICK_TEST')).toBeNull();
     expect(allowedColumns('working', ProjectStatus.Working, 'QUICK_TEST')).not.toContain('returned');
+    expect(projectMove('working', 'returned', ProjectStatus.Working, 'TEST')).toBeNull();
   });
 
   it('cancels a return', () => {

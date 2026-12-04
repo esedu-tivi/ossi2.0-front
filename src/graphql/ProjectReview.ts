@@ -29,6 +29,7 @@ export const GET_PROJECT_REVIEW = gql`
         parentProject {
           id
           name
+          type
           duration
           includedInQualificationUnitParts {
             id

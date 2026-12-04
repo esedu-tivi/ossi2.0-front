@@ -136,7 +136,7 @@ const NewProjectForm: React.FC = () => {
             }
             // A quick test's questions are added in editing (issue #77).
             const createdId = response.data?.createProject?.project?.id;
-            navigate(formData.type === 'QUICK_TEST' && createdId ? `/teacherprojects/edit/${createdId}` : '/teacherprojects');
+            navigate((formData.type === 'QUICK_TEST' || formData.type === 'TEST') && createdId ? `/teacherprojects/edit/${createdId}` : '/teacherprojects');
         } catch (err) {
             console.error('Submission Error:', err);
         }
@@ -238,7 +238,7 @@ const NewProjectForm: React.FC = () => {
                         value={formData.type as ProjectType}
                         onChange={type => setFormData(prev => ({ ...prev, type }))}
                     />
-                    {formData.type === 'QUICK_TEST' && (
+                    {(formData.type === 'QUICK_TEST' || formData.type === 'TEST') && (
                         <p className="text-xs text-muted-foreground">Kysymykset lisätään tallennuksen jälkeen avautuvassa muokkauksessa.</p>
                     )}
                     <div>

@@ -42,6 +42,16 @@ export const GET_STUDENT_PROJECTS = gql`
                 id
                 name
                 type
+                # Whether a test is open to the student, and what is still to do (#78).
+                testAccess {
+                  open
+                  reason
+                  missingProjects {
+                    id
+                    name
+                  }
+                  missingCompetences
+                }
                 description
                 duration
               }

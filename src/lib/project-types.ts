@@ -15,9 +15,12 @@ export const PROJECT_TYPE_DESCRIPTION: Record<ProjectType, string> = {
   NORMAL: 'Opiskelija suunnittelee, tekee ja palauttaa projektin opettajan arvioitavaksi.',
   QUICK_TEST: 'Monivalintakysymykset, jotka tarkistetaan heti. Hyväksytty tulos hyväksyy projektin.',
   GROUP: 'Tehdään ryhmässä. (Tulossa)',
-  TEST: 'Teeman tai tutkinnon osan lopputesti. (Tulossa)',
+  TEST: 'Teeman lopputesti: monivalinta- ja avoimia kysymyksiä. Avautuu, kun teeman muut projektit on tehty tai opettaja avaa sen.',
   EXTERNAL: 'Tarkistetaan toisessa järjestelmässä. (Tulossa)',
 };
 
 /** The types that can be chosen now; the others come in their own issues. */
-export const AVAILABLE_PROJECT_TYPES: ProjectType[] = ['NORMAL', 'QUICK_TEST'];
+export const AVAILABLE_PROJECT_TYPES: ProjectType[] = ['NORMAL', 'QUICK_TEST', 'TEST'];
+
+/** Answered with questions, not returned with a report. */
+export const isQuizType = (type?: ProjectType | null) => type === 'QUICK_TEST' || type === 'TEST';

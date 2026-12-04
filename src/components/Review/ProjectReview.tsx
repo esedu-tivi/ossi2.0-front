@@ -9,6 +9,7 @@ import { CheckCircle2, Clock, Undo2 } from 'lucide-react';
 import BackButton from '@/components/common/back-button';
 import PlateEditor from '@/components/common/plate-editor';
 import RichText from '@/components/common/RichText';
+import QuizAttempts from '@/components/Quiz/QuizAttempts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,7 +33,7 @@ interface ReviewProject {
   returnedAt: string | null;
   reviewedAt: string | null;
   reviewedBy: { firstName: string; lastName: string } | null;
-  parentProject: { id: string; name: string; duration: number | null; includedInQualificationUnitParts: { id: string; name: string }[] };
+  parentProject: { id: string; name: string; type?: string | null; duration: number | null; includedInQualificationUnitParts: { id: string; name: string }[] };
   worktimeEntries: { id: string; startDate: string; endDate: string; description: string | null }[] | null;
 }
 
@@ -135,6 +136,13 @@ const ProjectReview = () => {
         </p>
       </div>
 
+      {project.parentProject.type === 'TEST' || project.parentProject.type === 'QUICK_TEST' ? (
+        // A test is reviewed by its answers, the open ones too (#78).
+        <Card>
+          <CardHeader className="py-3"><CardTitle>Vastaukset</CardTitle></CardHeader>
+          <CardContent><QuizAttempts projectId={project.parentProject.id} studentId={student.id} openLatest /></CardContent>
+        </Card>
+      ) : (
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="py-3"><CardTitle>Suunnitelma</CardTitle></CardHeader>
@@ -145,6 +153,7 @@ const ProjectReview = () => {
           <CardContent><RichText text={project.projectReport} empty="Ei raporttia." /></CardContent>
         </Card>
       </div>
+      )}
 
       <Card>
         <CardHeader className="py-3"><CardTitle>Työaikakirjaukset</CardTitle></CardHeader>

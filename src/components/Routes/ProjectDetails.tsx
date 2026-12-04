@@ -1,3 +1,4 @@
+import TestUnlocks from '@/components/Quiz/TestUnlocks';
 import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import { PROJECT_TYPE_LABEL } from '@/lib/project-types';
 import type { ProjectType } from '@/types';
@@ -17,7 +18,7 @@ import { Input } from "@/components/ui/input";
 
 const ProjectDetails = () => {
   const navigate = useNavigate();
-  const { isAdmin } = useTeacherRole();
+  const { isAdmin, canReview } = useTeacherRole();
   const openInApp = useInAppLinks();
   const { projectId } = useParams();
 
@@ -180,6 +181,9 @@ const ProjectDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* A teacher opens a test to a student or a group (#78). */}
+      {project.type === 'TEST' && canReview && <TestUnlocks projectId={String(project.id)} />}
     </div>
   );
 };

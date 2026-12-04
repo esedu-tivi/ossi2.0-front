@@ -12,8 +12,8 @@ export const PROJECT_COLUMNS: ProjectColumn[] = ['available', 'working', 'return
 /** The action of moving a project from one column to another, or null when not allowed. */
 export function projectMove(from: ProjectColumn, to: ProjectColumn, status?: ProjectStatus, type?: ProjectType): ProjectMove | null {
   if (from === 'available' && to === 'working') return 'assign';
-  // A quick test is accepted by answering it, not returned for review (issue #77).
-  if (from === 'working' && to === 'returned') return type === 'QUICK_TEST' ? null : 'return';
+  // A quick test or a test is answered, not returned with a report (#77, #78).
+  if (from === 'working' && to === 'returned') return type === 'QUICK_TEST' || type === 'TEST' ? null : 'return';
   if (from === 'returned' && to === 'working' && status === ProjectStatus.Returned) return 'cancelReturn';
   // Only a project at work can be cancelled (the backend allows nothing else).
   if (from === 'working' && to === 'available' && status === ProjectStatus.Working) return 'cancelSelection';

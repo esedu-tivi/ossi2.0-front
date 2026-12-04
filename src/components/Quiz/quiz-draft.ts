@@ -1,13 +1,16 @@
-// The quick test being edited (issue #77) and its checks, the same as the backend's.
+// The quick test or test being edited (#77, #78) and its checks, the same as the backend's.
+// An open question (only in a test) has no options: a teacher reviews the answer.
 
 export interface DraftOption { key: string; text: string; isCorrect: boolean }
-export interface DraftQuestion { key: string; text: string; options: DraftOption[] }
+export type QuestionType = 'CHOICE' | 'OPEN';
+export interface DraftQuestion { key: string; type: QuestionType; text: string; options: DraftOption[] }
 
 let next = 0;
 export const newKey = () => `k${++next}`;
 
-export const emptyQuestion = (): DraftQuestion => ({
+export const emptyQuestion = (type: QuestionType = 'CHOICE'): DraftQuestion => ({
   key: newKey(),
+  type,
   text: '',
   options: [{ key: newKey(), text: '', isCorrect: true }, { key: newKey(), text: '', isCorrect: false }],
 });
@@ -19,6 +22,7 @@ export function draftError(questions: DraftQuestion[], passPercent: number): str
   for (const [i, q] of questions.entries()) {
     const options = q.options.filter(o => o.text.trim());
     if (!q.text.trim()) return `Kysymykseltä ${i + 1} puuttuu teksti.`;
+    if (q.type === 'OPEN') continue;
     if (options.length < 2) return `Kysymyksessä ${i + 1} pitää olla vähintään kaksi vaihtoehtoa.`;
     if (!options.some(o => o.isCorrect)) return `Kysymyksessä ${i + 1} pitää olla vähintään yksi oikea vastaus.`;
   }
@@ -27,10 +31,16 @@ export function draftError(questions: DraftQuestion[], passPercent: number): str
 
 /** The questions for saving: empty options left out. */
 export const toInput = (questions: DraftQuestion[]) => questions.map(q => ({
+  type: q.type,
   text: q.text.trim(),
-  options: q.options.filter(o => o.text.trim()).map(o => ({ text: o.text.trim(), isCorrect: o.isCorrect })),
+  options: q.type === 'OPEN' ? [] : q.options.filter(o => o.text.trim()).map(o => ({ text: o.text.trim(), isCorrect: o.isCorrect })),
 }));
 
 /** A saved quiz as a draft. */
-export const toDraft = (questions: { text: string; options: { text: string; isCorrect?: boolean | null }[] }[]): DraftQuestion[] =>
-  questions.map(q => ({ key: newKey(), text: q.text, options: q.options.map(o => ({ key: newKey(), text: o.text, isCorrect: Boolean(o.isCorrect) })) }));
+export const toDraft = (questions: { type?: QuestionType | null; text: string; options: { text: string; isCorrect?: boolean | null }[] }[]): DraftQuestion[] =>
+  questions.map(q => ({
+    key: newKey(),
+    type: q.type === 'OPEN' ? 'OPEN' : 'CHOICE',
+    text: q.text,
+    options: q.options.map(o => ({ key: newKey(), text: o.text, isCorrect: Boolean(o.isCorrect) })),
+  }));
