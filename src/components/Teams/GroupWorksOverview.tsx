@@ -26,7 +26,6 @@ const members = (team: Team) => team.members.map(m => `${memberName(m)}${m.group
 export default function GroupWorksOverview() {
   const { data } = useQuery<{ groupWorkTeams: { teams: OverviewTeam[] | null } | null }>(GET_GROUP_WORK_TEAMS, { fetchPolicy: 'cache-and-network' });
   const teams = data?.groupWorkTeams?.teams ?? [];
-  if (teams.length === 0) return null;
   const waiting = teams.filter(t => t.status === 'WAITING');
   const started = teams.filter(t => t.status !== 'WAITING');
 
@@ -36,7 +35,9 @@ export default function GroupWorksOverview() {
         <CardTitle className="flex items-center gap-2 text-lg"><Users className="size-5" /> Ryhmätyöt</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {waiting.length === 0 ? (
+        {teams.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Ei vielä ryhmätöitä. Kun opiskelija perustaa ryhmän tai liittyy sellaiseen, se näkyy tässä.</p>
+        ) : waiting.length === 0 ? (
           <p className="text-sm text-muted-foreground">Kukaan ei odota tiimikaveria.</p>
         ) : (
           <div className="space-y-2">

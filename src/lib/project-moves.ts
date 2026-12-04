@@ -13,7 +13,7 @@ export const PROJECT_COLUMNS: ProjectColumn[] = ['available', 'working', 'return
 export function projectMove(from: ProjectColumn, to: ProjectColumn, status?: ProjectStatus, type?: ProjectType): ProjectMove | null {
   if (from === 'available' && to === 'working') return 'assign';
   // A quick test or a test is answered, not returned with a report (#77, #78).
-  if (from === 'working' && to === 'returned') return type === 'QUICK_TEST' || type === 'TEST' ? null : 'return';
+  if (from === 'working' && to === 'returned') return type === 'QUICK_TEST' || type === 'TEST' || type === 'EXTERNAL' ? null : 'return';
   if (from === 'returned' && to === 'working' && status === ProjectStatus.Returned) return 'cancelReturn';
   // Only a project at work can be cancelled (the backend allows nothing else).
   // Cancelling a group work quits it: the student is removed from the team.

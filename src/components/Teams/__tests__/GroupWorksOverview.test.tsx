@@ -28,9 +28,10 @@ describe('GroupWorksOverview (#79)', () => {
     expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/teacherprojects/9');
   });
 
-  it('is not shown without group works', () => {
+  it('is shown also without group works, telling where they appear', () => {
     vi.mocked(useQuery).mockReturnValue({ data: { groupWorkTeams: { teams: [] } } } as never);
-    const { container } = render(<MemoryRouter><GroupWorksOverview /></MemoryRouter>);
-    expect(container).toBeEmptyDOMElement();
+    render(<MemoryRouter><GroupWorksOverview /></MemoryRouter>);
+    expect(screen.getByText('Ryhmätyöt')).toBeInTheDocument();
+    expect(screen.getByText(/Ei vielä ryhmätöitä/)).toBeInTheDocument();
   });
 });
