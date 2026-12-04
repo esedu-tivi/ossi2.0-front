@@ -44,6 +44,17 @@ export const GET_NOTIFICATIONS = gql`
           }
           teacherComment
         }
+        ... on NewUserNotification {
+          id
+          hasBeenRead
+          time
+          userId
+          scope
+          name
+          email
+          groupName
+          message
+        }
       }
     }
   }

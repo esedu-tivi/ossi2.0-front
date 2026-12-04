@@ -2,7 +2,8 @@
 // of a review (accepted or returned for corrections) and of a change in a project. Each
 // notification tells what it is about and opens it: a return its review page, a review the
 // student's project. A teacher also sees the number of projects to review, including returns
-// from before the teacher followed the group, project or tag.
+// from before the teacher followed the group, project or tag. An admin is told of first logins:
+// a new student opens the student's page, a new staff member the users page for approval.
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
@@ -25,11 +26,16 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
-  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification';
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification';
   id: string;
   hasBeenRead: boolean;
   time: string;
-  project: { id: string; name: string | null } | null;
+  project?: { id: string; name: string | null } | null;
+  userId?: string;
+  scope?: string;
+  name?: string;
+  email?: string | null;
+  groupName?: string | null;
   student?: { id: string; firstName: string; lastName: string; groupName: string | null } | null;
   status?: 'ACCEPTED' | 'REJECTED';
   message?: string | null;
@@ -60,6 +66,19 @@ const toNotification = (n: RawNotification): Notification => {
       summary: `${project} – ${student}`,
       details: `${student} palautti projektin ${project} tarkistettavaksi.`,
       link: n.student && n.project ? { to: `/review/${n.student.id}/${n.project.id}`, label: 'Avaa tarkistus' } : undefined,
+    };
+  }
+  if (n.__typename === 'NewUserNotification') {
+    const student = n.scope === 'STUDENT';
+    const who = `${n.name ?? ''}${student && n.groupName ? `, ${n.groupName}` : ''}`;
+    return {
+      ...base,
+      title: student ? 'Uusi opiskelija' : 'Uusi henkilökunnan jäsen',
+      summary: who,
+      details: `${n.message ?? `${who} kirjautui ensimmäisen kerran.`}${n.email ? ` (${n.email})` : ''}`,
+      link: student
+        ? { to: `/teacherdashboard/students/${n.userId}`, label: 'Avaa opiskelijan sivu' }
+        : { to: '/users', label: 'Avaa Käyttäjät' },
     };
   }
   if (n.__typename === 'ProjectStatusChangeNotification') {
