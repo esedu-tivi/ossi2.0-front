@@ -12,6 +12,11 @@ describe('projectMove', () => {
     expect(projectMove('working', 'returned', ProjectStatus.Rejected)).toBe('return');
   });
 
+  it('does not return a quick test for review (issue #77)', () => {
+    expect(projectMove('working', 'returned', ProjectStatus.Working, 'QUICK_TEST')).toBeNull();
+    expect(allowedColumns('working', ProjectStatus.Working, 'QUICK_TEST')).not.toContain('returned');
+  });
+
   it('cancels a return', () => {
     expect(projectMove('returned', 'working', ProjectStatus.Returned)).toBe('cancelReturn');
   });

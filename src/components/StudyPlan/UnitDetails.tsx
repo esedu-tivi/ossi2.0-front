@@ -5,6 +5,7 @@
 //   not yet acknowledged tells in which projects it is gained
 // The student starts on Polku, a teacher on Osaamiset.
 
+import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle } from 'lucide-react';
@@ -109,7 +110,10 @@ const UnitDetails = ({ studentId, unit, statusByProject, acknowledgements, compl
                     {part.projects.map(project => (
                       <li key={project.id} className="text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <Link to={internalLink('project', project.id)} className="underline-offset-4 hover:underline">{project.name}</Link>
+                          <span className="flex items-center gap-1.5">
+                            <ProjectTypeIcon type={project.type} />
+                            <Link to={internalLink('project', project.id)} className="underline-offset-4 hover:underline">{project.name}</Link>
+                          </span>
                           <StatusBadge status={statusByProject.get(String(project.id))} />
                         </div>
                         <ProjectCompetences project={project} acknowledgements={acknowledgements} teacher={canAcknowledge} />

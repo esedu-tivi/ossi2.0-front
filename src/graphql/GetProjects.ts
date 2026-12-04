@@ -9,6 +9,7 @@ export const GET_PROJECTS = gql`
       projects {
         id
         name
+        type
         description
         duration
         includedInQualificationUnitParts {

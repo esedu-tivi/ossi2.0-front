@@ -9,6 +9,7 @@ export const UPDATE_PROJECT = gql`
       project { 
         id
         name
+        type
         description
         duration
         isActive

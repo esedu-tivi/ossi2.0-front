@@ -10,6 +10,7 @@ export const GET_STUDENT_PROJECTS_BY_STUDENT_ID = gql`
         parentProject {
           id
           name
+          type
           includedInQualificationUnitParts {
             id
             name

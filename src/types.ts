@@ -6,9 +6,13 @@ export enum ProjectStatus {
   Rejected = "REJECTED"
 };
 
+/** How a project is done and checked (issue #77). */
+export type ProjectType = 'NORMAL' | 'QUICK_TEST' | 'GROUP' | 'TEST' | 'EXTERNAL';
+
 export interface BaseProject {
   id: number;
   name: string;
+  type?: ProjectType;
   description: string;
   materials: string;
   duration: number;
@@ -61,6 +65,7 @@ export interface Project {
   id: number;
   name: string;
   includedInQualificationUnitParts: { id: number; name: string }[];
+  type?: ProjectType;
   /** Osaamiset linked to the project; 0 is a gap shown to teachers (#66). */
   competenceCount?: number;
 }

@@ -22,6 +22,7 @@ export const GET_STUDENT_PROJECTS = gql`
             parentProject {
               id
               name
+              type
               duration
               description
             }
@@ -40,6 +41,7 @@ export const GET_STUDENT_PROJECTS = gql`
               projects {
                 id
                 name
+                type
                 description
                 duration
               }

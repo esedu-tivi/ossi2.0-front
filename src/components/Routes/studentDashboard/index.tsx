@@ -12,6 +12,7 @@ import StudentEditProject from './StudentEditProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
 import WorktimeCard from './WorktimeCard';
+import QuizDialog from '@/components/Quiz/QuizDialog';
 import { AcceptedIcon, ReturnedIcon, WorkingIcon } from './board-status';
 
 const StudentDashboard: React.FC = () => {
@@ -19,6 +20,8 @@ const StudentDashboard: React.FC = () => {
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedEditProject, setSelectedEditProject] = useState<number | null>(null);
   const [selectedAssignProject, setSelectedAssignProject] = useState<BaseProject | null>(null);
+  // A quick test opens its questions instead of the project dialog (issue #77).
+  const [quizProject, setQuizProject] = useState<BaseProject | null>(null);
 
   // While a project is dragged: its column and the columns it can be dropped on.
   const [dragging, setDragging] = useState<{ from: ProjectColumn; targets: ProjectColumn[] } | null>(null);
@@ -79,6 +82,11 @@ const StudentDashboard: React.FC = () => {
   const assignedProjects = data.me.user.assignedProjects || [];
 
   const handleOpenEditProject = (project: number) => {
+    const assigned = assignedProjects.find((p: StudentProject) => p.parentProject.id === project) as StudentProject | undefined;
+    if (assigned?.parentProject.type === 'QUICK_TEST') {
+      setQuizProject(assigned.parentProject);
+      return;
+    }
     setEditOpen(true);
     setSelectedEditProject(project);
   };
@@ -114,7 +122,7 @@ const StudentDashboard: React.FC = () => {
   const handleDragStart = (start: DragStart) => {
     const { assigned } = draggedProject(start.draggableId);
     const from = start.source.droppableId as ProjectColumn;
-    setDragging({ from, targets: allowedColumns(from, assigned?.projectStatus) });
+    setDragging({ from, targets: allowedColumns(from, assigned?.projectStatus, assigned?.parentProject.type) });
   };
 
   // A drop is a shortcut to the same action as the buttons; the project moves when the
@@ -125,7 +133,7 @@ const StudentDashboard: React.FC = () => {
     const from = result.source.droppableId as ProjectColumn;
     const to = result.destination.droppableId as ProjectColumn;
     const { assigned, available } = draggedProject(result.draggableId);
-    const move = projectMove(from, to, assigned?.projectStatus);
+    const move = projectMove(from, to, assigned?.projectStatus, assigned?.parentProject.type);
     if (!move) return;
 
     let outcome: ActionResult = { done: false };
@@ -199,7 +207,14 @@ const StudentDashboard: React.FC = () => {
       </DragDropContext>
 
       <StudentEditProject open={editOpen} onClose={handleCloseEditProject} studentId={data.me.user.id} projectId={selectedEditProject} setProjectId={setSelectedEditProject} />
-      <StudentAssignProject open={assignOpen} onClose={handleCloseAssignProject} studentId={data.me.user.id} project={selectedAssignProject} />
+      <StudentAssignProject
+        open={assignOpen}
+        onClose={handleCloseAssignProject}
+        studentId={data.me.user.id}
+        project={selectedAssignProject}
+        onStarted={project => { if (project.type === 'QUICK_TEST') setQuizProject(project); }}
+      />
+      <QuizDialog open={quizProject !== null} onClose={() => setQuizProject(null)} project={quizProject} />
       <ConfirmDialog />
     </div>
   );

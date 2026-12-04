@@ -1,0 +1,23 @@
+// The types of projects (issue #77) and their names.
+import type { ProjectType } from '@/types';
+
+export const PROJECT_TYPES: ProjectType[] = ['NORMAL', 'QUICK_TEST', 'GROUP', 'TEST', 'EXTERNAL'];
+
+export const PROJECT_TYPE_LABEL: Record<ProjectType, string> = {
+  NORMAL: 'Projekti',
+  QUICK_TEST: 'Pikatesti',
+  GROUP: 'Ryhmätyö',
+  TEST: 'Testi',
+  EXTERNAL: 'Ulkoinen tehtävä',
+};
+
+export const PROJECT_TYPE_DESCRIPTION: Record<ProjectType, string> = {
+  NORMAL: 'Opiskelija suunnittelee, tekee ja palauttaa projektin opettajan arvioitavaksi.',
+  QUICK_TEST: 'Monivalintakysymykset, jotka tarkistetaan heti. Hyväksytty tulos hyväksyy projektin.',
+  GROUP: 'Tehdään ryhmässä. (Tulossa)',
+  TEST: 'Teeman tai tutkinnon osan lopputesti. (Tulossa)',
+  EXTERNAL: 'Tarkistetaan toisessa järjestelmässä. (Tulossa)',
+};
+
+/** The types that can be chosen now; the others come in their own issues. */
+export const AVAILABLE_PROJECT_TYPES: ProjectType[] = ['NORMAL', 'QUICK_TEST'];

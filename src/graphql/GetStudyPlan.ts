@@ -42,6 +42,7 @@ export const STUDY_PLAN_FIELDS = gql`
         projects {
           id
           name
+          type
           # What the project gives: the study plan's paths and osaamiset refer to each other (#65).
           competenceRequirements {
             id

@@ -1,3 +1,6 @@
+import ProjectTypeIcon from '@/components/common/ProjectTypeIcon';
+import { PROJECT_TYPE_LABEL } from '@/lib/project-types';
+import type { ProjectType } from '@/types';
 import { useParams, useNavigate } from "react-router-dom";
 import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { useInAppLinks } from '@/hooks/useInAppLinks';
@@ -72,6 +75,11 @@ const ProjectDetails = () => {
         </div>
         <h2 className="mt-2 text-2xl font-bold text-foreground">
           #{project.id} {project.name}
+          {project.type && project.type !== 'NORMAL' && (
+            <span className="ml-3 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 align-middle text-xs font-medium text-muted-foreground">
+              <ProjectTypeIcon type={project.type} className="size-3.5" /> {PROJECT_TYPE_LABEL[project.type as ProjectType]}
+            </span>
+          )}
         </h2>
       </div>
 

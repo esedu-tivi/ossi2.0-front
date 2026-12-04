@@ -10,6 +10,7 @@ import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
 import type { Acknowledgement, UnitCompletion } from './UnitCompetences';
 import { UnitAdder, UnitRemoveButton } from './UnitEditing';
 import type { ProjectStatus, UnitOption } from './study-plan-units';
+import type { ProjectType } from '@/types';
 import UnitDetails from './UnitDetails';
 import NextSteps from './NextSteps';
 import { nextSteps } from './next-steps';
@@ -46,7 +47,7 @@ export interface StudyPlanStudent {
     parts: {
       id: number;
       name: string;
-      projects: { id: number; name: string; competenceRequirements?: { id: number; description: string | null }[] | null }[];
+      projects: { id: number; name: string; type?: ProjectType | null; competenceRequirements?: { id: number; description: string | null }[] | null }[];
     }[];
   }[] | null;
   assignedProjects?: { projectId?: string | null; projectStatus?: ProjectStatus | null }[] | null;
