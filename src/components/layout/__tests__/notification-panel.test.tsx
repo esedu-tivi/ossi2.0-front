@@ -1,0 +1,42 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { useMutation, useQuery } from '@apollo/client';
+
+vi.mock('@apollo/client', async () => {
+  const actual = await vi.importActual('@apollo/client');
+  return { ...actual, useQuery: vi.fn(), useMutation: vi.fn() };
+});
+vi.mock('@/hooks/useTeacherRole', () => ({ useTeacherRole: () => ({ canReview: false, isAdmin: true }) }));
+vi.mock('@/hooks/usePendingStaffCount', () => ({ usePendingStaffCount: () => 0 }));
+
+import { NotificationPanel } from '../notification-panel';
+import { GET_NOTIFICATIONS } from '@/graphql/GetNotifications';
+
+const notifications = [
+  { __typename: 'NewUserNotification', id: 'a', hasBeenRead: false, time: '2026-12-04T08:00:00Z', userId: '27', scope: 'TEACHER', name: 'Uusi Opettaja', email: 'uusi.opettaja@esedu.fi', groupName: null, message: 'Uusi henkilökunnan jäsen kirjautui ensimmäisen kerran: Uusi Opettaja. Odottaa hyväksyntää.' },
+  { __typename: 'NewUserNotification', id: 'b', hasBeenRead: true, time: '2026-12-04T07:00:00Z', userId: '28', scope: 'STUDENT', name: 'Uusi Opiskelija', email: 'uusi@esedulainen.fi', groupName: 'TVT25', message: 'Uusi opiskelija kirjautui ensimmäisen kerran: Uusi Opiskelija (TVT25)' },
+];
+
+describe('NotificationPanel: new users (for admins)', () => {
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(query => ({
+      data: query === GET_NOTIFICATIONS ? { notifications: { notifications } } : undefined, refetch: vi.fn(),
+    }) as never);
+    vi.mocked(useMutation).mockReturnValue([vi.fn().mockResolvedValue({}), { loading: false }] as never);
+  });
+
+  it('tells of a new staff member and a new student, and opens the right page', async () => {
+    render(<MemoryRouter><NotificationPanel open onClose={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByText('Uusi henkilökunnan jäsen')).toBeInTheDocument();
+    expect(screen.getByText('Uusi Opiskelija, TVT25')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('Uusi henkilökunnan jäsen'));
+    expect(screen.getByText(/Odottaa hyväksyntää\. \(uusi\.opettaja@esedu\.fi\)/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Avaa Käyttäjät/ })).toHaveAttribute('href', '/users');
+
+    await userEvent.click(screen.getByText('Uusi opiskelija'));
+    expect(screen.getByRole('link', { name: /Avaa opiskelijan sivu/ })).toHaveAttribute('href', '/teacherdashboard/students/28');
+  });
+});
