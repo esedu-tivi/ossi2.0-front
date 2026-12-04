@@ -10,6 +10,7 @@ import { ProjectStatus, StudentProject } from '@/types';
 import { GET_QUALIFICATION_UNIT_PART_BY_ID } from '@/graphql/GetQualificationUnitPartById';
 import { GET_STUDENT_PROJECTS } from '@/graphql/GetStudentProjects';
 import StudentProjectStatus from './StudentProjectStatus';
+import { useLogView } from '@/hooks/useLogView';
 
 interface Theme {
   id: string;
@@ -24,6 +25,7 @@ const StudentThemePage = () => {
   const { id } = useParams();
   const { data, loading, error } = useQuery<{ part: { part: Theme | null } | null }>(GET_QUALIFICATION_UNIT_PART_BY_ID, { variables: { partId: id } });
   const { data: own } = useQuery(GET_STUDENT_PROJECTS);
+  useLogView(id ? { action: 'THEME_VIEW', partId: id } : null);
 
   if (error) return <p className="p-4 text-destructive">Haku epäonnistui: {error.message}</p>;
   if (loading) return <p className="p-4 text-muted-foreground">Haetaan teemaa...</p>;

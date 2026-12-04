@@ -10,6 +10,7 @@ import { StudentProject } from '@/types';
 import { GET_PROJECT_BY_ID } from '@/graphql/GetProjectById';
 import { GET_STUDENT_PROJECTS } from '@/graphql/GetStudentProjects';
 import StudentProjectStatus from './StudentProjectStatus';
+import { useLogView } from '@/hooks/useLogView';
 
 interface Project {
   id: string;
@@ -24,6 +25,7 @@ const StudentProjectPage = () => {
   const { id } = useParams();
   const { data, loading, error } = useQuery<{ project: { project: Project | null } | null }>(GET_PROJECT_BY_ID, { variables: { id } });
   const { data: own } = useQuery(GET_STUDENT_PROJECTS);
+  useLogView(id ? { action: 'PROJECT_VIEW', projectId: id } : null);
 
   if (error) return <p className="p-4 text-destructive">Haku epäonnistui: {error.message}</p>;
   if (loading) return <p className="p-4 text-muted-foreground">Haetaan projektia...</p>;
