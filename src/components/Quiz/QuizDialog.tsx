@@ -17,6 +17,7 @@ import { GET_STUDENT_PROJECTS } from '@/graphql/GetStudentProjects';
 import { hasRichTextContent } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
 import { ProjectStatus, type ProjectType } from '@/types';
+import { useLogView } from '@/hooks/useLogView';
 
 interface Question { id: string; type?: 'CHOICE' | 'OPEN' | null; text: string; multiple: boolean; options: { id: string; text: string }[] }
 export interface QuizAttemptResult {
@@ -51,6 +52,8 @@ export default function QuizDialog({ open, onClose, project }: { open: boolean; 
     variables: { projectId }, skip: !open || !projectId, fetchPolicy: 'network-only',
   });
   const [submit, { loading: sending }] = useMutation(SUBMIT_QUIZ_ATTEMPT);
+  // Opening the questions is logged as a view of the project (#87).
+  useLogView(open && projectId ? { action: 'PROJECT_VIEW', projectId } : null);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [result, setResult] = useState<QuizAttemptResult | null>(null);

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Settings,
   Users,
+  History,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -62,7 +63,10 @@ export function AppSidebar() {
   const pendingStaff = usePendingStaffCount();
   // An admin also manages users and their roles.
   const menuItems = role === 'teacher'
-    ? [...teacherMenu, ...(isAdmin ? [{ text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff }] : [])]
+    ? [...teacherMenu, ...(isAdmin ? [
+      { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
+      { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
+    ] : [])]
     : studentMenu;
   const itemIsActive = (item: MenuItem) => {
     if (role === 'teacher') {

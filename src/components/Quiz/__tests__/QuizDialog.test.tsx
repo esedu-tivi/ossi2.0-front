@@ -9,6 +9,8 @@ vi.mock('@apollo/client', async () => {
   const actual = await vi.importActual('@apollo/client');
   return { ...actual, useQuery: vi.fn(), useMutation: vi.fn(), useApolloClient: vi.fn() };
 });
+// Opening the questions is logged (#87); tested with the hook.
+vi.mock('@/hooks/useLogView', () => ({ useLogView: vi.fn() }));
 
 import QuizDialog from '../QuizDialog';
 import { GET_QUIZ } from '@/graphql/Quiz';

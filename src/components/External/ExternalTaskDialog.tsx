@@ -6,11 +6,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import RichText from '@/components/common/RichText';
 import { storedTextToHtml } from '@/lib/rich-text';
 import { ProjectStatus } from '@/types';
+import { useLogView } from '@/hooks/useLogView';
 
 export interface ExternalProject { id: number | string; name: string; description?: string | null; materials?: string | null; status?: ProjectStatus | null }
 
 export default function ExternalTaskDialog({ project, onClose }: { project: ExternalProject | null; onClose: () => void }) {
   const accepted = project?.status === ProjectStatus.Accepted;
+  useLogView(project ? { action: 'PROJECT_VIEW', projectId: project.id } : null);
   return (
     <Dialog open={project !== null} onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

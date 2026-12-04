@@ -28,6 +28,7 @@ import { ProjectStatus, StudentProject } from '../../../types';
 import TimeTrackingTable from './TimeTrackingTable';
 import ProjectDescription from './ProjectDescription';
 import { GET_ASSIGNED_PROJECT } from '../../../graphql/GetAssignedProject';
+import { useLogView } from '@/hooks/useLogView';
 
 interface StudentEditProjectProps {
   open: boolean;
@@ -95,6 +96,8 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   const { ConfirmDialog } = actions;
 
   const { data, loading } = useQuery(GET_ASSIGNED_PROJECT, { variables: { projectId }, skip: projectId === null });
+  // Opening the project is logged (#87).
+  useLogView(open && projectId !== null ? { action: 'PROJECT_VIEW', projectId } : null);
 
   useEffect(() => {
     if (loading || !projectId || !data) {

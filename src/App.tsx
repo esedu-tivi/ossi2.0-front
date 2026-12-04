@@ -36,6 +36,7 @@ import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
 import QualificationList from './components/Qualifications/QualificationList';
 import QualificationDetails from './components/Qualifications/QualificationDetails';
+import AdminActivityLog from './components/ActivityLog/AdminActivityLog';
 
 // A teacher who opens another address (e.g. after logging in) is taken to the front page.
 // Pages that can be opened from a link, e.g. a notification, must be listed here.
@@ -49,6 +50,7 @@ const TEACHER_PATHS = [
     '/review',
     '/settings',
     '/users',
+    '/activity',
     '/pending',
     '/themes',
     '/projects',
@@ -340,6 +342,19 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <RequireTeacherRole allow="admin"><StaffManagement /></RequireTeacherRole>
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/activity"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <RequireTeacherRole allow="admin"><AdminActivityLog /></RequireTeacherRole>
                             </AppLayout>
                         }
                     />
