@@ -12,7 +12,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAlerts } from '@/context/use-alerts';
-import { addDays, dateInputValue, formatMinutes, startOfDay, startOfMonth, startOfWeek, worktimeSummary } from '@/lib/worktime';
+import { addDays, dateInputValue, entryTargetKey, entryTargetName, formatMinutes, startOfDay, startOfMonth, startOfWeek, worktimeSummary } from '@/lib/worktime';
+import { richTextPreview } from '@/lib/rich-text';
 import { GET_WORKTIME_ENTRIES, GET_WORKTIME_REMINDERS, SET_WORKTIME_REMINDER_DAYS } from '@/graphql/Worktime';
 
 type Period = 'week' | 'month' | 'all' | 'custom';
@@ -24,6 +25,8 @@ interface Entry {
   description: string | null;
   durationMinutes: number;
   project: { id: string; name: string | null } | null;
+  /** A workday of an internship; the description is the diary text (HTML). */
+  internship?: { id: string; workplaceName: string | null } | null;
 }
 
 interface Reminder {
@@ -121,12 +124,12 @@ const StudentWorktime = ({ studentId }: { studentId: string }) => {
   );
 
   const periodEntries = useMemo(() => data?.worktimeEntries?.entries ?? [], [data]);
-  // The project choices are the projects with entries in the period.
+  // The choices are the projects and internships with entries in the period.
   const projects = worktimeSummary(periodEntries).filter(row => row.key !== GENERAL);
   const words = search.toLocaleLowerCase('fi').split(/\s+/).filter(Boolean);
   const entries = periodEntries.filter(entry =>
-    (project === ALL || (project === GENERAL ? entry.project === null : String(entry.project?.id) === project))
-    && words.every(word => (entry.description ?? '').toLocaleLowerCase('fi').includes(word)));
+    (project === ALL || entryTargetKey(entry) === project)
+    && words.every(word => richTextPreview(entry.description).toLocaleLowerCase('fi').includes(word)));
   const summary = worktimeSummary(entries);
   const total = summary.reduce((sum, row) => sum + row.minutes, 0);
 
@@ -227,8 +230,8 @@ const StudentWorktime = ({ studentId }: { studentId: string }) => {
                       <TableCell className="tabular-nums">{date(entry.startDate)}</TableCell>
                       <TableCell className="tabular-nums">{time(entry.startDate)}–{time(entry.endDate)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatMinutes(entry.durationMinutes)}</TableCell>
-                      <TableCell>{entry.project?.name ?? <span className="text-muted-foreground">Yleinen opiskelu</span>}</TableCell>
-                      <TableCell className="whitespace-normal">{entry.description}</TableCell>
+                      <TableCell>{entry.project || entry.internship ? entryTargetName(entry) : <span className="text-muted-foreground">Yleinen opiskelu</span>}</TableCell>
+                      <TableCell className="whitespace-normal">{richTextPreview(entry.description)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
-import { Info } from "lucide-react";
+import { Info, NotebookPen } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import DataTable, { type TableHeaderCell } from "@/components/common/data-table";
@@ -56,6 +57,7 @@ const headerCells: readonly TableHeaderCell[] = [
 
 const StudentInternships: React.FC = () => {
   const { data, loading, error } = useQuery(GET_MY_INTERNSHIPS, { fetchPolicy: "network-only" });
+  const navigate = useNavigate();
   const [infoOpen, setInfoOpen] = useState(false);
   const [selected, setSelected] = useState<ParsedRow | null>(null);
 
@@ -88,7 +90,7 @@ const StudentInternships: React.FC = () => {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold">Harjoittelujaksot</h1>
         <p className="text-sm text-muted-foreground">
-          Näet tässä omat harjoittelujaksosi. Lisäys ja muokkaus tapahtuu opettajan kautta.
+          Näet tässä omat harjoittelujaksosi. Kirjaa työpäiväsi harjoittelujakson työpäiväkirjaan. Jaksot lisää opettaja.
         </p>
       </div>
 
@@ -104,7 +106,11 @@ const StudentInternships: React.FC = () => {
             ) : (
               tableRows.map((internship) => (
                 <TableRow key={internship.id}>
-                  <TableCell>{internship.workplace?.name ?? ""}</TableCell>
+                  <TableCell>
+                    <Link to={`/studentdashboard/internships/${internship.id}`} className="font-medium underline-offset-4 hover:underline">
+                      {internship.workplace?.name ?? "Harjoittelu"}
+                    </Link>
+                  </TableCell>
                   <TableCell className={WIDE_ONLY}>{getFullName(internship.workplace?.jobSupervisor)}</TableCell>
                   <TableCell className={WIDE_ONLY}>{internship.qualificationUnit?.name ?? ""}</TableCell>
                   <TableCell className={WIDE_ONLY}>{internship.info ?? ""}</TableCell>
@@ -120,7 +126,10 @@ const StudentInternships: React.FC = () => {
                         { label: "Aika", value: [internship.startDate, internship.endDate].filter(Boolean).join(" – ") },
                         { label: "Info", value: internship.info },
                       ]}
-                      actions={[{ label: "Tiedot", icon: <Info />, onClick: () => { setSelected(internship); setInfoOpen(true); } }]}
+                      actions={[
+                        { label: "Työpäiväkirja", icon: <NotebookPen />, onClick: () => navigate(`/studentdashboard/internships/${internship.id}`) },
+                        { label: "Tiedot", icon: <Info />, onClick: () => { setSelected(internship); setInfoOpen(true); } },
+                      ]}
                     />
                   </TableCell>
                 </TableRow>

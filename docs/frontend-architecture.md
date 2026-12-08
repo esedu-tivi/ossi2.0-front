@@ -82,6 +82,15 @@ User setup state is fetched with GraphQL query `USER_SETUP`.
 - `src/styles/` style objects
 - `src/css/` CSS modules/files
 
+## Internship Diary (työpäiväkirja)
+
+A workday of an internship is a worktime entry with `internshipId`; its description is the diary text, written with the Plate editor and stored as HTML.
+
+- Student: `/studentdashboard/internships/:id` ([StudentInternshipDiary.tsx](../src/components/Routes/studentDashboard/StudentInternshipDiary.tsx)) writes, edits and removes workdays and sees the job supervisor's comments.
+- Teacher: the "Työpäiväkirja" action of a student's internship opens [InternshipDiaryDialog.tsx](../src/components/InternshipDiary/InternshipDiaryDialog.tsx) to read the diary.
+- Job supervisor: `/supervisor` lists their students' internships, and `/supervisor/internships/:id` ([SupervisorInternship.tsx](../src/components/JobSupervisorAccess/SupervisorInternship.tsx)) shows the diary and lets them comment. They change and remove only their own comments.
+- All three use [DiaryWorkdays.tsx](../src/components/InternshipDiary/DiaryWorkdays.tsx). Other worktime views show a workday as "Harjoittelu: <työpaikka>", with the diary text as one line of plain text (`richTextPreview`).
+
 ## Known Constraints
 
 - GraphQL endpoint comes from `VITE_GRAPHQL_URL` with fallback `/graphql`.

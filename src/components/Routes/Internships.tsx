@@ -11,7 +11,8 @@ import { convertDateForForm } from "../../utils/convertDateForForm";
 import { Internship, Student } from "../../types";
 import { EDIT_INTERNSHIP } from "../../graphql/EditInternship";
 import { useAlerts } from "../../context/use-alerts";
-import { Plus, Pencil, Info, Trash2, Mail } from "lucide-react";
+import { Plus, Pencil, Info, Trash2, Mail, NotebookPen } from "lucide-react";
+import InternshipDiaryDialog from "@/components/InternshipDiary/InternshipDiaryDialog";
 import { useJobSupervisorAccess } from "@/hooks/useJobSupervisorAccess";
 import AppDialog from "@/components/common/app-dialog";
 import { convertDateToString } from "../../utils/convertDateToString";
@@ -193,6 +194,7 @@ const Internships = ({ student }: { student: Student }) => {
   const [internships, setInternships] = useState<ParsedInternships[]>([])
   const { confirm, ConfirmDialog } = useConfirmDialog()
   const { sendLink } = useJobSupervisorAccess(confirm)
+  const [diaryInternship, setDiaryInternship] = useState<ParsedInternships | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedWorkplaceId, setSelectedWorkplaceId] = useState<string | null>(null)
   const { addAlert } = useAlerts()
@@ -383,6 +385,7 @@ const Internships = ({ student }: { student: Student }) => {
                     ]}
                     actions={[
                       canReview && { label: "Muokkaa", icon: <Pencil />, onClick: () => handleShowEditForm(internship.id) },
+                      { label: "Työpäiväkirja", icon: <NotebookPen />, iconOnly: true, onClick: () => setDiaryInternship(internship) },
                       { label: "Tiedot", icon: <Info />, onClick: () => { setSelectedInfoInternship(internship); setInfoDialogOpen(true) } },
                       canReview && internship.workplace?.jobSupervisor && { label: "Lähetä linkki ohjaajalle", icon: <Mail />, iconOnly: true, onClick: () => sendLink(internship.workplace!.jobSupervisor!) },
                       canReview && { label: "Poista", icon: <Trash2 />, onClick: () => handleDelete(internship.id) },
@@ -442,6 +445,7 @@ const Internships = ({ student }: { student: Student }) => {
         ) : null}
       </AppDialog>
 
+      <InternshipDiaryDialog studentId={student.id} internship={diaryInternship} onClose={() => setDiaryInternship(null)} />
       <ConfirmDialog />
     </>
   )
