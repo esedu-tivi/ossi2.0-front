@@ -36,6 +36,15 @@ type Response = { success: boolean; message: string | null } | null | undefined;
 
 const shortDate = (value: string | null) => (value ? new Date(value).toLocaleDateString('fi-FI') : '');
 
+/** Which days the student can write workdays for: the days of the internship. */
+function workdayRangeHint(internship: { startDate: string | null; endDate: string | null }) {
+  const { startDate, endDate } = internship;
+  if (startDate && endDate) return `Voit kirjata työpäiviä harjoittelujakson ajalta ${shortDate(startDate)}–${shortDate(endDate)}.`;
+  if (startDate) return `Voit kirjata työpäiviä harjoittelujakson alusta ${shortDate(startDate)} alkaen.`;
+  if (endDate) return `Voit kirjata työpäiviä harjoittelujakson loppuun ${shortDate(endDate)} asti.`;
+  return null;
+}
+
 /** Today, or the nearest day of the internship. */
 function defaultDay(internship: MyInternship | undefined) {
   const today = dateInputValue(new Date());
@@ -157,6 +166,7 @@ export default function StudentInternshipDiary() {
   const supervisor = internship.workplace?.jobSupervisor;
   const minDate = internship.startDate ? dateInputValue(new Date(internship.startDate)) : undefined;
   const maxDate = internship.endDate ? dateInputValue(new Date(internship.endDate)) : undefined;
+  const rangeHint = workdayRangeHint(internship);
 
   return (
     <div className="space-y-4 p-2">
@@ -180,7 +190,8 @@ export default function StudentInternshipDiary() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1">
                 <Label htmlFor="diary-date">Päivä</Label>
-                <Input id="diary-date" type="date" min={minDate} max={maxDate} value={form.date || defaultDay(internship)} onChange={e => set('date', e.target.value)} />
+                <Input id="diary-date" type="date" min={minDate} max={maxDate} value={form.date || defaultDay(internship)} onChange={e => set('date', e.target.value)}
+                  aria-describedby={rangeHint ? 'diary-date-hint' : undefined} />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="diary-start">Aloitus</Label>
@@ -191,6 +202,7 @@ export default function StudentInternshipDiary() {
                 <Input id="diary-end" type="time" value={form.end} onChange={e => set('end', e.target.value)} />
               </div>
             </div>
+            {rangeHint && <p id="diary-date-hint" className="text-sm text-muted-foreground">{rangeHint}</p>}
             <PlateEditor key={formKey} label="Mitä teit työpäivän aikana" height={160} value={form.description} onChange={value => set('description', value)} />
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex flex-wrap gap-2">
