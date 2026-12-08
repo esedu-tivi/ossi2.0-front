@@ -32,8 +32,8 @@ const renderAt = (path: string, element: React.ReactNode) => render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/auth/magic-link/verify" element={element} />
-        <Route path="/tyopaikkaohjaaja" element={path === '/tyopaikkaohjaaja' ? element : <Where />} />
-        <Route path="/tyopaikkaohjaaja/kirjaudu" element={path === '/tyopaikkaohjaaja/kirjaudu' ? element : <Where />} />
+        <Route path="/supervisor" element={path === '/supervisor' ? element : <Where />} />
+        <Route path="/supervisor/login" element={path === '/supervisor/login' ? element : <Where />} />
       </Routes>
     </MemoryRouter>
   </StrictMode>,
@@ -61,7 +61,7 @@ describe('MagicLinkVerify', () => {
 
     renderAt('/auth/magic-link/verify?id=abc&token=secret', <MagicLinkVerify />);
 
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/tyopaikkaohjaaja|'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/supervisor|'));
     expect(verify).toHaveBeenCalledTimes(1);
     expect(verify).toHaveBeenCalledWith({ variables: { id: 'abc', token: 'secret' } });
     expect(getSupervisorToken()).toBe('jwt-link');
@@ -85,7 +85,7 @@ describe('SupervisorLogin', () => {
     vi.mocked(useMutation).mockImplementation(((document: { definitions: { name?: { value: string } }[] }) =>
       [document.definitions[0].name?.value === 'RequestJobSupervisorCode' ? requestCode : verifyCode, { loading: false }]) as never);
 
-    renderAt('/tyopaikkaohjaaja/kirjaudu', <SupervisorLogin />);
+    renderAt('/supervisor/login', <SupervisorLogin />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText('Sähköposti'), 'ohjaaja@yritys.fi');
@@ -96,7 +96,7 @@ describe('SupervisorLogin', () => {
     await user.click(screen.getByRole('button', { name: 'Kirjaudu' }));
 
     expect(verifyCode).toHaveBeenCalledWith({ variables: { email: 'ohjaaja@yritys.fi', code: '123456' } });
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/tyopaikkaohjaaja|'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/supervisor|'));
     expect(getSupervisorToken()).toBe('jwt-code');
   });
 
@@ -106,7 +106,7 @@ describe('SupervisorLogin', () => {
         ? vi.fn().mockResolvedValue({})
         : vi.fn().mockRejectedValue(new Error('Virheellinen tai vanhentunut koodi.')), { loading: false }]) as never);
 
-    renderAt('/tyopaikkaohjaaja/kirjaudu', <SupervisorLogin />);
+    renderAt('/supervisor/login', <SupervisorLogin />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Sähköposti'), 'ohjaaja@yritys.fi');
     await user.click(screen.getByRole('button', { name: 'Lähetä koodi' }));
@@ -120,8 +120,8 @@ describe('SupervisorLogin', () => {
 describe('SupervisorHome', () => {
   it('without a session goes to the login', async () => {
     vi.mocked(useQuery).mockReturnValue({ loading: false } as never);
-    renderAt('/tyopaikkaohjaaja', <SupervisorHome />);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/tyopaikkaohjaaja/kirjaudu|'));
+    renderAt('/supervisor', <SupervisorHome />);
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/supervisor/login|'));
   });
 
   it('shows the session', () => {
@@ -130,7 +130,7 @@ describe('SupervisorHome', () => {
       loading: false,
       data: { jobSupervisorSession: { success: true, session: { id: '5', firstName: 'Maija', lastName: 'Ohjaaja', email: 'm@y.fi', expiresAt: '2026-12-15T10:00:00Z' } } },
     } as never);
-    renderAt('/tyopaikkaohjaaja', <SupervisorHome />);
+    renderAt('/supervisor', <SupervisorHome />);
     expect(screen.getByText('Hei Maija Ohjaaja')).toBeInTheDocument();
     expect(screen.getByText(/Kirjautumisesi on voimassa 15\.12\.2026/)).toBeInTheDocument();
   });
@@ -138,8 +138,8 @@ describe('SupervisorHome', () => {
   it('a session ended on the server clears the token and asks for a new code', async () => {
     saveSupervisorSession('jwt-1', inAWeek());
     vi.mocked(useQuery).mockReturnValue({ loading: false, data: { jobSupervisorSession: { success: false, status: 401 } } } as never);
-    renderAt('/tyopaikkaohjaaja', <SupervisorHome />);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/^\/tyopaikkaohjaaja\/kirjaudu\|Kirjautumisesi on päättynyt/));
+    renderAt('/supervisor', <SupervisorHome />);
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/^\/supervisor\/login\|Kirjautumisesi on päättynyt/));
     expect(getSupervisorToken()).toBeNull();
   });
 });

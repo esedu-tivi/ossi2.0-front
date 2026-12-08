@@ -13,8 +13,8 @@ import {
 const routeTitles: Record<string, string> = {
   '/teacherdashboard': 'Etusivu',
   '/studentdashboard': 'Etusivu',
-  '/studentdashboard/opinnot': 'Omat opinnot',
-  '/studentdashboard/harjoittelujaksot': 'Harjoittelujaksot',
+  '/studentdashboard/studies': 'Omat opinnot',
+  '/studentdashboard/internships': 'Harjoittelujaksot',
   '/teacherprojects': 'Projektit',
   '/qualificationunitparts': 'Teemat',
   '/workplaces': 'Työpaikat',

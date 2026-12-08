@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Routes, Route, useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, Outlet, Navigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { useAuth } from './utils/auth-context';
 import { USER_SETUP } from './graphql/UserSetup';
@@ -41,6 +41,7 @@ import SupervisorLayout from './components/JobSupervisorAccess/SupervisorLayout'
 import MagicLinkVerify from './components/JobSupervisorAccess/MagicLinkVerify';
 import SupervisorLogin from './components/JobSupervisorAccess/SupervisorLogin';
 import SupervisorHome from './components/JobSupervisorAccess/SupervisorHome';
+import { SUPERVISOR_HOME, SUPERVISOR_LOGIN } from './components/JobSupervisorAccess/supervisor-paths';
 
 // A teacher who opens another address (e.g. after logging in) is taken to the front page.
 // Pages that can be opened from a link, e.g. a notification, must be listed here.
@@ -62,7 +63,7 @@ const TEACHER_PATHS = [
 
 // Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
 // student who opens one is not taken to their own front page.
-const SUPERVISOR_PATHS = ['/tyopaikkaohjaaja', '/auth/magic-link'];
+const SUPERVISOR_PATHS = [SUPERVISOR_HOME, '/auth/magic-link'];
 
 const App = () => {
     const { isAuthenticated, role } = useAuth();
@@ -140,8 +141,8 @@ const App = () => {
 
             <Route element={<SupervisorLayout />}>
                 <Route path="/auth/magic-link/verify" element={<MagicLinkVerify />} />
-                <Route path="/tyopaikkaohjaaja" element={<SupervisorHome />} />
-                <Route path="/tyopaikkaohjaaja/kirjaudu" element={<SupervisorLogin />} />
+                <Route path={SUPERVISOR_HOME} element={<SupervisorHome />} />
+                <Route path={SUPERVISOR_LOGIN} element={<SupervisorLogin />} />
             </Route>
 
             <Route
@@ -179,8 +180,11 @@ const App = () => {
                 }
             >
                 <Route index element={<StudentDashboard />} />
-                <Route path="harjoittelujaksot" element={<StudentInternships />} />
-                <Route path="opinnot" element={<StudentStudies />} />
+                <Route path="internships" element={<StudentInternships />} />
+                <Route path="studies" element={<StudentStudies />} />
+                {/* The former Finnish addresses, e.g. in bookmarks */}
+                <Route path="harjoittelujaksot" element={<Navigate to="/studentdashboard/internships" replace />} />
+                <Route path="opinnot" element={<Navigate to="/studentdashboard/studies" replace />} />
                 <Route path="themes/:id" element={<StudentThemePage />} />
                 <Route path="projects/:id" element={<StudentProjectPage />} />
             </Route>

@@ -41,6 +41,6 @@ describe('Login', () => {
 
   it('links job supervisors to the code login', () => {
     render(<MemoryRouter><Login /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: /Kirjaudu sähköpostiin tulevalla koodilla/ })).toHaveAttribute('href', '/tyopaikkaohjaaja/kirjaudu');
+    expect(screen.getByRole('link', { name: /Kirjaudu sähköpostiin tulevalla koodilla/ })).toHaveAttribute('href', '/supervisor/login');
   });
 });

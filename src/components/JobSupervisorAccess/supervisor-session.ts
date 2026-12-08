@@ -7,8 +7,7 @@ import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 const TOKEN_KEY = 'ossi.jobSupervisorToken';
 const EXPIRES_KEY = 'ossi.jobSupervisorExpiresAt';
 
-export const SUPERVISOR_HOME = '/tyopaikkaohjaaja';
-export const SUPERVISOR_LOGIN = '/tyopaikkaohjaaja/kirjaudu';
+export { SUPERVISOR_HOME, SUPERVISOR_LOGIN } from './supervisor-paths';
 
 export function saveSupervisorSession(jwt: string, expiresAt: string) {
   localStorage.setItem(TOKEN_KEY, jwt);
