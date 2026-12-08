@@ -49,6 +49,12 @@ export const GET_WORKTIME_REMINDERS = gql`
         lastEntryAt
         weekdaysWithoutWorktime
       }
+      internships {
+        internshipId
+        workplaceName
+        lastEntryAt
+        weekdaysWithoutWorktime
+      }
     }
   }
 `;

@@ -70,3 +70,17 @@ export const daysAgo = (date: Date, now = new Date()) => {
   const days = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86_400_000);
   return new Intl.RelativeTimeFormat('fi', { numeric: 'auto' }).format(-days, 'day');
 };
+
+/** An internship going on without workdays written (worktimeReminders.internships). */
+export interface InternshipReminder {
+  internshipId: string;
+  workplaceName: string | null;
+  lastEntryAt: string | null;
+  weekdaysWithoutWorktime: number;
+}
+
+export const internshipReminderText = (reminder: InternshipReminder) => {
+  const where = reminder.workplaceName ? `Harjoittelujaksoon (${reminder.workplaceName})` : 'Harjoittelujaksoon';
+  const days = reminder.weekdaysWithoutWorktime;
+  return `${where} ei ole kirjattu työpäiviä ${days} arkipäivään.`;
+};

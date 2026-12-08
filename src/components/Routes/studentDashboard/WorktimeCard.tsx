@@ -1,9 +1,10 @@
 // Worktime on the student's front page (issue #47): the open projects, a reminder of open
-// projects without worktime, a quick entry for a project or general study time, and
+// projects and internships without worktime, a quick entry for a project or general study time, and
 // today's entries with the day's and week's totals.
 
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
+import { Link } from 'react-router-dom';
 import { Clock, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAlerts } from '@/context/use-alerts';
-import { addDays, dateInputValue, entryTargetName, formatMinutes, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
+import { addDays, dateInputValue, entryTargetName, formatMinutes, internshipReminderText, type InternshipReminder, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
 import { richTextPreview } from '@/lib/rich-text';
 import { isEditableStatus } from '@/lib/project-status';
 import { ProjectStatus, StudentProject } from '@/types';
@@ -75,7 +76,7 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
     skip: !studentId,
     fetchPolicy: 'cache-and-network',
   });
-  const { data: reminderData } = useQuery<{ worktimeReminders: { projects: Reminder[] | null } | null }>(GET_WORKTIME_REMINDERS, {
+  const { data: reminderData } = useQuery<{ worktimeReminders: { projects: Reminder[] | null; internships?: InternshipReminder[] | null } | null }>(GET_WORKTIME_REMINDERS, {
     variables: { studentId },
     skip: !studentId,
     fetchPolicy: 'cache-and-network',
@@ -90,6 +91,7 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
   const todayEntries = weekEntries.filter(entry => new Date(entry.startDate) >= week.today).reverse();
   const total = (entries: Entry[]) => entries.reduce((sum, entry) => sum + entry.durationMinutes, 0);
   const reminders = reminderData?.worktimeReminders?.projects ?? [];
+  const internshipReminders = reminderData?.worktimeReminders?.internships ?? [];
   // Entries of a returned or accepted project cannot be changed; general study time can.
   const statusOf = new Map(projects.map(p => [String(p.parentProject.id), p.projectStatus]));
   const canDelete = (entry: Entry) => !entry.project || isEditableStatus(statusOf.get(String(entry.project.id)));
@@ -150,7 +152,7 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
           {needingCorrections > 0 && <span className="font-medium text-amber-800"> {needingCorrections} odottaa korjauksia.</span>}
         </p>
 
-        {reminders.length > 0 && (
+        {(reminders.length > 0 || internshipReminders.length > 0) && (
           <ul role="status" className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
             {reminders.map(reminder => (
               <li key={reminder.projectId} className="flex flex-wrap items-center justify-between gap-2">
@@ -160,6 +162,17 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
                 </span>
                 <Button size="sm" variant="outline" className="bg-background" onClick={() => set('project', String(reminder.projectId))}>
                   Kirjaa aikaa
+                </Button>
+              </li>
+            ))}
+            {internshipReminders.map(reminder => (
+              <li key={`internship-${reminder.internshipId}`} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <TriangleAlert className="h-4 w-4 shrink-0" />
+                  <span>{internshipReminderText(reminder)}</span>
+                </span>
+                <Button size="sm" variant="outline" className="bg-background" asChild>
+                  <Link to={`/studentdashboard/internships/${reminder.internshipId}`}>Kirjaa työpäivä</Link>
                 </Button>
               </li>
             ))}

@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAlerts } from '@/context/use-alerts';
-import { addDays, dateInputValue, entryTargetKey, entryTargetName, formatMinutes, startOfDay, startOfMonth, startOfWeek, worktimeSummary } from '@/lib/worktime';
+import { addDays, dateInputValue, entryTargetKey, entryTargetName, formatMinutes, internshipReminderText, startOfDay, startOfMonth, startOfWeek, worktimeSummary, type InternshipReminder } from '@/lib/worktime';
 import { richTextPreview } from '@/lib/rich-text';
 import { GET_WORKTIME_ENTRIES, GET_WORKTIME_REMINDERS, SET_WORKTIME_REMINDER_DAYS } from '@/graphql/Worktime';
 
@@ -57,7 +57,7 @@ function periodRange(period: Period, from: string, to: string) {
 
 const ReminderSetting = ({ studentId }: { studentId: string }) => {
   const { addAlert } = useAlerts();
-  const { data } = useQuery<{ worktimeReminders: { reminderDays: number | null; projects: Reminder[] | null } | null }>(
+  const { data } = useQuery<{ worktimeReminders: { reminderDays: number | null; projects: Reminder[] | null; internships?: InternshipReminder[] | null } | null }>(
     GET_WORKTIME_REMINDERS, { variables: { studentId }, fetchPolicy: 'cache-and-network' });
   const [save, { loading: saving }] = useMutation<{ setWorktimeReminderDays: { success: boolean; message: string | null } | null }>(
     SET_WORKTIME_REMINDER_DAYS, { refetchQueries: [GET_WORKTIME_REMINDERS] });
@@ -66,6 +66,7 @@ const ReminderSetting = ({ studentId }: { studentId: string }) => {
   useEffect(() => setDays(current > 0 ? String(current) : ''), [current]);
 
   const reminders = data?.worktimeReminders?.projects ?? [];
+  const internshipReminders = data?.worktimeReminders?.internships ?? [];
 
   const submit = async (value: number | null) => {
     if (value !== null && (!Number.isInteger(value) || value < 1 || value > 30)) {
@@ -93,12 +94,18 @@ const ReminderSetting = ({ studentId }: { studentId: string }) => {
           {current > 0 ? `Opiskelija saa muistutuksen, kun avoimeen projektiin ei ole kirjattu työaikaa ${current} arkipäivään.` : 'Muistutus ei ole käytössä tällä opiskelijalla.'}
         </p>
       </form>
-      {reminders.length > 0 && (
+      {(reminders.length > 0 || internshipReminders.length > 0) && (
         <ul role="status" className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
           {reminders.map(reminder => (
             <li key={reminder.projectId} className="flex items-center gap-2">
               <TriangleAlert className="h-4 w-4 shrink-0" />
               <span>Projektiin <strong>{reminder.name}</strong> ei ole kirjattu työaikaa {reminder.weekdaysWithoutWorktime} arkipäivään.</span>
+            </li>
+          ))}
+          {internshipReminders.map(reminder => (
+            <li key={`internship-${reminder.internshipId}`} className="flex items-center gap-2">
+              <TriangleAlert className="h-4 w-4 shrink-0" />
+              <span>{internshipReminderText(reminder)}</span>
             </li>
           ))}
         </ul>
