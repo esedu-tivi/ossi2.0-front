@@ -38,14 +38,26 @@ export const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.ge
 export interface SummaryEntry {
   durationMinutes: number;
   project: { id: string | number; name: string | null } | null;
+  /** A workday of an internship (työpäiväkirja). */
+  internship?: { id: string | number; workplaceName: string | null } | null;
 }
 
-/** Minutes per project and for general study time (key "general"), the largest first. */
+/** What an entry is for: the project, the internship, or general study time. */
+export const entryTargetName = (entry: Pick<SummaryEntry, 'project' | 'internship'>) =>
+  entry.project ? entry.project.name ?? 'Nimetön projekti'
+    : entry.internship ? `Harjoittelu${entry.internship.workplaceName ? `: ${entry.internship.workplaceName}` : ''}`
+      : 'Yleinen opiskelu';
+
+/** The key of what an entry is for, as in worktimeSummary. */
+export const entryTargetKey = (entry: Pick<SummaryEntry, 'project' | 'internship'>) =>
+  entry.project ? String(entry.project.id) : entry.internship ? `internship:${entry.internship.id}` : 'general';
+
+/** Minutes per project, per internship (key "internship:<id>") and for general study time (key "general"), the largest first. */
 export function worktimeSummary(entries: SummaryEntry[]) {
   const rows = new Map<string, { key: string; name: string; minutes: number }>();
   for (const entry of entries) {
-    const key = entry.project ? String(entry.project.id) : 'general';
-    const name = entry.project ? entry.project.name ?? 'Nimetön projekti' : 'Yleinen opiskelu';
+    const key = entryTargetKey(entry);
+    const name = entryTargetName(entry);
     const row = rows.get(key) ?? { key, name, minutes: 0 };
     row.minutes += entry.durationMinutes;
     rows.set(key, row);

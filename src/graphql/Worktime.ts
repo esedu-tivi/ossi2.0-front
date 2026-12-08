@@ -2,8 +2,8 @@ import { gql } from '@apollo/client';
 
 /** A student's worktime entries, general study time included (newest first). */
 export const GET_WORKTIME_ENTRIES = gql`
-  query WorktimeEntries($studentId: ID!, $from: DateTime, $to: DateTime, $projectId: ID, $general: Boolean) {
-    worktimeEntries(studentId: $studentId, from: $from, to: $to, projectId: $projectId, general: $general) {
+  query WorktimeEntries($studentId: ID!, $from: DateTime, $to: DateTime, $projectId: ID, $general: Boolean, $internshipId: ID) {
+    worktimeEntries(studentId: $studentId, from: $from, to: $to, projectId: $projectId, general: $general, internshipId: $internshipId) {
       success
       message
       totalMinutes
@@ -16,6 +16,21 @@ export const GET_WORKTIME_ENTRIES = gql`
         project {
           id
           name
+        }
+        internship {
+          id
+          workplaceName
+        }
+        comments {
+          id
+          content
+          createdAt
+          updatedAt
+          author {
+            id
+            firstName
+            lastName
+          }
         }
       }
     }

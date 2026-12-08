@@ -44,6 +44,9 @@ export const ACTION_LABEL: Record<string, string> = {
   STAFF_RESTORE: 'Tunnus palautettiin',
   PROJECT_VIEW: 'Avasi projektin',
   THEME_VIEW: 'Avasi teeman',
+  JOB_SUPERVISOR_LINK_SENT: 'Lähetti työpaikkaohjaajalle kirjautumislinkin',
+  JOB_SUPERVISOR_ACCESS_REVOKE: 'Katkaisi työpaikkaohjaajan kirjautumiset',
+  INTERNSHIP_VIEW: 'Työpaikkaohjaaja avasi harjoittelujakson',
 };
 
 export const actionLabel = (action: string) => ACTION_LABEL[action] ?? action;
@@ -56,6 +59,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'TEAM_JOIN,TEAM_LEAVE', label: 'Ryhmätyöt' },
   { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE', label: 'Osaamiset ja HOKS' },
   { value: 'PROJECT_VIEW,THEME_VIEW', label: 'Avatut näkymät' },
+  { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
   { value: 'STAFF_APPROVE,STAFF_ROLE_CHANGE,STAFF_ARCHIVE,STAFF_RESTORE', label: 'Henkilökunta', staffOnly: true },
 ];
 

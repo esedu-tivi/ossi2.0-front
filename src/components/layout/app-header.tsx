@@ -28,6 +28,7 @@ function getPageTitle(pathname: string): string {
   }
   // Handle dynamic routes
   if (pathname.startsWith('/review/')) return 'Projektin tarkistus';
+  if (pathname.startsWith('/studentdashboard/internships/')) return 'Työpäiväkirja';
   if (pathname.startsWith('/project/')) return 'Projektin tiedot';
   if (pathname.startsWith('/workplace/')) return 'Työpaikan tiedot';
   if (pathname.startsWith('/studentprojects/')) return 'Projektin tiedot';

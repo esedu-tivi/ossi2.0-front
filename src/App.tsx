@@ -8,6 +8,7 @@ import TeacherDashboard from './components/Routes/teacherDashboard';
 import StudentDashboard from './components/Routes/studentDashboard';
 import StudentInternships from './components/Routes/studentDashboard/StudentInternships';
 import StudentStudies from './components/Routes/studentDashboard/StudentStudies';
+import StudentInternshipDiary from './components/Routes/studentDashboard/StudentInternshipDiary';
 import ProtectedRoute from './ProtectedRoute';
 import Login from './components/Login';
 import TeacherProjectsView from './components/Routes/TeacherProjectsView';
@@ -41,6 +42,7 @@ import SupervisorLayout from './components/JobSupervisorAccess/SupervisorLayout'
 import MagicLinkVerify from './components/JobSupervisorAccess/MagicLinkVerify';
 import SupervisorLogin from './components/JobSupervisorAccess/SupervisorLogin';
 import SupervisorHome from './components/JobSupervisorAccess/SupervisorHome';
+import SupervisorInternship from './components/JobSupervisorAccess/SupervisorInternship';
 import { SUPERVISOR_HOME, SUPERVISOR_LOGIN } from './components/JobSupervisorAccess/supervisor-paths';
 
 // A teacher who opens another address (e.g. after logging in) is taken to the front page.
@@ -142,6 +144,7 @@ const App = () => {
             <Route element={<SupervisorLayout />}>
                 <Route path="/auth/magic-link/verify" element={<MagicLinkVerify />} />
                 <Route path={SUPERVISOR_HOME} element={<SupervisorHome />} />
+                <Route path={`${SUPERVISOR_HOME}/internships/:id`} element={<SupervisorInternship />} />
                 <Route path={SUPERVISOR_LOGIN} element={<SupervisorLogin />} />
             </Route>
 
@@ -181,6 +184,7 @@ const App = () => {
             >
                 <Route index element={<StudentDashboard />} />
                 <Route path="internships" element={<StudentInternships />} />
+                <Route path="internships/:id" element={<StudentInternshipDiary />} />
                 <Route path="studies" element={<StudentStudies />} />
                 {/* The former Finnish addresses, e.g. in bookmarks */}
                 <Route path="harjoittelujaksot" element={<Navigate to="/studentdashboard/internships" replace />} />

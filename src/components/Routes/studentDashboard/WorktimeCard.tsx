@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAlerts } from '@/context/use-alerts';
-import { addDays, dateInputValue, formatMinutes, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
+import { addDays, dateInputValue, entryTargetName, formatMinutes, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
+import { richTextPreview } from '@/lib/rich-text';
 import { isEditableStatus } from '@/lib/project-status';
 import { ProjectStatus, StudentProject } from '@/types';
 import { CREATE_WORKTIME_ENTRY } from '@/graphql/CreateWorktimeEntry';
@@ -29,6 +30,8 @@ interface Entry {
   description: string | null;
   durationMinutes: number;
   project: { id: string; name: string | null } | null;
+  /** A workday of an internship; the description is the diary text (HTML). */
+  internship?: { id: string; workplaceName: string | null } | null;
 }
 
 interface Reminder {
@@ -216,8 +219,8 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
                   <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
                     <span className="shrink-0 tabular-nums sm:w-24">{time(entry.startDate)}–{time(entry.endDate)}</span>
                     <span className="order-last min-w-0 basis-full sm:order-none sm:basis-auto sm:flex-1">
-                      <span className="font-medium">{entry.project?.name ?? 'Yleinen opiskelu'}</span>
-                      {entry.description && <span className="text-muted-foreground"> · {entry.description}</span>}
+                      <span className="font-medium">{entryTargetName(entry)}</span>
+                      {entry.description && <span className="text-muted-foreground"> · {richTextPreview(entry.description)}</span>}
                     </span>
                     <span className="ml-auto shrink-0 tabular-nums text-muted-foreground sm:ml-0">{formatMinutes(entry.durationMinutes)}</span>
                     {canDelete(entry)
