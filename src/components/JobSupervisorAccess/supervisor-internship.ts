@@ -11,6 +11,8 @@ export interface SupervisorInternshipSummary {
   qualificationUnit: { id: string; name: string } | null;
   totalMinutes: number;
   workdayCount: number;
+  /** Workdays not approved or rejected yet. */
+  unreviewedCount: number;
   lastEntryAt: string | null;
 }
 

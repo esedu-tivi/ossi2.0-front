@@ -15,6 +15,7 @@ import { useAlerts } from '@/context/use-alerts';
 import { addDays, dateInputValue, entryTargetName, formatMinutes, internshipReminderText, type InternshipReminder, startOfDay, startOfWeek, timeInputValue } from '@/lib/worktime';
 import { richTextPreview } from '@/lib/rich-text';
 import { isEditableStatus } from '@/lib/project-status';
+import { isWorkdayLocked } from '@/components/InternshipDiary/diary-types';
 import { ProjectStatus, StudentProject } from '@/types';
 import { CREATE_WORKTIME_ENTRY } from '@/graphql/CreateWorktimeEntry';
 import { DELETE_WORKTIME_ENTRY } from '@/graphql/DeleteWorktimeEntry';
@@ -33,6 +34,8 @@ interface Entry {
   project: { id: string; name: string | null } | null;
   /** A workday of an internship; the description is the diary text (HTML). */
   internship?: { id: string; workplaceName: string | null } | null;
+  /** The job supervisor's decision on a workday; an approved one cannot be removed. */
+  reviewStatus?: 'APPROVED' | 'REJECTED' | null;
 }
 
 interface Reminder {
@@ -94,7 +97,8 @@ const WorktimeCard: React.FC<{ studentId: number; projects: StudentProject[] }> 
   const internshipReminders = reminderData?.worktimeReminders?.internships ?? [];
   // Entries of a returned or accepted project cannot be changed; general study time can.
   const statusOf = new Map(projects.map(p => [String(p.parentProject.id), p.projectStatus]));
-  const canDelete = (entry: Entry) => !entry.project || isEditableStatus(statusOf.get(String(entry.project.id)));
+  const canDelete = (entry: Entry) =>
+    !isWorkdayLocked(entry) && (!entry.project || isEditableStatus(statusOf.get(String(entry.project.id))));
 
   const set = (field: keyof typeof form, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 

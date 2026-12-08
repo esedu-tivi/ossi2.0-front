@@ -69,6 +69,9 @@ export default function SupervisorHome() {
                           Työpäiviä <strong className="text-foreground">{internship.workdayCount}</strong>
                           {' · '}Yhteensä <strong className="text-foreground">{formatMinutes(internship.totalMinutes)}</strong>
                           {internship.lastEntryAt && <> · Viimeisin {shortDate(internship.lastEntryAt)}</>}
+                          {internship.unreviewedCount > 0 && (
+                            <> · <strong className="text-amber-800">{internship.unreviewedCount} odottaa hyväksyntää</strong></>
+                          )}
                         </p>
                         <Button asChild>
                           <Link to={`${SUPERVISOR_HOME}/internships/${internship.id}`}>

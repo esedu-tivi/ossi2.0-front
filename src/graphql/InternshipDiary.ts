@@ -1,7 +1,7 @@
 // The internship diary (työpäiväkirja). A workday is a worktime entry of the internship;
 // the student writes it with CREATE_WORKTIME_ENTRY (internshipId) and reads the workdays
 // with GET_WORKTIME_ENTRIES (internshipId). The job supervisor sees their students'
-// internships and comments on the workdays.
+// internships, comments on the workdays and approves or rejects them.
 import { gql } from '@apollo/client';
 
 const COMMENT_FIELDS = `
@@ -27,6 +27,7 @@ const INTERNSHIP_FIELDS = `
   qualificationUnit { id name }
   totalMinutes
   workdayCount
+  unreviewedCount
   lastEntryAt
 `;
 
@@ -57,6 +58,13 @@ export const SUPERVISOR_INTERNSHIP = gql`
           endDate
           description
           durationMinutes
+          reviewStatus
+          reviewedAt
+          reviewedBy {
+            id
+            firstName
+            lastName
+          }
           comments {
             ${COMMENT_FIELDS}
           }
@@ -98,6 +106,46 @@ export const DELETE_DIARY_COMMENT = gql`
       status
       success
       message
+    }
+  }
+`;
+
+const WORKDAY_FIELDS = `
+  id
+  startDate
+  endDate
+  description
+  durationMinutes
+  reviewStatus
+  reviewedAt
+  reviewedBy { id firstName lastName }
+  comments {
+    ${COMMENT_FIELDS}
+  }
+`;
+
+/** Approves or rejects a workday, or undoes the decision with a null status. A rejection needs a comment. */
+export const REVIEW_WORKDAY = gql`
+  mutation ReviewWorkday($internshipId: ID!, $entryId: ID!, $status: WorkdayReviewStatus, $comment: String) {
+    reviewWorkday(internshipId: $internshipId, entryId: $entryId, status: $status, comment: $comment) {
+      status
+      success
+      message
+      entry {
+        ${WORKDAY_FIELDS}
+      }
+    }
+  }
+`;
+
+/** Approves the workdays as the student wrote them: those of entryIds still unreviewed. */
+export const APPROVE_WORKDAYS = gql`
+  mutation ApproveWorkdays($internshipId: ID!, $entryIds: [ID!]!) {
+    approveWorkdays(internshipId: $internshipId, entryIds: $entryIds) {
+      status
+      success
+      message
+      approved
     }
   }
 `;

@@ -23,7 +23,7 @@ vi.mock('@/components/common/plate-editor', () => ({
   ),
 }));
 
-import DiaryWorkdays from '../DiaryWorkdays';
+import DiaryWorkdays, { DiarySummary } from '../DiaryWorkdays';
 import WorktimeCard from '@/components/Routes/studentDashboard/WorktimeCard';
 import StudentInternshipDiary from '@/components/Routes/studentDashboard/StudentInternshipDiary';
 import SupervisorHome from '@/components/JobSupervisorAccess/SupervisorHome';
@@ -97,6 +97,18 @@ describe('DiaryWorkdays', () => {
     const comments = screen.getByRole('list', { name: 'Ohjaajan kommentit' });
     expect(within(comments).getByText(/Maija Ohjaaja/)).toBeInTheDocument();
     expect(within(comments).getByText('Hienoa työtä!')).toBeInTheDocument();
+  });
+
+  it('shows the job supervisor\'s decision on each workday and the totals', () => {
+    const approved = { ...workday('1'), reviewStatus: 'APPROVED' as const, reviewedAt: '2026-12-08T10:00:00Z', reviewedBy: { id: '7', firstName: 'Maija', lastName: 'Ohjaaja' } };
+    const rejected = { ...workday('2'), reviewStatus: 'REJECTED' as const };
+    const waiting = workday('3');
+    render(<MemoryRouter><DiarySummary workdays={[approved, rejected, waiting]} /><DiaryWorkdays workdays={[approved, rejected, waiting]} /></MemoryRouter>);
+    const [first, second, third] = within(screen.getByRole('list', { name: 'Työpäivät' })).getAllByRole('listitem').filter(item => item.parentElement?.tagName === 'OL');
+    expect(first).toHaveTextContent('Hyväksytty(Maija Ohjaaja 8.12.2026)');
+    expect(second).toHaveTextContent('Hylätty');
+    expect(third).toHaveTextContent('Odottaa hyväksyntää');
+    expect(screen.getByText(/Hyväksytty/, { selector: 'p' })).toHaveTextContent('Hyväksytty 1 · Odottaa 1 · Hylätty 1');
   });
 
   it('tells when there are no workdays', () => {
@@ -177,6 +189,18 @@ describe('StudentInternshipDiary', () => {
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][0].variables.id).toBe('1');
   });
+
+  it('an approved workday cannot be changed or removed', () => {
+    answerQueries({
+      MyInternships: { myInternships: { success: true, internships: [internship] } },
+      MyStudentId: { me: { user: { id: '42' } } },
+      WorktimeEntries: { worktimeEntries: { success: true, entries: [{ ...workday('1'), reviewStatus: 'APPROVED' }, { ...workday('2'), reviewStatus: 'REJECTED' }] } },
+    });
+    answerMutations({});
+    renderDiary();
+    expect(screen.getAllByRole('button', { name: 'Muokkaa työpäivää' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Poista työpäivä' })).toHaveLength(1);
+  });
 });
 
 describe('job supervisor', () => {
@@ -185,7 +209,7 @@ describe('job supervisor', () => {
     student: { id: '42', firstName: 'Olli', lastName: 'Opiskelija' },
     teacher: { id: '2', firstName: 'Outi', lastName: 'Opettaja', email: 'outi@esedu.fi' },
     workplace: { id: '3', name: 'Yritys Oy' }, qualificationUnit: { id: '1', name: 'Ohjelmointi' },
-    totalMinutes: 480, workdayCount: 1, lastEntryAt: '2026-12-07T06:00:00Z',
+    totalMinutes: 480, workdayCount: 1, unreviewedCount: 1, lastEntryAt: '2026-12-07T06:00:00Z',
   };
   const session = { jobSupervisorSession: { success: true, session: { id: '7', firstName: 'Maija', lastName: 'Ohjaaja', email: 'm@y.fi', expiresAt: '2026-12-15T10:00:00Z' } } };
 
@@ -229,6 +253,63 @@ describe('job supervisor', () => {
     await user.click(screen.getByRole('button', { name: 'Lähetä kommentti' }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ variables: { internshipId: '5', entryId: '1', content: '<p>Hyvä!</p>' } }));
     await waitFor(() => expect(screen.queryByLabelText('Kommentti')).not.toBeInTheDocument());
+  });
+
+  it('shows how many workdays wait for approval', () => {
+    answerQueries({ JobSupervisorSession: session, SupervisorInternships: { supervisorInternships: { success: true, internships: [{ ...summary, unreviewedCount: 2 }] } } });
+    render(<MemoryRouter><SupervisorHome /></MemoryRouter>);
+    expect(screen.getByText('2 odottaa hyväksyntää')).toBeInTheDocument();
+  });
+
+  const reviewed = (status: 'APPROVED' | 'REJECTED' | null) => ({ ...workday('1'), reviewStatus: status, reviewedAt: status && '2026-12-08T10:00:00Z', reviewedBy: status && { id: '7', firstName: 'Maija', lastName: 'Ohjaaja' } });
+  const answerInternship = (entries: object[]) => answerQueries({
+    JobSupervisorSession: session,
+    SupervisorInternship: { supervisorInternship: { success: true, status: 200, internship: { ...summary, entries } } },
+  });
+
+  it('approves a workday, and can undo an approval', async () => {
+    const review = vi.fn().mockResolvedValue({ data: { reviewWorkday: { success: true, status: 200 } } });
+    answerMutations({ ReviewWorkday: review });
+    answerInternship([reviewed(null)]);
+    const { unmount } = renderInternship();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Hyväksy' }));
+    expect(review).toHaveBeenCalledWith({ variables: { internshipId: '5', entryId: '1', status: 'APPROVED', comment: undefined } });
+    unmount();
+
+    answerInternship([reviewed('APPROVED')]);
+    renderInternship();
+    expect(screen.queryByRole('button', { name: 'Hyväksy' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Peru hyväksyntä' }));
+    expect(review).toHaveBeenLastCalledWith({ variables: { internshipId: '5', entryId: '1', status: null, comment: undefined } });
+  });
+
+  it('rejects a workday only with a reason', async () => {
+    const review = vi.fn().mockResolvedValue({ data: { reviewWorkday: { success: true, status: 200 } } });
+    answerMutations({ ReviewWorkday: review });
+    answerInternship([reviewed(null)]);
+    renderInternship();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Hylkää' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää työpäivä' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Kerro, miksi työpäivä hylätään.');
+    expect(review).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Hylkäyksen syy'), '<p>Ajat väärin.</p>');
+    await user.click(screen.getByRole('button', { name: 'Hylkää työpäivä' }));
+    await waitFor(() => expect(review).toHaveBeenCalledWith({ variables: { internshipId: '5', entryId: '1', status: 'REJECTED', comment: '<p>Ajat väärin.</p>' } }));
+    await waitFor(() => expect(screen.queryByLabelText('Hylkäyksen syy')).not.toBeInTheDocument());
+  });
+
+  it('approves all the unreviewed workdays as written', async () => {
+    const approve = vi.fn().mockResolvedValue({ data: { approveWorkdays: { success: true, status: 200, approved: 2 } } });
+    answerMutations({ ApproveWorkdays: approve });
+    answerInternship([{ ...reviewed(null), id: '1' }, { ...reviewed('REJECTED'), id: '2' }, { ...reviewed(null), id: '3' }, { ...reviewed('APPROVED'), id: '4' }]);
+    renderInternship();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Hyväksy kaikki (2)' }));
+    await waitFor(() => expect(approve).toHaveBeenCalledWith({ variables: { internshipId: '5', entryIds: ['1', '3'] } }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Hyväksytty 2 työpäivää.');
   });
 
   it('changes and removes only their own comments', async () => {

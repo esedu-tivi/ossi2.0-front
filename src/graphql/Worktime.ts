@@ -21,6 +21,13 @@ export const GET_WORKTIME_ENTRIES = gql`
           id
           workplaceName
         }
+        reviewStatus
+        reviewedAt
+        reviewedBy {
+          id
+          firstName
+          lastName
+        }
         comments {
           id
           content

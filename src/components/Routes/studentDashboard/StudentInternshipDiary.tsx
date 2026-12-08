@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import PlateEditor from '@/components/common/plate-editor';
 import DiaryWorkdays, { DiarySummary } from '@/components/InternshipDiary/DiaryWorkdays';
-import type { DiaryWorkday } from '@/components/InternshipDiary/diary-types';
+import { isWorkdayLocked, type DiaryWorkday } from '@/components/InternshipDiary/diary-types';
 import { useAlerts } from '@/context/use-alerts';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { hasRichTextContent } from '@/lib/rich-text';
@@ -223,7 +223,7 @@ export default function StudentInternshipDiary() {
           <DiaryWorkdays
             workdays={workdays}
             emptyText="Et ole vielä kirjannut työpäiviä."
-            workdayActions={workday => (
+            workdayActions={workday => !isWorkdayLocked(workday) && (
               <>
                 <Button variant="ghost" size="icon-sm" aria-label="Muokkaa työpäivää" onClick={() => startEdit(workday)}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon-sm" aria-label="Poista työpäivä" onClick={() => remove(workday)}><Trash2 className="h-4 w-4" /></Button>
