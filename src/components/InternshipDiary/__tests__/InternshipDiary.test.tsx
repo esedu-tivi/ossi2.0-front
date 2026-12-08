@@ -24,12 +24,13 @@ vi.mock('@/components/common/plate-editor', () => ({
 }));
 
 import DiaryWorkdays from '../DiaryWorkdays';
+import WorktimeCard from '@/components/Routes/studentDashboard/WorktimeCard';
 import StudentInternshipDiary from '@/components/Routes/studentDashboard/StudentInternshipDiary';
 import SupervisorHome from '@/components/JobSupervisorAccess/SupervisorHome';
 import SupervisorInternship from '@/components/JobSupervisorAccess/SupervisorInternship';
 import { saveSupervisorSession } from '@/components/JobSupervisorAccess/supervisor-session';
 import { richTextPreview } from '@/lib/rich-text';
-import { entryTargetName, worktimeSummary } from '@/lib/worktime';
+import { entryTargetName, internshipReminderText, worktimeSummary } from '@/lib/worktime';
 
 type Doc = { definitions: { name?: { value: string } }[] };
 const opName = (document: unknown) => (document as Doc).definitions[0].name?.value ?? '';
@@ -251,5 +252,33 @@ describe('job supervisor', () => {
     });
     renderInternship();
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/supervisor/login'));
+  });
+});
+
+describe('reminder of workdays not written', () => {
+  const reminder = { internshipId: '6', workplaceName: 'Yritys Oy', lastEntryAt: null, weekdaysWithoutWorktime: 3 };
+
+  it('names the workplace when there is one', () => {
+    expect(internshipReminderText(reminder)).toBe('Harjoittelujaksoon (Yritys Oy) ei ole kirjattu työpäiviä 3 arkipäivään.');
+    expect(internshipReminderText({ ...reminder, workplaceName: null })).toBe('Harjoittelujaksoon ei ole kirjattu työpäiviä 3 arkipäivään.');
+  });
+
+  it('the front page reminds of the internship and opens its diary', async () => {
+    answerQueries({
+      WorktimeReminders: { worktimeReminders: { projects: [], internships: [reminder] } },
+    });
+    answerMutations({});
+    render(
+      <MemoryRouter initialEntries={['/studentdashboard']}>
+        <Routes>
+          <Route path="/studentdashboard" element={<WorktimeCard studentId={1} projects={[]} />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const status = screen.getByRole('status');
+    expect(within(status).getByText(/Harjoittelujaksoon \(Yritys Oy\) ei ole kirjattu työpäiviä 3 arkipäivään/)).toBeInTheDocument();
+    await userEvent.click(within(status).getByRole('link', { name: 'Kirjaa työpäivä' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/studentdashboard/internships/6');
   });
 });
