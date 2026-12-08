@@ -146,6 +146,13 @@ describe('StudentInternshipDiary', () => {
     expect(addAlert).toHaveBeenCalledWith('Työpäivä kirjattu.', 'success');
   });
 
+  it('tells which days a workday can be written for', () => {
+    answerMutations({});
+    renderDiary();
+    const hint = `Voit kirjata työpäiviä harjoittelujakson ajalta ${new Date(internship.startDate).toLocaleDateString('fi-FI')}–${new Date(internship.endDate).toLocaleDateString('fi-FI')}.`;
+    expect(screen.getByLabelText('Päivä')).toHaveAccessibleDescription(hint);
+  });
+
   it('asks for the times and the text before saving', async () => {
     const create = vi.fn();
     answerMutations({ CreateWorktimeEntry: create });
