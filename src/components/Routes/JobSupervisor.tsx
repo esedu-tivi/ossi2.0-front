@@ -2,6 +2,11 @@ import { useParams } from "react-router-dom"
 import BackButton from "@/components/common/back-button"
 import { useQuery } from "@apollo/client"
 import { GET_JOB_SUPERVISOR } from "../../graphql/GetJobSupervisor"
+import { Button } from "@/components/ui/button"
+import { Mail, LogOut } from "lucide-react"
+import { useConfirmDialog } from "@/hooks/useConfirmDialog"
+import { useTeacherRole } from "@/hooks/useTeacherRole"
+import { useJobSupervisorAccess } from "@/hooks/useJobSupervisorAccess"
 
 interface InfoRowProps {
   label: string
@@ -18,6 +23,9 @@ const InfoRow = ({ label, value }: InfoRowProps) => (
 const JobSupervisor = () => {
   const { id } = useParams()
   const { data, loading, error } = useQuery(GET_JOB_SUPERVISOR, { variables: { jobSupervisorId: id } })
+  const { confirm, ConfirmDialog } = useConfirmDialog()
+  const { canReview } = useTeacherRole()
+  const { sendLink, revoke } = useJobSupervisorAccess(confirm)
 
   if (loading) {
     return <p className="p-4">Loading...</p>
@@ -39,7 +47,26 @@ const JobSupervisor = () => {
           <InfoRow label="Puhelinnumero" value={jobSupervisor.phoneNumber} />
           <InfoRow label="Työpaikka" value={jobSupervisor.workplace?.name} />
         </div>
+        {canReview && (
+          <div className="mt-6 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Kirjautumislinkillä ohjaaja näkee ohjaamiensa opiskelijoiden harjoittelujaksot viikon ajan.
+              Sen jälkeen hän voi pyytää sähköpostiinsa uuden koodin.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => sendLink(jobSupervisor)}>
+                <Mail />
+                Lähetä kirjautumislinkki
+              </Button>
+              <Button variant="outline" onClick={() => revoke(jobSupervisor)}>
+                <LogOut />
+                Katkaise kirjautumiset
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
+      <ConfirmDialog />
     </div>
   )
 }

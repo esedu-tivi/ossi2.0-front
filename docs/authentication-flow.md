@@ -292,3 +292,15 @@ Normal application requests do not use the Azure `idToken` directly. The `idToke
 2. Document backend-side `login(idToken)` validation separately.
 3. Add a small auth state diagram for `unknown -> redirect pending -> backend authenticated`.
 4. Add explicit error UI for backend login failures after Azure redirect succeeds.
+
+## Job Supervisor Login (harjoittelujakso)
+
+Job supervisors (työpaikkaohjaajat) have no Microsoft account and do not use MSAL or `AuthProvider`.
+
+- A teacher sends a one-time login link from the student's internships (row action "Lähetä linkki ohjaajalle") or from the job supervisor's page. The link is valid for 7 days and can be opened once.
+- The link opens `/auth/magic-link/verify?id=…&token=…` ([MagicLinkVerify.tsx](../src/components/JobSupervisorAccess/MagicLinkVerify.tsx)). It calls `verifyMagicLink` once and replaces the URL so that the used link does not stay in the history.
+- The session lasts 7 days, and at most 14 days after the supervisor's last internship ends. After that the supervisor asks for a six-digit code by email at `/tyopaikkaohjaaja/kirjaudu` ([SupervisorLogin.tsx](../src/components/JobSupervisorAccess/SupervisorLogin.tsx)). The login page links there.
+- The supervisor's token is kept in `localStorage` (`ossi.jobSupervisorToken`, `ossi.jobSupervisorExpiresAt`) so that the week's session survives closing the browser. It is separate from `mutatedToken` in `sessionStorage`.
+- The supervisor pages (`SupervisorLayout`) use their own Apollo client (`supervisorClient` in [supervisor-session.ts](../src/components/JobSupervisorAccess/supervisor-session.ts)), which sends only the supervisor's token. A teacher's token and a supervisor's token are never mixed, even in the same browser.
+- The server checks the session on every request. When `jobSupervisorSession` answers that the session has ended or been revoked, the front page clears the token and takes the supervisor to the code login.
+- A teacher can end a supervisor's sessions on the job supervisor's page ("Katkaise kirjautumiset").

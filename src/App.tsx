@@ -37,6 +37,10 @@ import JobSupervisor from './components/Routes/JobSupervisor';
 import QualificationList from './components/Qualifications/QualificationList';
 import QualificationDetails from './components/Qualifications/QualificationDetails';
 import AdminActivityLog from './components/ActivityLog/AdminActivityLog';
+import SupervisorLayout from './components/JobSupervisorAccess/SupervisorLayout';
+import MagicLinkVerify from './components/JobSupervisorAccess/MagicLinkVerify';
+import SupervisorLogin from './components/JobSupervisorAccess/SupervisorLogin';
+import SupervisorHome from './components/JobSupervisorAccess/SupervisorHome';
 
 // A teacher who opens another address (e.g. after logging in) is taken to the front page.
 // Pages that can be opened from a link, e.g. a notification, must be listed here.
@@ -55,6 +59,10 @@ const TEACHER_PATHS = [
     '/themes',
     '/projects',
 ];
+
+// Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
+// student who opens one is not taken to their own front page.
+const SUPERVISOR_PATHS = ['/tyopaikkaohjaaja', '/auth/magic-link'];
 
 const App = () => {
     const { isAuthenticated, role } = useAuth();
@@ -91,6 +99,7 @@ const App = () => {
     useEffect(() => {
         if (hasRedirectedRef.current) return;
         if (!isAuthenticated) return;
+        if (SUPERVISOR_PATHS.some(path => location.pathname.startsWith(path))) return;
         if (studentLoading) return;
         if (!studentData || typeof studentData.amISetUp?.amISetUp !== 'boolean') return;
 
@@ -111,7 +120,8 @@ const App = () => {
         }
     }, [studentLoading, isAuthenticated, role, studentData, location.pathname, navigate]);
 
-    if (isAuthenticated && !studentError && (studentLoading || !studentData || postLoginLoading)) {
+    const isSupervisorPage = SUPERVISOR_PATHS.some(path => location.pathname.startsWith(path));
+    if (!isSupervisorPage && isAuthenticated && !studentError && (studentLoading || !studentData || postLoginLoading)) {
         return (
             <div className="flex h-screen items-center justify-center flex-col">
                 <div className="bounce-spinner">
@@ -127,6 +137,12 @@ const App = () => {
     return (
         <Routes>
             <Route path="/" element={<Login />} />
+
+            <Route element={<SupervisorLayout />}>
+                <Route path="/auth/magic-link/verify" element={<MagicLinkVerify />} />
+                <Route path="/tyopaikkaohjaaja" element={<SupervisorHome />} />
+                <Route path="/tyopaikkaohjaaja/kirjaudu" element={<SupervisorLogin />} />
+            </Route>
 
             <Route
                 path="/studentdashboard/newuserlogin"

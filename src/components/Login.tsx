@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { LogIn } from "lucide-react";
 import { lazy, Suspense } from "react";
+import { Link } from "react-router-dom";
 
 // Only the Vite dev server with VITE_DEV_LOGIN=true shows the dev login; in
 // production builds import.meta.env.DEV is false and the form is not bundled.
@@ -38,6 +39,12 @@ const Login = () => {
             <LogIn />
             Kirjaudu Sis&auml;&auml;n
           </Button>
+          <p className="text-sm text-muted-foreground">
+            Työpaikkaohjaaja?{" "}
+            <Link to="/tyopaikkaohjaaja/kirjaudu" className="underline underline-offset-4 hover:text-foreground">
+              Kirjaudu sähköpostiin tulevalla koodilla
+            </Link>
+          </p>
           {DevLoginForm && (
             <Suspense fallback={null}>
               <DevLoginForm />
