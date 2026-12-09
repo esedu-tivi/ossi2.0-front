@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Layers,
   Building2,
+  Briefcase,
   Award,
   ClipboardList,
   Settings,
@@ -41,6 +42,7 @@ const teacherMenu: MenuItem[] = [
   { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects' },
   { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
+  { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
   { text: 'Asetukset', icon: <Settings className="size-4" />, route: '/settings' },
 ];
