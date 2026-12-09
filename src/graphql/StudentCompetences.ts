@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 
-/** A student's acknowledged osaamiset and whole units (issue #61). */
+/** A student's acknowledged osaamiset and whole units (issue #61), and the job supervisors' observations. */
 export const GET_STUDENT_COMPETENCES = gql`
   query StudentCompetences($studentId: ID!) {
     studentCompetences(studentId: $studentId) {
@@ -35,6 +35,19 @@ export const GET_STUDENT_COMPETENCES = gql`
           lastName
         }
         acknowledgedAt
+      }
+      observations {
+        competenceRequirementId
+        internshipId
+        demonstrated
+        comment
+        author {
+          id
+          firstName
+          lastName
+        }
+        workplaceName
+        updatedAt
       }
     }
   }

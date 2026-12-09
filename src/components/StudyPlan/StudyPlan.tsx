@@ -7,7 +7,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { useQuery } from '@apollo/client';
 import { Badge } from '@/components/ui/badge';
 import { GET_STUDENT_COMPETENCES } from '@/graphql/StudentCompetences';
-import type { Acknowledgement, UnitCompletion } from './UnitCompetences';
+import type { Acknowledgement, CompetenceObservation, UnitCompletion } from './UnitCompetences';
 import { UnitAdder, UnitRemoveButton } from './UnitEditing';
 import type { ProjectStatus, UnitOption } from './study-plan-units';
 import type { ProjectType } from '@/types';
@@ -106,10 +106,16 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
   const acceptedProjects = [...statusByProject.values()].filter(status => status === 'ACCEPTED').length;
 
   // Acknowledged osaamiset and whole units (#61).
-  const { data: competenceData } = useQuery<{ studentCompetences: { competences: Acknowledgement[] | null; unitCompletions: UnitCompletion[] | null } | null }>(
+  const { data: competenceData } = useQuery<{ studentCompetences: { competences: Acknowledgement[] | null; unitCompletions: UnitCompletion[] | null; observations?: CompetenceObservation[] | null } | null }>(
     GET_STUDENT_COMPETENCES, { variables: { studentId: String(student.id) }, skip: !student.id, fetchPolicy: 'cache-and-network' });
   const acknowledgements = new Map((competenceData?.studentCompetences?.competences ?? []).map(a => [String(a.competenceRequirementId), a]));
   const completions = new Map((competenceData?.studentCompetences?.unitCompletions ?? []).map(u => [String(u.qualificationUnitId), u]));
+  // The job supervisors' observations by osaaminen.
+  const observations = new Map<string, CompetenceObservation[]>();
+  for (const observation of competenceData?.studentCompetences?.observations ?? []) {
+    const id = String(observation.competenceRequirementId);
+    observations.set(id, [...(observations.get(id) ?? []), observation]);
+  }
   const steps = nextSteps(units, statusByProject, new Set(acknowledgements.keys()), new Set(completions.keys()));
 
   return (
@@ -193,6 +199,7 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
                         unit={unit}
                         statusByProject={statusByProject}
                         acknowledgements={acknowledgements}
+                        observations={observations}
                         completion={completion}
                         canAcknowledge={canAcknowledge}
                         footer={unitOptions && (

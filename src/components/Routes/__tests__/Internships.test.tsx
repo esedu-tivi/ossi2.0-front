@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMutation, useQuery } from '@apollo/client';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@apollo/client', async () => {
   const actual = await vi.importActual('@apollo/client');
@@ -89,13 +90,9 @@ describe('Internships', () => {
   const addAlert = vi.fn();
   const confirm = vi.fn();
   const createInternship = vi.fn();
-  const deleteInternship = vi.fn();
-  const editInternship = vi.fn();
-  let mutationCallCount = 0;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mutationCallCount = 0;
 
     vi.mocked(useAlerts).mockReturnValue({
       addAlert,
@@ -112,41 +109,25 @@ describe('Internships', () => {
       error: undefined,
     } as never);
 
-    vi.mocked(useMutation).mockImplementation(() => {
-      mutationCallCount += 1;
-      if (mutationCallCount % 3 === 1) {
-        return [createInternship, { data: undefined, error: undefined, loading: false }] as never;
-      }
-      if (mutationCallCount % 3 === 2) {
-        return [deleteInternship, { data: undefined, error: undefined, loading: false }] as never;
-      }
-      return [editInternship, { data: undefined, error: undefined, loading: false }] as never;
-    });
+    vi.mocked(useMutation).mockReturnValue([createInternship, { data: undefined, error: undefined, loading: false }] as never);
   });
 
-  it('shows supervisor and qualification columns in the table', async () => {
-    render(<Internships student={student as never} />);
+  it('lists the internships with a link to each one\'s page and no other row actions', async () => {
+    render(<MemoryRouter><Internships student={student as never} /></MemoryRouter>);
 
     expect(await screen.findByText('Matti Meikäläinen')).toBeInTheDocument();
     expect(screen.getByText('Tutkinnonosa 1')).toBeInTheDocument();
-  });
-
-  it('opens info dialog with supervisor contact details', async () => {
-    const user = userEvent.setup();
-
-    render(<Internships student={student as never} />);
-
-    await user.click(await screen.findByRole('button', { name: /Tiedot/i }));
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/Sähköposti: matti@yritys.fi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Puhelin: 0401234567/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Yritys Oy' })).toHaveAttribute('href', '/teacherdashboard/students/2/internships/1');
+    expect(screen.getAllByRole('button', { name: 'Avaa' }).length).toBeGreaterThan(0);
+    for (const name of [/Muokkaa/, /Poista/, /Tiedot/, /Työpäiväkirja/, /Lähetä linkki/]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
   it('blocks invalid create submit and shows validation alert', async () => {
     const user = userEvent.setup();
 
-    render(<Internships student={student as never} />);
+    render(<MemoryRouter><Internships student={student as never} /></MemoryRouter>);
 
     await user.click(screen.getByRole('button', { name: /Lisää harjoittelujakso/i }));
     await user.click(screen.getByRole('button', { name: /Mock submit/i }));

@@ -11,7 +11,7 @@ vi.mock('@apollo/client', async () => {
 });
 
 import UnitDetails from '../UnitDetails';
-import type { Acknowledgement } from '../UnitCompetences';
+import type { Acknowledgement, CompetenceObservation } from '../UnitCompetences';
 
 vi.mocked(useMutation).mockReturnValue([vi.fn(), { loading: false }] as never);
 
@@ -43,7 +43,12 @@ const acknowledged = (id: number): Acknowledgement => ({
   unitCompletionId: null, acknowledgedBy: null, acknowledgedAt: '2026-12-01T10:00:00Z',
 });
 
-const renderUnit = (canAcknowledge: boolean) => render(
+const observation = (id: number, demonstrated: boolean, comment: string | null = null): CompetenceObservation => ({
+  competenceRequirementId: String(id), internshipId: '6', demonstrated, comment,
+  author: { id: '7', firstName: 'Maija', lastName: 'Ohjaaja' }, workplaceName: 'Yritys Oy', updatedAt: '2026-12-08T10:00:00Z',
+});
+
+const renderUnit = (canAcknowledge: boolean, observations?: Map<string, CompetenceObservation[]>) => render(
   <AlertContext.Provider value={{ alerts: [], addAlert: vi.fn(), removeAlert: vi.fn() }}>
     <MemoryRouter>
       <UnitDetails
@@ -51,6 +56,7 @@ const renderUnit = (canAcknowledge: boolean) => render(
         unit={unit}
         statusByProject={new Map([['100', 'WORKING']])}
         acknowledgements={new Map([['11', acknowledged(11)]])}
+        observations={observations}
         canAcknowledge={canAcknowledge}
       />
     </MemoryRouter>
@@ -82,5 +88,37 @@ describe('UnitDetails', () => {
     // An acknowledged one does not tell where it is gained.
     const planning = screen.getByText('suunnittelee ohjelman').closest('li')!;
     expect(within(planning).queryByText(/Hankitaan/)).not.toBeInTheDocument();
+  });
+
+  const observed = () => new Map([
+    ['11', [observation(11, true)]],
+    ['12', [observation(12, true, '<p>Testaa <strong>huolellisesti</strong>.</p>')]],
+    ['13', [observation(13, false, '<p>Harjoitellaan vielä.</p>')]],
+  ]);
+
+  it('shows the job supervisor\'s observations with the osaamiset, to a student too', async () => {
+    renderUnit(false, observed());
+    await userEvent.click(screen.getByRole('tab', { name: 'Osaamiset' }));
+    const testing = screen.getByText('testaa ohjelman').closest('li')!;
+    expect(within(testing).getByText(/Työpaikkaohjaaja Maija Ohjaaja \(Yritys Oy\): osoitettu työpaikalla/)).toBeInTheDocument();
+    expect(within(testing).getByText('huolellisesti').tagName).toBe('STRONG');
+    const documenting = screen.getByText('dokumentoi ohjelman').closest('li')!;
+    expect(within(documenting).getByText(/: kommentti/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Valitse ohjaajan merkitsemät/ })).not.toBeInTheDocument();
+  });
+
+  it('a teacher chooses the marked osaamiset not yet acknowledged and acknowledges them for the internship', async () => {
+    renderUnit(true, observed());
+    const user = userEvent.setup();
+    // 11 is acknowledged already and 13 only commented: only 12 is chosen.
+    await user.click(screen.getByRole('button', { name: 'Valitse ohjaajan merkitsemät (1)' }));
+    expect(screen.getByText('1 valittu')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Valitse: testaa ohjelman' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Valitse: dokumentoi ohjelman' })).not.toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Kuittaa valitut' }));
+    const dialog = await screen.findByRole('dialog');
+    // The method is the workplace: the dialog asks for the internship.
+    expect(within(dialog).getByText('Harjoittelujakso')).toBeInTheDocument();
   });
 });

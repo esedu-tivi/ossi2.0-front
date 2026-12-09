@@ -37,6 +37,7 @@ export const GET_WORKTIME_ENTRIES = gql`
             id
             firstName
             lastName
+            role
           }
         }
       }

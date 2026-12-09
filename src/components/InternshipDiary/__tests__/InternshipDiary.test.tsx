@@ -1,7 +1,7 @@
 // The internship diary (työpäiväkirja): the student's workdays, the shared list, and the job
 // supervisor's internships and comments.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@apollo/client';
@@ -28,6 +28,7 @@ import WorktimeCard from '@/components/Routes/studentDashboard/WorktimeCard';
 import StudentInternshipDiary from '@/components/Routes/studentDashboard/StudentInternshipDiary';
 import SupervisorHome from '@/components/JobSupervisorAccess/SupervisorHome';
 import SupervisorInternship from '@/components/JobSupervisorAccess/SupervisorInternship';
+import SupervisorCompetences from '@/components/JobSupervisorAccess/SupervisorCompetences';
 import { saveSupervisorSession } from '@/components/JobSupervisorAccess/supervisor-session';
 import { richTextPreview } from '@/lib/rich-text';
 import { entryTargetName, internshipReminderText, worktimeSummary } from '@/lib/worktime';
@@ -94,7 +95,7 @@ describe('DiaryWorkdays', () => {
     render(<MemoryRouter><DiaryWorkdays workdays={[workday('1', [comment('9', '5')])]} /></MemoryRouter>);
     expect(screen.getByText('palvelimen').tagName).toBe('STRONG');
     expect(screen.getByText('8 h')).toBeInTheDocument();
-    const comments = screen.getByRole('list', { name: 'Ohjaajan kommentit' });
+    const comments = screen.getByRole('list', { name: 'Kommentit' });
     expect(within(comments).getByText(/Maija Ohjaaja/)).toBeInTheDocument();
     expect(within(comments).getByText('Hienoa työtä!')).toBeInTheDocument();
   });
@@ -144,8 +145,8 @@ describe('StudentInternshipDiary', () => {
     expect(screen.getByRole('heading', { name: 'Työpäiväkirja: Yritys Oy' })).toBeInTheDocument();
     expect(screen.getByText('Hienoa työtä!')).toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText('Päivä'));
-    await user.type(screen.getByLabelText('Päivä'), '2026-12-08');
+    // jsdom does not type into a date input: the value is set as a browser would.
+    fireEvent.change(screen.getByLabelText('Päivä'), { target: { value: '2026-12-08' } });
     await user.type(screen.getByLabelText('Aloitus'), '08:00');
     await user.type(screen.getByLabelText('Lopetus'), '16:00');
     await user.type(screen.getByLabelText('Mitä teit työpäivän aikana'), '<p>Testasin</p>');
@@ -361,5 +362,72 @@ describe('reminder of workdays not written', () => {
     expect(within(status).getByText(/Harjoittelujaksoon \(Yritys Oy\) ei ole kirjattu työpäiviä 3 arkipäivään/)).toBeInTheDocument();
     await userEvent.click(within(status).getByRole('link', { name: 'Kirjaa työpäivä' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/studentdashboard/internships/6');
+  });
+});
+
+describe('job supervisor and osaamiset', () => {
+  const requirement = (id: string, description: string, extra: object = {}) => ({ id, description, acknowledgement: null, observation: null, ...extra });
+  const competences = {
+    unit: { id: '6816480', name: 'Ohjelmointi', peruste: { id: '7861752', name: 'Tieto- ja viestintätekniikan perustutkinto' } },
+    unitCompletion: null,
+    groups: [{
+      id: '1', title: 'Opiskelija ohjelmoi',
+      requirements: [
+        requirement('11', 'suunnittelee ohjelman', { acknowledgement: { method: 'PROJECT', acknowledgedAt: '2026-11-20T10:00:00Z', thisInternship: false } }),
+        requirement('12', 'testaa ohjelman', {
+          observation: { competenceRequirementId: '12', demonstrated: true, comment: '<p>Hyvin <em>testattu</em>.</p>', author: { id: '7', firstName: 'Maija', lastName: 'Ohjaaja' }, createdAt: '2026-12-08T10:00:00Z', updatedAt: '2026-12-08T10:00:00Z' },
+        }),
+        requirement('13', 'dokumentoi ohjelman'),
+      ],
+    }],
+  };
+  const succeeded = vi.fn((result: { success?: boolean } | null | undefined) => !!result?.success);
+
+  beforeEach(() => {
+    succeeded.mockClear();
+    answerQueries({ SupervisorInternshipCompetences: { supervisorInternshipCompetences: { status: 200, success: true, competences } } });
+  });
+
+  it('shows the unit\'s ePerusteet, what the student has gained and the own observations', () => {
+    answerMutations({});
+    render(<MemoryRouter><SupervisorCompetences internshipId="5" succeeded={succeeded} /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /Tutkinnon perusteet ePerusteissa/ })).toHaveAttribute('href', 'https://eperusteet.opintopolku.fi/#/fi/ammatillinen/7861752/tiedot');
+    expect(screen.getByText('Osaamisia', { exact: false })).toHaveTextContent('Osaamisia 3 · Hankittu 1 · Merkitty osoitetuksi 1');
+    expect(screen.getByText('Hankittu projektissa 20.11.2026')).toBeInTheDocument();
+    const testing = screen.getByText('testaa ohjelman').closest('li')!;
+    expect(within(testing).getByRole('checkbox', { name: 'Osoitettu työpaikalla' })).toBeChecked();
+    expect(within(testing).getByText('testattu').tagName).toBe('EM');
+  });
+
+  it('marks an osaaminen shown at work, keeping no comment', async () => {
+    const save = vi.fn().mockResolvedValue({ data: { setCompetenceObservation: { status: 200, success: true } } });
+    answerMutations({ SetCompetenceObservation: save });
+    render(<MemoryRouter><SupervisorCompetences internshipId="5" succeeded={succeeded} /></MemoryRouter>);
+    const documenting = screen.getByText('dokumentoi ohjelman').closest('li')!;
+    await userEvent.click(within(documenting).getByRole('checkbox', { name: 'Osoitettu työpaikalla' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ variables: { internshipId: '5', competenceId: '13', demonstrated: true, comment: null } }));
+  });
+
+  it('comments on an osaaminen without marking it, and unmarking keeps the comment', async () => {
+    const save = vi.fn().mockResolvedValue({ data: { setCompetenceObservation: { status: 200, success: true } } });
+    answerMutations({ SetCompetenceObservation: save });
+    render(<MemoryRouter><SupervisorCompetences internshipId="5" succeeded={succeeded} /></MemoryRouter>);
+    const user = userEvent.setup();
+    const documenting = screen.getByText('dokumentoi ohjelman').closest('li')!;
+    await user.click(within(documenting).getByRole('button', { name: 'Kommentoi' }));
+    await user.type(within(documenting).getByLabelText('Kommentti'), '<p>Harjoitellaan.</p>');
+    await user.click(within(documenting).getByRole('button', { name: 'Tallenna kommentti' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ variables: { internshipId: '5', competenceId: '13', demonstrated: false, comment: '<p>Harjoitellaan.</p>' } }));
+
+    const testing = screen.getByText('testaa ohjelman').closest('li')!;
+    await user.click(within(testing).getByRole('checkbox', { name: 'Osoitettu työpaikalla' }));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ variables: { internshipId: '5', competenceId: '12', demonstrated: false, comment: '<p>Hyvin <em>testattu</em>.</p>' } }));
+  });
+
+  it('tells when the internship has no unit', () => {
+    answerQueries({ SupervisorInternshipCompetences: { supervisorInternshipCompetences: { status: 200, success: true, competences: null } } });
+    answerMutations({});
+    render(<MemoryRouter><SupervisorCompetences internshipId="5" succeeded={succeeded} /></MemoryRouter>);
+    expect(screen.getByText('Harjoittelujaksoon ei ole liitetty tutkinnon osaa.')).toBeInTheDocument();
   });
 });
