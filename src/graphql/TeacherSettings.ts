@@ -53,6 +53,27 @@ export const GET_TEACHER_SETTINGS = gql`
         name
       }
     }
+    teachingQualificationUnits(teacherId: $teacherId) {
+      qualificationUnits {
+        id
+        name
+      }
+    }
+    followedParts(teacherId: $teacherId) {
+      parts {
+        id
+      }
+    }
+    parts {
+      parts {
+        id
+        name
+        parentQualificationUnit {
+          id
+          name
+        }
+      }
+    }
   }
 `;
 
@@ -68,6 +89,24 @@ export const UPDATE_STUDENT_GROUP_ASSIGNS = gql`
 export const UPDATE_TEACHING_PROJECT_ASSIGNS = gql`
   mutation UpdateTeachingProjectAssigns($userId: ID!, $assignProjectIds: [ID!]!, $unassignProjectIds: [ID!]!) {
     updateTeachingProjectAssigns(userId: $userId, assignProjectIds: $assignProjectIds, unassignProjectIds: $unassignProjectIds) {
+      success
+      message
+    }
+  }
+`;
+
+export const UPDATE_TEACHING_UNIT_ASSIGNS = gql`
+  mutation UpdateTeachingQualificationUnitAssigns($teacherId: ID!, $assignQualificationUnitIds: [ID!]!, $unassignQualificationUnitIds: [ID!]!) {
+    updateTeachingQualificationUnitAssigns(teacherId: $teacherId, assignQualificationUnitIds: $assignQualificationUnitIds, unassignQualificationUnitIds: $unassignQualificationUnitIds) {
+      success
+      message
+    }
+  }
+`;
+
+export const UPDATE_FOLLOWED_PART_ASSIGNS = gql`
+  mutation UpdateFollowedPartAssigns($teacherId: ID!, $assignPartIds: [ID!]!, $unassignPartIds: [ID!]!) {
+    updateFollowedPartAssigns(teacherId: $teacherId, assignPartIds: $assignPartIds, unassignPartIds: $unassignPartIds) {
       success
       message
     }

@@ -65,3 +65,27 @@ describe('NotificationPanel: a comment on the internship diary (for students)', 
     expect(screen.getByRole('link', { name: /Avaa työpäiväkirja/ })).toHaveAttribute('href', '/studentdashboard/internships/5');
   });
 });
+
+describe('NotificationPanel: a change of a followed unit or theme (for teachers)', () => {
+  const curriculumNotifications = [
+    { __typename: 'CurriculumUpdateNotification', id: 'd', hasBeenRead: false, time: '2026-12-09T09:00:00Z', partId: '12', unitId: '3', projectId: null, message: 'Teemaa "OHJ1" muokattiin: lisättiin projekti "Laskin".' },
+    { __typename: 'CurriculumUpdateNotification', id: 'e', hasBeenRead: false, time: '2026-12-09T08:00:00Z', partId: null, unitId: '3', projectId: null, message: 'Tutkinnonosan "Ohjelmointi" teemojen järjestys muuttui.' },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(query => ({
+      data: query === GET_NOTIFICATIONS ? { notifications: { notifications: curriculumNotifications } } : undefined, refetch: vi.fn(),
+    }) as never);
+    vi.mocked(useMutation).mockReturnValue([vi.fn().mockResolvedValue({}), { loading: false }] as never);
+  });
+
+  it('tells what changed and opens the theme, or the themes of a unit', async () => {
+    render(<MemoryRouter><NotificationPanel open onClose={vi.fn()} /></MemoryRouter>);
+    await userEvent.click(screen.getByText('Muutos seuraamassasi teemassa'));
+    expect(screen.getAllByText('Teemaa "OHJ1" muokattiin: lisättiin projekti "Laskin".').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /Avaa teema/ })).toHaveAttribute('href', '/qualificationunitparts/12');
+
+    await userEvent.click(screen.getByText('Muutos seuraamassasi tutkinnonosassa'));
+    expect(screen.getByRole('link', { name: /Avaa teemat/ })).toHaveAttribute('href', '/qualificationunitparts');
+  });
+});
