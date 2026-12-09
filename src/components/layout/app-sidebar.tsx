@@ -12,6 +12,7 @@ import {
   Settings,
   Users,
   History,
+  Contact,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -54,6 +55,7 @@ const studentMenu: MenuItem[] = [
   { text: 'Tehtävät', icon: <ClipboardList className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
+  { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
 ];
 
 export function AppSidebar() {
