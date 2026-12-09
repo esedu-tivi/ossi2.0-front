@@ -22,10 +22,10 @@ import OwnProfile from '@/components/Routes/OwnProfile';
 import StudentTeachers from '@/components/Routes/studentDashboard/StudentTeachers';
 import type { UserProfile } from '../profile-types';
 
-const empty = { about: null, contactInfo: null, bookingUrl: null, githubUrl: null, websiteUrl: null, updatedAt: null, groupName: null, teacherRole: null };
+const empty = { about: null, contactInfo: null, phone: null, bookingUrl: null, githubUrl: null, websiteUrl: null, updatedAt: null, groupName: null, teacherRole: null };
 const teacher: UserProfile = {
   ...empty, userId: '3', firstName: 'Olli', lastName: 'Opettaja', email: 'olli@example.fi', scope: 'TEACHER', teacherRole: 'TEACHER',
-  contactInfo: 'p. 040 123\nB201', bookingUrl: 'https://outlook.office.com/book/olli', about: '<p>Opetan ohjelmointia</p>', updatedAt: '2026-12-09T10:00:00Z',
+  contactInfo: 'B201', phone: '+358 (0)40 123 4567', bookingUrl: 'https://outlook.office.com/book/olli', about: '<p>Opetan ohjelmointia</p>', updatedAt: '2026-12-09T10:00:00Z',
 };
 const student: UserProfile = { ...empty, userId: '7', firstName: 'Tessi', lastName: 'Testaaja', email: 'tessi@example.fi', scope: 'STUDENT', groupName: 'TVT25' };
 
@@ -43,12 +43,15 @@ beforeEach(() => {
 });
 
 describe('ProfileCard', () => {
-  it('shows a teacher\'s booking link, contact details, links and text', () => {
+  it('shows a teacher\'s booking link, phone, contact details, links and text', () => {
     render(<MemoryRouter><ProfileCard profile={teacher} /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Olli Opettaja' })).toBeInTheDocument();
     expect(screen.getByText('Opettaja')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Varaa aika/ })).toHaveAttribute('href', 'https://outlook.office.com/book/olli');
     expect(screen.getByRole('link', { name: /olli@example.fi/ })).toHaveAttribute('href', 'mailto:olli@example.fi');
+    const phone = screen.getByRole('link', { name: /\+358 \(0\)40 123 4567/ });
+    expect(phone).toHaveAttribute('href', 'tel:+358401234567');
+    expect(phone).not.toHaveAttribute('target');
     expect(screen.getByText(/B201/)).toBeInTheDocument();
     expect(screen.getByText('Opetan ohjelmointia')).toBeInTheDocument();
   });
@@ -61,18 +64,20 @@ describe('ProfileCard', () => {
 });
 
 describe('OwnProfile', () => {
-  it('a teacher writes contact details and a booking link', async () => {
-    mockQueries({ MyId: { me: { user: { id: '3' } } }, Profile: { profile: { success: true, message: null, profile: { ...teacher, bookingUrl: null } } } });
+  it('a teacher writes a phone number, contact details and a booking link', async () => {
+    mockQueries({ MyId: { me: { user: { id: '3' } } }, Profile: { profile: { success: true, message: null, profile: { ...teacher, phone: null, bookingUrl: null } } } });
     mutate.mockResolvedValue({ data: { updateProfile: { success: true, message: null, profile: teacher } } });
     const user = userEvent.setup();
     render(<MemoryRouter><OwnProfile /></MemoryRouter>);
     expect(screen.getByText('Profiilisi näkyy opiskelijoille ja muille opettajille.')).toBeInTheDocument();
     expect(screen.queryByLabelText('GitHub')).not.toBeInTheDocument();
 
+    expect(screen.getByLabelText('Puhelinnumero')).toHaveAttribute('type', 'tel');
+    await user.type(screen.getByLabelText('Puhelinnumero'), '040 123 4567');
     await user.type(screen.getByLabelText('Ajanvarauslinkki'), 'outlook.office.com/book/olli');
     await user.click(screen.getByRole('button', { name: 'Tallenna' }));
     expect(mutate).toHaveBeenCalledWith({ variables: { profile: {
-      contactInfo: 'p. 040 123\nB201', bookingUrl: 'outlook.office.com/book/olli', websiteUrl: '', about: '<p>Opetan ohjelmointia</p>',
+      phone: '040 123 4567', contactInfo: 'B201', bookingUrl: 'outlook.office.com/book/olli', websiteUrl: '', about: '<p>Opetan ohjelmointia</p>',
     } } });
     expect(addAlert).toHaveBeenCalledWith('Profiili tallennettu.', 'success');
   });
@@ -84,6 +89,7 @@ describe('OwnProfile', () => {
     render(<MemoryRouter><OwnProfile /></MemoryRouter>);
     expect(screen.getByText('Profiilisi näkevät opettajasi. Muut opiskelijat eivät näe sitä.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Ajanvarauslinkki')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Puhelinnumero')).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('GitHub'), 'tessi');
     await user.type(screen.getByLabelText('Kotisivu'), 'ftp://x.fi');
