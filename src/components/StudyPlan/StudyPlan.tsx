@@ -14,6 +14,7 @@ import type { ProjectType } from '@/types';
 import UnitDetails from './UnitDetails';
 import NextSteps from './NextSteps';
 import { nextSteps } from './next-steps';
+import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export interface StudyPlanStudent {
@@ -53,10 +54,13 @@ export interface StudyPlanStudent {
   assignedProjects?: { projectId?: string | null; projectStatus?: ProjectStatus | null }[] | null;
 }
 
+const CHIP = 'rounded-md border bg-muted px-2.5 py-1 font-medium';
+
 // ePerusteet dates are midnight Finnish time; show them as Finnish dates.
 const formatDate = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString('fi-FI', { timeZone: 'Europe/Helsinki' }) : null;
 
+/** The qualification and its peruste on one line, and a transition period below. */
 function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanStudent['studyingQualification']> }) {
   const validFrom = formatDate(qualification.validFrom);
   const validUntil = formatDate(qualification.validUntil);
@@ -64,8 +68,10 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
   const expired = qualification.validUntil ? new Date(qualification.validUntil) < new Date() : false;
 
   return (
-    <div className="space-y-1 text-sm text-muted-foreground">
+    <div className="space-y-0.5 text-sm text-muted-foreground">
       <p>
+        {qualification.name && <span className="font-medium text-foreground">{qualification.name}</span>}
+        {qualification.name && ' · '}
         Peruste {qualification.diaarinumero ?? qualification.id}
         {validFrom && <>, voimassa {validFrom} alkaen</>}
         {validUntil && <> – {validUntil}</>}
@@ -80,11 +86,13 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
 /**
  * canAcknowledge: a teacher, admin or counselor can acknowledge osaamiset and units (#39).
  * unitOptions: the units of the student's peruste; given, a teacher adds and removes units here.
+ * titleAction: beside the tutkintonimike, e.g. the teacher's button for changing it.
  */
-const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
+const StudyPlan = ({ student, canAcknowledge = false, unitOptions, titleAction }: {
   student: StudyPlanStudent;
   canAcknowledge?: boolean;
   unitOptions?: UnitOption[];
+  titleAction?: ReactNode;
 }) => {
   const qualification = student.studyingQualification;
   const title = student.studyingQualificationTitle?.name ? student.studyingQualificationTitle : null;
@@ -120,42 +128,34 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions }: {
 
   return (
     <Card className="overflow-hidden pt-0">
-      <CardHeader className="border-b bg-muted py-5 text-center">
-        <CardTitle className="space-y-1 text-foreground">
-          <p className="text-lg font-bold">Opintosuunnitelma</p>
-          <p className="text-2xl">
+      <CardHeader className="gap-1 border-b bg-muted py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <CardTitle className="text-xl">
             {student.firstName} {student.lastName}
-            {student.groupId && <span className="font-normal"> ({student.groupId})</span>}
-          </p>
-          {qualification ? (
-            <>
-              <p className="text-lg">{qualification.name}</p>
-              <PerusteInfo qualification={qualification} />
-            </>
-          ) : (
-            <p className="text-base font-normal">Tutkintoa ei ole vielä valittu.</p>
-          )}
-        </CardTitle>
+            {student.groupId && <span className="font-normal text-muted-foreground"> ({student.groupId})</span>}
+          </CardTitle>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Opintosuunnitelma</p>
+        </div>
+        {qualification
+          ? <PerusteInfo qualification={qualification} />
+          : <p className="text-sm text-muted-foreground">Tutkintoa ei ole vielä valittu.</p>}
       </CardHeader>
 
-      <CardContent className="space-y-6 pt-6">
-        <div className="flex flex-wrap gap-2 text-sm">
-          <span className="rounded border-2 bg-muted px-3 py-2 font-semibold">
+      <CardContent className="space-y-6 pt-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className={CHIP}>
             {student.qualificationCompletion === 'PARTIAL_COMPLETION'
               ? 'Osatutkinnon suorittaja'
               : student.qualificationCompletion === 'FULL_COMPLETION'
                 ? 'Täyden tutkinnon suorittaja'
                 : 'Suoritustapa valitsematta'}
           </span>
-          <span className="rounded border-2 bg-muted px-3 py-2 font-semibold">
-            Tutkintonimike: {title?.name ?? 'ei valittu'}
+          <span className="flex items-center gap-1">
+            <span className={CHIP}>Tutkintonimike: {title?.name ?? 'ei valittu'}</span>
+            {titleAction}
           </span>
-          <span className="rounded border-2 bg-muted px-3 py-2 font-semibold">
-            Tutkinnon osia: {units.length} ({totalScope} osp)
-          </span>
-          <span className="rounded border-2 bg-muted px-3 py-2 font-semibold">
-            Projekteja hyväksytty: {acceptedProjects}/{statusByProject.size}
-          </span>
+          <span className={CHIP}>Tutkinnon osia: {units.length} ({totalScope} osp)</span>
+          <span className={CHIP}>Projekteja hyväksytty: {acceptedProjects}/{statusByProject.size}</span>
         </div>
 
         {units.length > 0 && <NextSteps steps={steps} teacher={canAcknowledge} />}
