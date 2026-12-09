@@ -47,7 +47,8 @@ const RowActions = ({ actions, details = [], name }: RowActionsProps) => {
 
   return (
     <>
-      <div className="hidden flex-wrap gap-1 md:flex">
+      {/* On one line: the column widens to fit the buttons instead of stacking them. */}
+      <div className="hidden w-max flex-nowrap gap-1 md:flex">
         {shown.filter(action => !action.wideHidden).map(action => (
           <Button
             key={action.label}
