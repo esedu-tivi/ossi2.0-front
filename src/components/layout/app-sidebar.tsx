@@ -9,7 +9,6 @@ import {
   Briefcase,
   Award,
   ClipboardList,
-  Settings,
   Users,
   History,
   Contact,
@@ -45,7 +44,6 @@ const teacherMenu: MenuItem[] = [
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
   { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
-  { text: 'Asetukset', icon: <Settings className="size-4" />, route: '/settings' },
 ];
 
 const studentMenu: MenuItem[] = [
