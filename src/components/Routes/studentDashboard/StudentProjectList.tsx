@@ -23,11 +23,14 @@ interface StudentProjectListProps {
   readOnly?: boolean;
   /** Whose board it is, when a teacher looks at it. */
   studentId?: string | number;
+  /** Above the cards, e.g. the units done in the "Valmiit" column. */
+  header?: ReactNode;
 }
 
-const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf, readOnly = false, studentId }) => {
+const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf, readOnly = false, studentId, header }) => {
   return (
     <BoardColumn title={title} icon={icon} count={projects.length} description={description} dropState={dropState}>
+      {header}
       <Droppable droppableId={column} isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
           <div

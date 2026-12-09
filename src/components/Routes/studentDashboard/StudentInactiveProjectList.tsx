@@ -1,6 +1,7 @@
 // The "Projektit" column of the student's board: the projects not started yet, by
 // qualification unit and theme. A unit is a card; opening it shows its themes, and opening a
-// theme shows its projects to start. Only one unit and one theme are open at a time, and
+// theme shows its projects to start. A unit card shows how far the student is in it (see
+// lib/unit-progress.ts). Only one unit and one theme are open at a time, and
 // the open ones are remembered in the browser tab. A teacher sees the same column on a student's
 // page, without dragging.
 import React, { useState, useEffect } from 'react';
@@ -15,6 +16,8 @@ import { NotStartedIcon } from './board-status';
 import { BaseProject, UnitPart } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 import TeamMembers from '@/components/Teams/TeamMembers';
+import type { UnitProgress } from '@/lib/unit-progress';
+import { UnitProgressBar } from './UnitProgressBar';
 
 /** A qualification unit of the student with its themes. */
 export interface StudentUnit {
@@ -37,6 +40,10 @@ interface StudentInactiveProjectListProps {
   readOnly?: boolean;
   /** Whose board it is, when a teacher looks at it: also keeps its open unit apart. */
   studentId?: string | number;
+  /** How far the student is in a unit, shown on its card. */
+  progressOf?: (unit: StudentUnit) => UnitProgress;
+  /** Shown when there are no units, e.g. when all of them are done. */
+  emptyText?: string;
 }
 
 interface UnitPartAccordionProps {
@@ -113,6 +120,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
 
 const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
   title, units, projects, openEditProject, dropState, description = 'Valitse teemasta projekti ja aloita se.', readOnly = false, studentId,
+  progressOf, emptyText = 'Sinulle ei ole vielä valittu tutkinnon osia.',
 }) => {
   const storageKey = studentId === undefined ? 'board' : `board.${studentId}`;
   // With one unit it is open at first; otherwise all are closed until the student opens one.
@@ -146,12 +154,13 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
       <Droppable droppableId="available" isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
           <div ref={provided.innerRef} {...provided.droppableProps} className={cn('min-h-[160px] flex-1 space-y-0.5 rounded-b-md px-2 pb-2', snapshot.isDraggingOver && 'bg-primary/5')}>
-            {units.length === 0 && <p className="p-2 text-sm text-muted-foreground">Sinulle ei ole vielä valittu tutkinnon osia.</p>}
+            {units.length === 0 && <p className="p-2 text-sm text-muted-foreground">{emptyText}</p>}
             <div className="flex flex-col gap-2">
               {units.map(unit => {
                 const isOpen = openUnit === unit.id;
                 const count = unit.parts.reduce((sum, part) => sum + available(part), 0);
                 const panelId = `unit-${unit.id}-themes`;
+                const progress = progressOf?.(unit);
                 return (
                   <div key={unit.id} className={cn('rounded-lg border bg-card', isOpen && 'border-primary/40 shadow-sm')}>
                     <button
@@ -166,6 +175,7 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
                         <span className="block text-xs text-muted-foreground">
                           {unit.parts.length} {unit.parts.length === 1 ? 'teema' : 'teemaa'} · {count} {count === 1 ? 'projekti' : 'projektia'} aloitettavissa
                         </span>
+                        {progress && <UnitProgressBar unitName={unit.name} progress={progress} className="mt-2" />}
                       </span>
                     </button>
                     {isOpen && (
