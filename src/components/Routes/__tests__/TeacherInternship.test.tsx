@@ -17,8 +17,8 @@ vi.mock('@/hooks/useConfirmDialog', () => ({
 }));
 const sendLink = vi.fn();
 vi.mock('@/hooks/useJobSupervisorAccess', () => ({ useJobSupervisorAccess: () => ({ sendLink, revoke: vi.fn() }) }));
-const role = { canReview: true };
-vi.mock('@/hooks/useTeacherRole', () => ({ useTeacherRole: () => ({ canReview: role.canReview, userId: '2' }) }));
+const role = { canReview: true, role: 'TEACHER' };
+vi.mock('@/hooks/useTeacherRole', () => ({ useTeacherRole: () => ({ canReview: role.canReview, role: role.role, userId: '2' }) }));
 vi.mock('@/components/common/plate-editor', () => ({
   default: ({ label, value, onChange }: { label?: string; value: string; onChange: (v: string) => void }) => (
     <label>{label}<textarea aria-label={label} value={value} onChange={e => onChange(e.target.value)} /></label>
@@ -46,6 +46,24 @@ const workday = {
   reviewStatus: null, comments: [comment('1', '2', 'TEACHER', '<p>Opettajan</p>'), comment('2', '77', 'JOB_SUPERVISOR', '<p>Ohjaajan</p>')],
 };
 
+const observation = (id: string, demonstrated: boolean, comment: string | null) => ({
+  competenceRequirementId: id, demonstrated, comment, author: { id: '77', firstName: 'Matti', lastName: 'Ohjaaja' },
+  createdAt: '2026-12-08T10:00:00Z', updatedAt: '2026-12-08T10:00:00Z',
+});
+const competences = {
+  unit: { id: '100', name: 'Ohjelmointi', peruste: { id: '7861752', name: 'TVP' } },
+  unitCompletion: null,
+  groups: [{
+    id: '1', title: 'Opiskelija ohjelmoi',
+    requirements: [
+      { id: '11', description: 'suunnittelee ohjelman', acknowledgement: { method: 'WORKPLACE', acknowledgedAt: '2026-12-08T12:00:00Z', thisInternship: true }, observation: observation('11', true, null) },
+      { id: '12', description: 'testaa ohjelman', acknowledgement: null, observation: observation('12', true, '<p>Testaa <em>hyvin</em>.</p>') },
+      { id: '13', description: 'dokumentoi ohjelman', acknowledgement: null, observation: observation('13', false, '<p>Harjoitellaan.</p>') },
+      { id: '14', description: 'korjaa virheet', acknowledgement: null, observation: null },
+    ],
+  }],
+};
+
 const mutations: Record<string, ReturnType<typeof vi.fn>> = {};
 
 function Where() {
@@ -66,6 +84,7 @@ beforeEach(() => {
   sendLink.mockReset();
   confirmResult.value = true;
   role.canReview = true;
+  role.role = 'TEACHER';
   for (const key of Object.keys(mutations)) delete mutations[key];
   vi.mocked(useQuery).mockImplementation(((document: unknown) => ({
     loading: false,
@@ -73,6 +92,7 @@ beforeEach(() => {
       Student: { student: { student: { id: '26', firstName: 'Olli', lastName: 'Opiskelija' } } },
       Internships: { internships: { internships: [internship] } },
       WorktimeEntries: { worktimeEntries: { success: true, entries: [workday] } },
+      InternshipCompetences: { internshipCompetences: { status: 200, success: true, competences } },
     }[opName(document)],
   })) as never);
   vi.mocked(useMutation).mockImplementation(((document: unknown) => [mutations[opName(document)] ?? vi.fn(), { loading: false }]) as never);
@@ -134,5 +154,38 @@ describe('TeacherInternship', () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
     expect(screen.getByText('Koodasin.')).toBeInTheDocument();
+  });
+
+  it('shows how the job supervisor has marked and commented on the osaamiset', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('tab', { name: 'Osaamiset' }));
+    expect(screen.getByText(/Osaamisia/)).toHaveTextContent('Osaamisia 4 · Hankittu 1 · Ohjaaja merkinnyt osoitetuksi 2 · Kommentoitu 2');
+    const testing = screen.getByText('testaa ohjelman').closest('li')!;
+    expect(within(testing).getByText(/Ohjaaja merkinnyt osoitetuksi työpaikalla/)).toBeInTheDocument();
+    expect(within(testing).getByText('hyvin').tagName).toBe('EM');
+    const documenting = screen.getByText('dokumentoi ohjelman').closest('li')!;
+    expect(within(documenting).getByText(/Ohjaajan kommentti/)).toBeInTheDocument();
+    expect(screen.getByText('Hankittu tässä harjoittelujaksossa 8.12.2026')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ePerusteet/ })).toHaveAttribute('href', 'https://eperusteet.opintopolku.fi/#/fi/ammatillinen/7861752/tiedot');
+  });
+
+  it('acknowledges the marked osaamiset not yet gained for this internship', async () => {
+    mutations.AcknowledgeCompetences = vi.fn().mockResolvedValue({ data: { acknowledgeCompetences: { success: true, message: null, acknowledged: 1 } } });
+    renderPage();
+    await userEvent.click(screen.getByRole('tab', { name: 'Osaamiset' }));
+    // 11 is gained already and 13 only commented: only 12.
+    await userEvent.click(screen.getByRole('button', { name: 'Kuittaa ohjaajan merkitsemät (1)' }));
+    await waitFor(() => expect(mutations.AcknowledgeCompetences).toHaveBeenCalledWith({
+      variables: { studentId: '26', competenceIds: ['12'], method: 'WORKPLACE', internshipId: '6' },
+    }));
+    expect(addAlert).toHaveBeenCalledWith('1 osaaminen kuitattu.', 'success');
+  });
+
+  it('a counselor acknowledges osaamiset too', async () => {
+    role.canReview = false;
+    role.role = 'COUNSELOR';
+    renderPage();
+    await userEvent.click(screen.getByRole('tab', { name: 'Osaamiset' }));
+    expect(screen.getByRole('button', { name: /Kuittaa ohjaajan merkitsemät/ })).toBeInTheDocument();
   });
 });

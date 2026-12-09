@@ -1,13 +1,16 @@
 // A teacher's page of a student's internship: its details, editing and removing it, the
-// login link to the job supervisor, and the work diary (työpäiväkirja), where a teacher
-// comments on the workdays and changes and removes their own comments. A counselor (opo)
-// only reads.
+// login link to the job supervisor, the work diary (työpäiväkirja), where a teacher
+// comments on the workdays and changes and removes their own comments, and the osaamiset of
+// the unit with the job supervisor's marks and comments. A counselor (opo) reads the diary
+// and acknowledges osaamiset.
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery } from "@apollo/client"
 import { ArrowLeft, Mail, MessageSquarePlus, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import TeacherInternshipCompetences from "@/components/Internship/TeacherInternshipCompetences"
 import AppDialog from "@/components/common/app-dialog"
 import RichText from "@/components/common/RichText"
 import InternshipForm from "@/components/InternshipForm"
@@ -51,7 +54,7 @@ const TeacherInternship = () => {
   const { addAlert } = useAlerts()
   const { confirm, ConfirmDialog } = useConfirmDialog()
   const { sendLink } = useJobSupervisorAccess(confirm)
-  const { canReview, userId } = useTeacherRole()
+  const { canReview, userId, role } = useTeacherRole()
   const backPath = `/teacherdashboard/students/${studentId}?tab=internships`
 
   const { data: studentData } = useQuery(GET_STUDENT, { variables: { studentId }, skip: !studentId })
@@ -186,68 +189,80 @@ const TeacherInternship = () => {
         </CardContent>
       </Card>
 
-      <section className="space-y-3" aria-labelledby="diary-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="diary-title" className="text-lg font-semibold">Työpäiväkirja</h2>
-          <DiarySummary workdays={workdays} />
-        </div>
-        {diaryError || diaryData?.worktimeEntries?.success === false
-          ? <p role="alert" className="text-sm text-destructive">Työpäiväkirjaa ei voitu ladata.</p>
-          : diaryLoading && !diaryData
-            ? <p className="text-sm text-muted-foreground">Ladataan...</p>
-            : (
-              <DiaryWorkdays
-                workdays={workdays}
-                emptyText="Opiskelija ei ole vielä kirjannut työpäiviä."
-                commentActions={comment => ownComment(comment) && editingComment !== comment.id && (
-                  <span className="flex">
-                    <Button variant="ghost" size="icon-sm" aria-label="Muokkaa kommenttia" onClick={() => { setEditingComment(comment.id); setCommentingOn(null) }}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Poista kommentti" onClick={() => removeComment(comment)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </span>
-                )}
-                renderComment={comment => editingComment === comment.id ? (
-                  <CommentForm
-                    initial={comment.content}
-                    saveLabel="Tallenna muutokset"
-                    onCancel={() => setEditingComment(null)}
-                    onSave={async content => {
-                      try {
-                        const ok = saved((await updateComment({ variables: { id: comment.id, content } })).data?.updateTeacherDiaryComment)
-                        if (ok) setEditingComment(null)
-                        return ok
-                      } catch {
-                        return false
-                      }
-                    }}
+      <Tabs defaultValue="diary" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="diary">Työpäiväkirja</TabsTrigger>
+          <TabsTrigger value="competences">Osaamiset</TabsTrigger>
+        </TabsList>
+        <TabsContent value="competences">
+          <TeacherInternshipCompetences
+            studentId={studentId!}
+            internshipId={String(internship.id)}
+            canAcknowledge={role === "ADMIN" || role === "TEACHER" || role === "COUNSELOR"}
+          />
+        </TabsContent>
+        <TabsContent value="diary">
+          <section className="space-y-3" aria-label="Työpäiväkirja">
+            <DiarySummary workdays={workdays} />
+            {diaryError || diaryData?.worktimeEntries?.success === false
+              ? <p role="alert" className="text-sm text-destructive">Työpäiväkirjaa ei voitu ladata.</p>
+              : diaryLoading && !diaryData
+                ? <p className="text-sm text-muted-foreground">Ladataan...</p>
+                : (
+                  <DiaryWorkdays
+                    workdays={workdays}
+                    emptyText="Opiskelija ei ole vielä kirjannut työpäiviä."
+                    commentActions={comment => ownComment(comment) && editingComment !== comment.id && (
+                      <span className="flex">
+                        <Button variant="ghost" size="icon-sm" aria-label="Muokkaa kommenttia" onClick={() => { setEditingComment(comment.id); setCommentingOn(null) }}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon-sm" aria-label="Poista kommentti" onClick={() => removeComment(comment)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </span>
+                    )}
+                    renderComment={comment => editingComment === comment.id ? (
+                      <CommentForm
+                        initial={comment.content}
+                        saveLabel="Tallenna muutokset"
+                        onCancel={() => setEditingComment(null)}
+                        onSave={async content => {
+                          try {
+                            const ok = saved((await updateComment({ variables: { id: comment.id, content } })).data?.updateTeacherDiaryComment)
+                            if (ok) setEditingComment(null)
+                            return ok
+                          } catch {
+                            return false
+                          }
+                        }}
+                      />
+                    ) : null}
+                    workdayFooter={workday => !canReview ? null : commentingOn === workday.id ? (
+                      <CommentForm
+                        saveLabel="Lähetä kommentti"
+                        onCancel={() => setCommentingOn(null)}
+                        onSave={async content => {
+                          try {
+                            const ok = saved((await createComment({ variables: { internshipId: internship.id, entryId: workday.id, content } })).data?.createTeacherDiaryComment)
+                            if (ok) setCommentingOn(null)
+                            return ok
+                          } catch {
+                            return false
+                          }
+                        }}
+                      />
+                    ) : (
+                      <Button variant="outline" size="sm" className="mt-3" onClick={() => { setCommentingOn(workday.id); setEditingComment(null) }}>
+                        <MessageSquarePlus />
+                        Kommentoi
+                      </Button>
+                    )}
                   />
-                ) : null}
-                workdayFooter={workday => !canReview ? null : commentingOn === workday.id ? (
-                  <CommentForm
-                    saveLabel="Lähetä kommentti"
-                    onCancel={() => setCommentingOn(null)}
-                    onSave={async content => {
-                      try {
-                        const ok = saved((await createComment({ variables: { internshipId: internship.id, entryId: workday.id, content } })).data?.createTeacherDiaryComment)
-                        if (ok) setCommentingOn(null)
-                        return ok
-                      } catch {
-                        return false
-                      }
-                    }}
-                  />
-                ) : (
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => { setCommentingOn(workday.id); setEditingComment(null) }}>
-                    <MessageSquarePlus />
-                    Kommentoi
-                  </Button>
                 )}
-              />
-            )}
-      </section>
+          </section>
+        </TabsContent>
+      </Tabs>
 
       <AppDialog title="Muokkaa harjoittelujaksoa" open={formData !== null} onClose={open => { if (!open) setFormData(null) }}>
         {formData && student && (

@@ -1,6 +1,6 @@
-// The osaamiset of an internship's qualification unit for the job supervisor: which the
-// student has gained, and the supervisor's observations (shown at work, comment). An
-// observation is not an acknowledgement; a teacher acknowledges the osaaminen.
+// The osaamiset of an internship's qualification unit for the job supervisor and the
+// teacher: which the student has gained, and the supervisor's observations (shown at work,
+// comment). An observation is not an acknowledgement; a teacher acknowledges the osaaminen.
 import { gql } from '@apollo/client';
 
 const OBSERVATION_FIELDS = `
@@ -13,32 +13,45 @@ const OBSERVATION_FIELDS = `
   updatedAt
 `;
 
+const COMPETENCES_FIELDS = `
+  status
+  success
+  message
+  competences {
+    unit {
+      id
+      name
+      peruste { id name }
+    }
+    unitCompletion { method acknowledgedAt }
+    groups {
+      id
+      title
+      requirements {
+        id
+        description
+        acknowledgement { method acknowledgedAt thisInternship }
+        observation {
+          ${OBSERVATION_FIELDS}
+        }
+      }
+    }
+  }
+`;
+
 export const SUPERVISOR_INTERNSHIP_COMPETENCES = gql`
   query SupervisorInternshipCompetences($id: ID!) {
     supervisorInternshipCompetences(id: $id) {
-      status
-      success
-      message
-      competences {
-        unit {
-          id
-          name
-          peruste { id name }
-        }
-        unitCompletion { method acknowledgedAt }
-        groups {
-          id
-          title
-          requirements {
-            id
-            description
-            acknowledgement { method acknowledgedAt thisInternship }
-            observation {
-              ${OBSERVATION_FIELDS}
-            }
-          }
-        }
-      }
+      ${COMPETENCES_FIELDS}
+    }
+  }
+`;
+
+/** The same for a teacher (or the student): with the job supervisor's observations. */
+export const INTERNSHIP_COMPETENCES = gql`
+  query InternshipCompetences($id: ID!) {
+    internshipCompetences(id: $id) {
+      ${COMPETENCES_FIELDS}
     }
   }
 `;

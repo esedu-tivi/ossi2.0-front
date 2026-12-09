@@ -12,42 +12,9 @@ import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { ePerusteetUrl } from '@/components/Qualifications/qualification-status';
 import { SET_COMPETENCE_OBSERVATION, SUPERVISOR_INTERNSHIP_COMPETENCES } from '@/graphql/SupervisorCompetences';
 import CommentForm from '@/components/InternshipDiary/CommentForm';
-
-type Method = 'PROJECT' | 'RECOGNITION' | 'WORKPLACE';
-
-interface Observation {
-  competenceRequirementId: string;
-  demonstrated: boolean;
-  comment: string | null;
-  author: { id: string; firstName: string; lastName: string } | null;
-  updatedAt: string;
-}
-
-interface Requirement {
-  id: string;
-  description: string | null;
-  acknowledgement: { method: Method; acknowledgedAt: string; thisInternship: boolean } | null;
-  observation: Observation | null;
-}
-
-interface Competences {
-  unit: { id: string; name: string | null; peruste: { id: string; name: string | null } | null };
-  unitCompletion: { method: Method; acknowledgedAt: string } | null;
-  groups: { id: string; title: string | null; requirements: Requirement[] }[];
-}
+import { competenceDate as date, gainedText, type CompetenceRequirement as Requirement, type InternshipCompetences as Competences } from '@/components/Internship/internship-competences';
 
 type Result = { status: number; success: boolean; message: string | null } | null | undefined;
-
-const date = (value: string) => new Date(value).toLocaleDateString('fi-FI');
-
-/** How the student gained the osaaminen, without the grounds. */
-const gainedText = (acknowledgement: NonNullable<Requirement['acknowledgement']>) => {
-  const how = acknowledgement.thisInternship ? 'tässä harjoittelujaksossa'
-    : acknowledgement.method === 'PROJECT' ? 'projektissa'
-      : acknowledgement.method === 'WORKPLACE' ? 'työpaikalla'
-        : 'tunnistettu aiemmasta osaamisesta';
-  return `Hankittu ${how} ${date(acknowledgement.acknowledgedAt)}`;
-};
 
 export default function SupervisorCompetences({ internshipId, succeeded }: {
   internshipId: string;
