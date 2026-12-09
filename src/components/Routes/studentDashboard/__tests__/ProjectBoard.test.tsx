@@ -1,6 +1,8 @@
-// The progress of a qualification unit on the project board, and a done unit in "Valmiit".
+// The progress of a qualification unit on the project board, a done unit in "Valmiit", and
+// the columns' descriptions in tooltips.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { DragDropContext } from '@hello-pangea/dnd';
 import ProjectBoard from '../ProjectBoard';
@@ -81,7 +83,18 @@ describe('ProjectBoard', () => {
     renderBoard(allAccepted, units.slice(0, 2));
     const available = screen.getByRole('region', { name: 'Projektit' });
     expect(within(available).getByText('Kaikkien tutkinnon osien projektit on tehty.')).toBeInTheDocument();
-    expect(within(available).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(available).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Ohje: Projektit']);
     expect(within(screen.getByRole('list', { name: 'Valmiit tutkinnon osat' })).getAllByRole('listitem')).toHaveLength(2);
+  });
+});
+
+describe('BoardColumn', () => {
+  it('shows a column\'s description in a tooltip of its info button', async () => {
+    renderBoard();
+    const user = userEvent.setup();
+    const help = screen.getByRole('button', { name: 'Ohje: Työn alla' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.click(help);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Kesken olevat ja korjattavaksi palautetut.');
   });
 });

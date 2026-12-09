@@ -72,7 +72,7 @@ describe('TeacherStudentBoard', () => {
   it('shows the student\'s projects in the columns of their board', () => {
     renderBoard();
     const column = (name: string) => screen.getByRole('region', { name });
-    expect(within(column('Työn alla')).getAllByRole('button').map(b => b.textContent)).toEqual([
+    expect(within(column('Työn alla')).getAllByRole('button').filter(b => !b.getAttribute('aria-label')?.startsWith('Ohje:')).map(b => b.textContent)).toEqual([
       expect.stringContaining('Käyttöjärjestelmä'),
       expect.stringContaining('Tietokoneen kokoaminen'),
     ]);
