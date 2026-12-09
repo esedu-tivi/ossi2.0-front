@@ -18,6 +18,7 @@ const routeTitles: Record<string, string> = {
   '/teacherprojects': 'Projektit',
   '/qualificationunitparts': 'Teemat',
   '/workplaces': 'Työpaikat',
+  '/internships': 'Harjoittelujaksot',
   '/settings': 'Asetukset',
   '/users': 'Käyttäjät',
 };
