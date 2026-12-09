@@ -1,4 +1,10 @@
+// The "Projektit" column of the student's board: the projects not started yet, by
+// qualification unit and theme. A unit is a card; opening it shows its themes, and opening a
+// theme shows its projects to start. Only one unit and one theme are open at a time, and
+// the open ones are remembered in the browser tab. A teacher sees the same column on a student's
+// page, without dragging.
 import React, { useState, useEffect } from 'react';
+import { useRememberedState } from '@/hooks/useRememberedState';
 import { ChevronDown, ExternalLink, Lock } from 'lucide-react';
 import { internalLink, openInNewTab } from '@/lib/internal-links';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
@@ -10,14 +16,27 @@ import { BaseProject, UnitPart } from '../../../types';
 import StudentProjectListItem from './StudentProjectListItem';
 import TeamMembers from '@/components/Teams/TeamMembers';
 
+/** A qualification unit of the student with its themes. */
+export interface StudentUnit {
+  id: number;
+  name: string;
+  parts: UnitPart[];
+}
+
 interface StudentInactiveProjectListProps {
   title: string;
-  unitParts: UnitPart[];
+  units: StudentUnit[];
   projects: {
     projectId: number;
   }[];
   openEditProject: (project: BaseProject) => void;
   dropState?: DropState;
+  /** Under the title; the student's own board tells how to start a project. */
+  description?: string;
+  /** A teacher's view of the board: the cards cannot be dragged. */
+  readOnly?: boolean;
+  /** Whose board it is, when a teacher looks at it: also keeps its open unit apart. */
+  studentId?: string | number;
 }
 
 interface UnitPartAccordionProps {
@@ -26,9 +45,11 @@ interface UnitPartAccordionProps {
   expanded: number | false;
   handleChange: (id: number) => void;
   openEditProject: (project: BaseProject) => void;
+  readOnly: boolean;
+  studentId?: string | number;
 }
 
-const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeProjectIds, expanded, handleChange, openEditProject }) => {
+const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeProjectIds, expanded, handleChange, openEditProject, readOnly, studentId }) => {
   const [inactiveProjects, setInactiveProjects] = useState<BaseProject[]>([]);
 
   useEffect(() => {
@@ -66,7 +87,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
           <div className="flex flex-col gap-2">
             {/* Only one theme is open at a time, so the indexes run from 0 in the column. */}
             {inactiveProjects.map((project, index) => (
-              <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} disableInteractiveElementBlocking>
+              <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} isDragDisabled={readOnly} disableInteractiveElementBlocking>
                 {(drag, dragSnapshot) => (
                   <StudentProjectListItem
                     project={project}
@@ -77,7 +98,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
                     context={project.testAccess?.open === false ? 'Lukittu: avautuu, kun teeman muut projektit on tehty' : undefined}
                     details={<>
                       {Number(project.duration) > 0 && <span className="mt-1.5 block text-xs text-muted-foreground">Arvioitu kesto {project.duration} pv</span>}
-                      {project.type === 'GROUP' && <TeamMembers projectId={project.id} className="mt-1" />}
+                      {project.type === 'GROUP' && <TeamMembers projectId={project.id} studentId={studentId} className="mt-1" />}
                     </>}
                   />
                 )}
@@ -90,8 +111,13 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
   );
 };
 
-const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({ title, unitParts, projects, openEditProject, dropState }) => {
-  const [expanded, setExpanded] = useState<number | false>(false);
+const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
+  title, units, projects, openEditProject, dropState, description = 'Valitse teemasta projekti ja aloita se.', readOnly = false, studentId,
+}) => {
+  const storageKey = studentId === undefined ? 'board' : `board.${studentId}`;
+  // With one unit it is open at first; otherwise all are closed until the student opens one.
+  const [openUnit, setOpenUnit] = useRememberedState<number | false>(`${storageKey}.openUnit`, units.length === 1 ? units[0].id : false);
+  const [expanded, setExpanded] = useRememberedState<number | false>(`${storageKey}.openTheme`, false);
   const [activeProjectIds, setActiveProjectIds] = useState<number[]>([]);
 
   useEffect(() => {
@@ -102,26 +128,67 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
     setExpanded(expanded === id ? false : id);
   };
 
+  /** Opening a unit closes the others and their theme. */
+  const toggleUnit = (id: number) => {
+    setOpenUnit(openUnit === id ? false : id);
+    setExpanded(false);
+  };
+
+  const available = (part: UnitPart) => part.projects.filter(project => !activeProjectIds.includes(project.id)).length;
+
   const handleOpenEditProject = (project: BaseProject) => {
     openEditProject(project);
   };
 
   return (
-    <BoardColumn title={title} icon={<NotStartedIcon />} description="Valitse teemasta projekti ja aloita se." dropState={dropState}>
+    <BoardColumn title={title} icon={<NotStartedIcon />} description={description} dropState={dropState}>
       {/* Dropping a project at work anywhere in the column cancels its selection. */}
       <Droppable droppableId="available" isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
           <div ref={provided.innerRef} {...provided.droppableProps} className={cn('min-h-[160px] flex-1 space-y-0.5 rounded-b-md px-2 pb-2', snapshot.isDraggingOver && 'bg-primary/5')}>
-            {unitParts.map((part) => (
-              <UnitPartAccordion
-                key={part.id}
-                unitPart={part}
-                activeProjectIds={activeProjectIds}
-                expanded={expanded}
-                handleChange={handleChange}
-                openEditProject={handleOpenEditProject}
-              />
-            ))}
+            {units.length === 0 && <p className="p-2 text-sm text-muted-foreground">Sinulle ei ole vielä valittu tutkinnon osia.</p>}
+            <div className="flex flex-col gap-2">
+              {units.map(unit => {
+                const isOpen = openUnit === unit.id;
+                const count = unit.parts.reduce((sum, part) => sum + available(part), 0);
+                const panelId = `unit-${unit.id}-themes`;
+                return (
+                  <div key={unit.id} className={cn('rounded-lg border bg-card', isOpen && 'border-primary/40 shadow-sm')}>
+                    <button
+                      onClick={() => toggleUnit(unit.id)}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      className="flex w-full items-start gap-2 rounded-lg p-3 text-left hover:bg-accent"
+                    >
+                      <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{unit.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {unit.parts.length} {unit.parts.length === 1 ? 'teema' : 'teemaa'} · {count} {count === 1 ? 'projekti' : 'projektia'} aloitettavissa
+                        </span>
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div id={panelId} className="space-y-0.5 border-t px-1 py-1">
+                        {unit.parts.length === 0 && <p className="p-2 text-sm text-muted-foreground">Tutkinnon osalla ei ole vielä teemoja.</p>}
+                        {unit.parts.map(part => (
+                          <UnitPartAccordion
+                            key={part.id}
+                            unitPart={part}
+                            activeProjectIds={activeProjectIds}
+                            expanded={expanded}
+                            handleChange={handleChange}
+                            openEditProject={handleOpenEditProject}
+                            readOnly={readOnly}
+                            studentId={studentId}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
             <div className="hidden">{provided.placeholder}</div>
           </div>
         )}
