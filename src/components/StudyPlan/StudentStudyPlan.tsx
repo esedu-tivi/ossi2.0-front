@@ -1,10 +1,10 @@
 import { useQuery } from '@apollo/client';
 import { GET_STUDENT_STUDY_PLAN } from '@/graphql/GetStudyPlan';
 import StudyPlan from './StudyPlan';
-import StudyPlanEditor, { type EditableStudent } from './StudyPlanEditor';
+import TitleChange, { type EditableStudent } from './TitleChange';
 
-// A student's study plan for a teacher (StudentInfo > HOKS), with the controls
-// for changing the student's path.
+// A student's study plan for a teacher (StudentInfo > HOKS), with the button for changing the
+// student's path beside the tutkintonimike.
 const StudentStudyPlan = ({ studentId }: { studentId: string }) => {
   const { data, loading, error } = useQuery(GET_STUDENT_STUDY_PLAN, {
     variables: { studentId },
@@ -18,11 +18,13 @@ const StudentStudyPlan = ({ studentId }: { studentId: string }) => {
   if (!student) return <p className="p-4">Opiskelijaa ei löytynyt.</p>;
 
   return (
-    <div className="space-y-4">
-      <StudyPlanEditor student={student} />
-      {/* Units are added and removed in the study plan, once the student has a peruste. */}
-      <StudyPlan student={student} canAcknowledge unitOptions={student.studyingQualification ? student.studyingQualification.units ?? [] : undefined} />
-    </div>
+    // Units are added and removed in the study plan, once the student has a peruste.
+    <StudyPlan
+      student={student}
+      canAcknowledge
+      unitOptions={student.studyingQualification ? student.studyingQualification.units ?? [] : undefined}
+      titleAction={<TitleChange student={student} />}
+    />
   );
 };
 
