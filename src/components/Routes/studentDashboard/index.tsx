@@ -6,8 +6,7 @@ import { useAlerts } from '@/context/use-alerts';
 import { useStudentProjectActions, type ActionResult } from '@/hooks/useStudentProjectActions';
 import { allowedColumns, projectMove, type DropState, type ProjectColumn } from '@/lib/project-moves';
 import { BaseProject, StudentProject, ProjectStatus, QualificationUnit } from '../../../types';
-import StudentProjectList from './StudentProjectList';
-import StudentInactiveProjectList from './StudentInactiveProjectList';
+import ProjectBoard from './ProjectBoard';
 import StudentEditProject from './StudentEditProject';
 import { GET_STUDENT_PROJECTS } from '../../../graphql/GetStudentProjects';
 import StudentAssignProject from './StudentAssignProject';
@@ -15,7 +14,6 @@ import WorktimeCard from './WorktimeCard';
 import QuizDialog, { type QuizProject } from '@/components/Quiz/QuizDialog';
 import ExternalTaskDialog, { type ExternalProject } from '@/components/External/ExternalTaskDialog';
 import { isQuizType } from '@/lib/project-types';
-import { AcceptedIcon, ReturnedIcon, WorkingIcon } from './board-status';
 
 const StudentDashboard: React.FC = () => {
   const [editOpen, setEditOpen] = useState(false);
@@ -114,9 +112,6 @@ const StudentDashboard: React.FC = () => {
   };
 
   const unitParts = assignedQualificationUnits.flatMap((u: QualificationUnit) => u.parts);
-  // The theme of a project, shown on its card.
-  const themeOf = (projectId: number) =>
-    unitParts.find((part: { projects: BaseProject[] }) => part.projects.some(p => p.id === projectId))?.name as string | undefined;
   const assignedById = (id: string) =>
     assignedProjects.find((p: StudentProject) => String(p.parentProject.id) === id) as StudentProject | undefined;
   const availableById = (id: string) =>
@@ -172,49 +167,13 @@ const StudentDashboard: React.FC = () => {
         Voit siirtää projektin sarakkeesta toiseen raahaamalla: aloita, palauta tai peru projekti.
       </p>
       <DragDropContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <StudentInactiveProjectList
-            title="Projektit"
-            units={assignedQualificationUnits}
-            projects={assignedProjects}
-            openEditProject={handleOpenAssignProject}
-            dropState={dropState('available')}
-          />
-          <StudentProjectList
-            title="Työn alla"
-            icon={<WorkingIcon />}
-            description="Kesken olevat ja korjattavaksi palautetut."
-            themeOf={themeOf}
-            column="working"
-            dropState={dropState('working')}
-            projects={[
-              // Projects returned for corrections first.
-              ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Rejected),
-              ...assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Working),
-            ]}
-            openEditProject={handleOpenEditProject}
-          />
-          <StudentProjectList
-            title="Palautetut"
-            icon={<ReturnedIcon />}
-            description="Odottavat opettajan arviointia."
-            themeOf={themeOf}
-            column="returned"
-            dropState={dropState('returned')}
-            projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Returned)}
-            openEditProject={handleOpenEditProject}
-          />
-          <StudentProjectList
-            title="Valmiit"
-            icon={<AcceptedIcon />}
-            description="Hyväksytyt projektit."
-            themeOf={themeOf}
-            column="accepted"
-            dropState={dropState('accepted')}
-            projects={assignedProjects.filter((p: StudentProject) => p.projectStatus === ProjectStatus.Accepted)}
-            openEditProject={handleOpenEditProject}
-          />
-        </div>
+        <ProjectBoard
+          units={assignedQualificationUnits}
+          assignedProjects={assignedProjects}
+          onOpenAvailable={handleOpenAssignProject}
+          onOpenAssigned={handleOpenEditProject}
+          dropState={dropState}
+        />
       </DragDropContext>
 
       <StudentEditProject open={editOpen} onClose={handleCloseEditProject} studentId={data.me.user.id} projectId={selectedEditProject} setProjectId={setSelectedEditProject} />

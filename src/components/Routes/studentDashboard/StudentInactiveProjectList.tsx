@@ -1,7 +1,8 @@
 // The "Projektit" column of the student's board: the projects not started yet, by
 // qualification unit and theme. A unit is a card; opening it shows its themes, and opening a
 // theme shows its projects to start. Only one unit and one theme are open at a time, and
-// the open ones are remembered in the browser tab.
+// the open ones are remembered in the browser tab. A teacher sees the same column on a student's
+// page, without dragging.
 import React, { useState, useEffect } from 'react';
 import { useRememberedState } from '@/hooks/useRememberedState';
 import { ChevronDown, ExternalLink, Lock } from 'lucide-react';
@@ -30,6 +31,12 @@ interface StudentInactiveProjectListProps {
   }[];
   openEditProject: (project: BaseProject) => void;
   dropState?: DropState;
+  /** Under the title; the student's own board tells how to start a project. */
+  description?: string;
+  /** A teacher's view of the board: the cards cannot be dragged. */
+  readOnly?: boolean;
+  /** Whose board it is, when a teacher looks at it: also keeps its open unit apart. */
+  studentId?: string | number;
 }
 
 interface UnitPartAccordionProps {
@@ -38,9 +45,11 @@ interface UnitPartAccordionProps {
   expanded: number | false;
   handleChange: (id: number) => void;
   openEditProject: (project: BaseProject) => void;
+  readOnly: boolean;
+  studentId?: string | number;
 }
 
-const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeProjectIds, expanded, handleChange, openEditProject }) => {
+const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeProjectIds, expanded, handleChange, openEditProject, readOnly, studentId }) => {
   const [inactiveProjects, setInactiveProjects] = useState<BaseProject[]>([]);
 
   useEffect(() => {
@@ -78,7 +87,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
           <div className="flex flex-col gap-2">
             {/* Only one theme is open at a time, so the indexes run from 0 in the column. */}
             {inactiveProjects.map((project, index) => (
-              <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} disableInteractiveElementBlocking>
+              <Draggable key={project.id} draggableId={`available-${project.id}`} index={index} isDragDisabled={readOnly} disableInteractiveElementBlocking>
                 {(drag, dragSnapshot) => (
                   <StudentProjectListItem
                     project={project}
@@ -89,7 +98,7 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
                     context={project.testAccess?.open === false ? 'Lukittu: avautuu, kun teeman muut projektit on tehty' : undefined}
                     details={<>
                       {Number(project.duration) > 0 && <span className="mt-1.5 block text-xs text-muted-foreground">Arvioitu kesto {project.duration} pv</span>}
-                      {project.type === 'GROUP' && <TeamMembers projectId={project.id} className="mt-1" />}
+                      {project.type === 'GROUP' && <TeamMembers projectId={project.id} studentId={studentId} className="mt-1" />}
                     </>}
                   />
                 )}
@@ -102,10 +111,13 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
   );
 };
 
-const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({ title, units, projects, openEditProject, dropState }) => {
+const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
+  title, units, projects, openEditProject, dropState, description = 'Valitse teemasta projekti ja aloita se.', readOnly = false, studentId,
+}) => {
+  const storageKey = studentId === undefined ? 'board' : `board.${studentId}`;
   // With one unit it is open at first; otherwise all are closed until the student opens one.
-  const [openUnit, setOpenUnit] = useRememberedState<number | false>('board.openUnit', units.length === 1 ? units[0].id : false);
-  const [expanded, setExpanded] = useRememberedState<number | false>('board.openTheme', false);
+  const [openUnit, setOpenUnit] = useRememberedState<number | false>(`${storageKey}.openUnit`, units.length === 1 ? units[0].id : false);
+  const [expanded, setExpanded] = useRememberedState<number | false>(`${storageKey}.openTheme`, false);
   const [activeProjectIds, setActiveProjectIds] = useState<number[]>([]);
 
   useEffect(() => {
@@ -129,7 +141,7 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
   };
 
   return (
-    <BoardColumn title={title} icon={<NotStartedIcon />} description="Valitse teemasta projekti ja aloita se." dropState={dropState}>
+    <BoardColumn title={title} icon={<NotStartedIcon />} description={description} dropState={dropState}>
       {/* Dropping a project at work anywhere in the column cancels its selection. */}
       <Droppable droppableId="available" isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (
@@ -167,6 +179,8 @@ const StudentInactiveProjectList: React.FC<StudentInactiveProjectListProps> = ({
                             expanded={expanded}
                             handleChange={handleChange}
                             openEditProject={handleOpenEditProject}
+                            readOnly={readOnly}
+                            studentId={studentId}
                           />
                         ))}
                       </div>
