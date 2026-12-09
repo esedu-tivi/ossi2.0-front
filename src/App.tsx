@@ -24,6 +24,9 @@ import ReorderParts from './components/Routes/ReorderParts';
 import NewUserLogin from './components/Routes/NewUserLogin';
 import Workplaces from './components/Routes/Workplaces';
 import TeacherSettings from './components/Routes/TeacherSettings';
+import OwnProfile from './components/Routes/OwnProfile';
+import UserProfilePage from './components/Routes/UserProfilePage';
+import StudentTeachers from './components/Routes/studentDashboard/StudentTeachers';
 import ProjectReview from './components/Review/ProjectReview';
 import StaffManagement from './components/Staff/StaffManagement';
 import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
@@ -188,6 +191,7 @@ const App = () => {
                 <Route path="internships" element={<StudentInternships />} />
                 <Route path="internships/:id" element={<StudentInternshipDiary />} />
                 <Route path="studies" element={<StudentStudies />} />
+                <Route path="teachers" element={<StudentTeachers />} />
                 {/* The former Finnish addresses, e.g. in bookmarks */}
                 <Route path="harjoittelujaksot" element={<Navigate to="/studentdashboard/internships" replace />} />
                 <Route path="opinnot" element={<Navigate to="/studentdashboard/studies" replace />} />
@@ -403,6 +407,9 @@ const App = () => {
                 path="/pending"
                 element={<ProtectedRoute allowedRoles={["teacher"]} element={<PendingApproval />} />}
             />
+            {/* The user's own profile, and others' profiles, for teachers and students. */}
+            <Route path="/profile" element={<ProtectedRoute element={<AppLayout><OwnProfile /></AppLayout>} />} />
+            <Route path="/profiles/:userId" element={<ProtectedRoute element={<AppLayout><UserProfilePage /></AppLayout>} />} />
             <Route
                 path="/settings"
                 element={

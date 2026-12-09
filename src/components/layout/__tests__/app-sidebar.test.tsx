@@ -49,6 +49,8 @@ describe('AppSidebar', () => {
     expect(screen.getByText('Teemat')).toBeInTheDocument();
     expect(screen.getByText('Työpaikat')).toBeInTheDocument();
     expect(screen.getByText('Tutkinnot')).toBeInTheDocument();
+    // The settings are in the user menu behind the profile picture.
+    expect(screen.queryByText('Asetukset')).not.toBeInTheDocument();
   });
 
   it('shows student menu when role is student', () => {

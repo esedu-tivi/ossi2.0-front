@@ -10,6 +10,7 @@ import { Student } from "../../types";
 import BackButton from "@/components/common/back-button";
 import StudentWorktime from "@/components/Worktime/StudentWorktime";
 import ActivityLog from "@/components/ActivityLog/ActivityLog";
+import StudentProfileSummary from "@/components/Profile/StudentProfileSummary";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
@@ -33,6 +34,7 @@ const StudentInfo = () => {
   return (
     <div>
       <BackButton />
+      <StudentProfileSummary studentId={String(studentId)} />
       <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="hoks">HOKS</TabsTrigger>

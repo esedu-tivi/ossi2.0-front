@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { useLogout } from '@/hooks/useLogout';
 import { ROLE_LABEL, useTeacherRole } from '@/hooks/useTeacherRole';
-import { Bell, LogOut, RefreshCw, Settings } from 'lucide-react';
+import { Bell, LogOut, RefreshCw, Settings, UserRound } from 'lucide-react';
 import AuthContext, { useAuth } from '@/utils/auth-context';
 import { GET_UNREAD_NOTIFICATION_COUNT } from '@/graphql/GetUnreadNotificationCount';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -93,6 +93,10 @@ export function UserNav() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => navigate('/profile')}>
+            <UserRound className="mr-2 size-4" />
+            Oma profiili
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
               const newRole = role === 'student' ? 'teacher' : 'student';

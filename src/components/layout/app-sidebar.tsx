@@ -9,9 +9,9 @@ import {
   Briefcase,
   Award,
   ClipboardList,
-  Settings,
   Users,
   History,
+  Contact,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -44,7 +44,6 @@ const teacherMenu: MenuItem[] = [
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
   { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
-  { text: 'Asetukset', icon: <Settings className="size-4" />, route: '/settings' },
 ];
 
 const studentMenu: MenuItem[] = [
@@ -54,6 +53,7 @@ const studentMenu: MenuItem[] = [
   { text: 'Tehtävät', icon: <ClipboardList className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
+  { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
 ];
 
 export function AppSidebar() {
