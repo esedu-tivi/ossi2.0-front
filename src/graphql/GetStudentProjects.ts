@@ -34,6 +34,7 @@ export const GET_STUDENT_PROJECTS = gql`
             }
           }
           assignedQualificationUnits {
+            id
             name
             parts {
               id
