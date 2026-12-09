@@ -55,6 +55,15 @@ export const GET_NOTIFICATIONS = gql`
           workplaceName
           message
         }
+        ... on CurriculumUpdateNotification {
+          id
+          hasBeenRead
+          time
+          partId
+          unitId
+          projectId
+          message
+        }
         ... on NewUserNotification {
           id
           hasBeenRead

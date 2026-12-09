@@ -5,6 +5,7 @@
 // from before the teacher followed the group, project or tag. An admin is told of first logins:
 // a new student opens the student's page, a new staff member the users page for approval.
 // A student is told when the job supervisor comments on a workday of the internship diary.
+// A teacher is told of the changes of the units, themes and projects they follow.
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
@@ -27,7 +28,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
-  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification';
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification' | 'CurriculumUpdateNotification';
   id: string;
   hasBeenRead: boolean;
   time: string;
@@ -47,6 +48,9 @@ interface RawNotification {
   entryDate?: string;
   supervisorName?: string;
   workplaceName?: string | null;
+  partId?: string | null;
+  unitId?: string | null;
+  projectId?: string | null;
 }
 
 interface Notification {
@@ -95,6 +99,19 @@ const toNotification = (n: RawNotification): Notification => {
       summary: [n.supervisorName, n.workplaceName].filter(Boolean).join(' – '),
       details: n.message || `Työpaikkaohjaaja kommentoi työpäivääsi ${day}.`,
       link: n.internshipId ? { to: `/studentdashboard/internships/${n.internshipId}`, label: 'Avaa työpäiväkirja' } : undefined,
+    };
+  }
+  if (n.__typename === 'CurriculumUpdateNotification') {
+    // The theme first, then the project; a unit's change opens the list of themes.
+    const link = n.partId ? { to: `/qualificationunitparts/${n.partId}`, label: 'Avaa teema' }
+      : n.projectId ? { to: `/teacherprojects/${n.projectId}`, label: 'Avaa projekti' }
+        : { to: '/qualificationunitparts', label: 'Avaa teemat' };
+    return {
+      ...base,
+      title: n.partId || n.projectId ? 'Muutos seuraamassasi teemassa' : 'Muutos seuraamassasi tutkinnonosassa',
+      summary: n.message ?? '',
+      details: n.message ?? '',
+      link,
     };
   }
   if (n.__typename === 'ProjectStatusChangeNotification') {
