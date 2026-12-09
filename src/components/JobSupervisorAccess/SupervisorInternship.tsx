@@ -1,5 +1,6 @@
 // A job supervisor reads a student's internship diary (työpäiväkirja) and comments on the
-// workdays. They can change and remove their own comments. They approve or reject the
+// workdays. They can change and remove their own comments.
+// On the Osaamiset tab they see the osaamiset of the internship's unit and mark them. They approve or reject the
 // workdays one by one (a rejection with a reason), or approve all the unreviewed ones as
 // the student wrote them, and can undo a decision.
 import { useEffect, useState } from 'react';
@@ -8,57 +9,21 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCheck, CircleCheck, CircleX, MessageSquarePlus, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import PlateEditor from '@/components/common/plate-editor';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import RichText from '@/components/common/RichText';
 import DiaryWorkdays, { DiarySummary } from '@/components/InternshipDiary/DiaryWorkdays';
 import type { DiaryComment, DiaryWorkday } from '@/components/InternshipDiary/diary-types';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
-import { hasRichTextContent } from '@/lib/rich-text';
 import {
   APPROVE_WORKDAYS, CREATE_DIARY_COMMENT, DELETE_DIARY_COMMENT, REVIEW_WORKDAY, SUPERVISOR_INTERNSHIP, UPDATE_DIARY_COMMENT,
 } from '@/graphql/InternshipDiary';
 import { SUPERVISOR_HOME } from './supervisor-paths';
+import CommentForm from './CommentForm';
+import SupervisorCompetences from './SupervisorCompetences';
 import { SESSION_ENDED, useSupervisorSession } from './useSupervisorSession';
 import { internshipPeriod, type SupervisorInternshipSummary } from './supervisor-internship';
 
 type Result = { status: number; success: boolean; message: string | null } | null | undefined;
-
-interface CommentFormProps {
-  initial?: string;
-  label?: string;
-  saveLabel: string;
-  /** Shown when saved without text. */
-  emptyError?: string;
-  onSave: (content: string) => Promise<boolean>;
-  onCancel: () => void;
-}
-
-/** A comment written with the editor; saved only with some text. */
-function CommentForm({ initial = '', label = 'Kommentti', saveLabel, emptyError = 'Kirjoita kommentti.', onSave, onCancel }: CommentFormProps) {
-  const [content, setContent] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const save = async () => {
-    if (!hasRichTextContent(content)) return setError(emptyError);
-    setSaving(true);
-    setError(null);
-    const ok = await onSave(content);
-    setSaving(false);
-    if (!ok) setError('Kommentin tallennus epäonnistui.');
-  };
-
-  return (
-    <div className="mt-3 space-y-2">
-      <PlateEditor label={label} height={110} value={content} onChange={setContent} />
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={save} disabled={saving}>{saving ? 'Tallennetaan…' : saveLabel}</Button>
-        <Button size="sm" variant="outline" onClick={onCancel} disabled={saving}>Peruuta</Button>
-      </div>
-    </div>
-  );
-}
 
 export default function SupervisorInternship() {
   const { id } = useParams();
@@ -190,90 +155,101 @@ export default function SupervisorInternship() {
         </CardContent>
       </Card>
 
-      <DiaryWorkdays
-        workdays={internship.entries}
-        emptyText="Opiskelija ei ole vielä kirjannut työpäiviä."
-        commentActions={comment => ownComment(comment) && editingComment !== comment.id && (
-          <span className="flex">
-            <Button variant="ghost" size="icon-sm" aria-label="Muokkaa kommenttia" onClick={() => { setEditingComment(comment.id); setForm(null); }}>
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Poista kommentti" onClick={() => removeComment(comment)}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </span>
-        )}
-        renderComment={comment => editingComment === comment.id ? (
-          <CommentForm
-            initial={comment.content}
-            saveLabel="Tallenna muutokset"
-            onCancel={() => setEditingComment(null)}
-            onSave={async content => {
-              try {
-                const ok = succeeded((await updateComment({ variables: { id: comment.id, content } })).data?.updateDiaryComment);
-                if (ok) setEditingComment(null);
-                return ok;
-              } catch {
-                return false;
-              }
-            }}
+      <Tabs defaultValue="diary" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="diary">Työpäiväkirja</TabsTrigger>
+          <TabsTrigger value="competences">Osaamiset</TabsTrigger>
+        </TabsList>
+        <TabsContent value="competences">
+          <SupervisorCompetences internshipId={internship.id} succeeded={succeeded} />
+        </TabsContent>
+        <TabsContent value="diary">
+          <DiaryWorkdays
+            workdays={internship.entries}
+            emptyText="Opiskelija ei ole vielä kirjannut työpäiviä."
+            commentActions={comment => ownComment(comment) && editingComment !== comment.id && (
+              <span className="flex">
+                <Button variant="ghost" size="icon-sm" aria-label="Muokkaa kommenttia" onClick={() => { setEditingComment(comment.id); setForm(null); }}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Poista kommentti" onClick={() => removeComment(comment)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            )}
+            renderComment={comment => editingComment === comment.id ? (
+              <CommentForm
+                initial={comment.content}
+                saveLabel="Tallenna muutokset"
+                onCancel={() => setEditingComment(null)}
+                onSave={async content => {
+                  try {
+                    const ok = succeeded((await updateComment({ variables: { id: comment.id, content } })).data?.updateDiaryComment);
+                    if (ok) setEditingComment(null);
+                    return ok;
+                  } catch {
+                    return false;
+                  }
+                }}
+              />
+            ) : null}
+            workdayFooter={workday => form?.workdayId === workday.id ? (
+              form.kind === 'reject' ? (
+                <CommentForm
+                  label="Hylkäyksen syy"
+                  saveLabel="Hylkää työpäivä"
+                  emptyError="Kerro, miksi työpäivä hylätään."
+                  onCancel={() => setForm(null)}
+                  onSave={async content => {
+                    const ok = await review(workday, 'REJECTED', content);
+                    if (ok) setForm(null);
+                    return ok;
+                  }}
+                />
+              ) : (
+                <CommentForm
+                  saveLabel="Lähetä kommentti"
+                  onCancel={() => setForm(null)}
+                  onSave={async content => {
+                    try {
+                      const ok = succeeded((await createComment({ variables: { internshipId: internship.id, entryId: workday.id, content } })).data?.createDiaryComment);
+                      if (ok) setForm(null);
+                      return ok;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                />
+              )
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {workday.reviewStatus !== 'APPROVED' && (
+                  <Button variant="outline" size="sm" disabled={reviewing} onClick={() => review(workday, 'APPROVED')}>
+                    <CircleCheck />
+                    Hyväksy
+                  </Button>
+                )}
+                {workday.reviewStatus !== 'REJECTED' && (
+                  <Button variant="outline" size="sm" disabled={reviewing} onClick={() => { setForm({ workdayId: workday.id, kind: 'reject' }); setEditingComment(null); }}>
+                    <CircleX />
+                    Hylkää
+                  </Button>
+                )}
+                {workday.reviewStatus && (
+                  <Button variant="ghost" size="sm" disabled={reviewing} onClick={() => review(workday, null)}>
+                    <Undo2 />
+                    {workday.reviewStatus === 'APPROVED' ? 'Peru hyväksyntä' : 'Peru hylkäys'}
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => { setForm({ workdayId: workday.id, kind: 'comment' }); setEditingComment(null); }}>
+                  <MessageSquarePlus />
+                  Kommentoi
+                </Button>
+              </div>
+            )}
           />
-        ) : null}
-        workdayFooter={workday => form?.workdayId === workday.id ? (
-          form.kind === 'reject' ? (
-            <CommentForm
-              label="Hylkäyksen syy"
-              saveLabel="Hylkää työpäivä"
-              emptyError="Kerro, miksi työpäivä hylätään."
-              onCancel={() => setForm(null)}
-              onSave={async content => {
-                const ok = await review(workday, 'REJECTED', content);
-                if (ok) setForm(null);
-                return ok;
-              }}
-            />
-          ) : (
-            <CommentForm
-              saveLabel="Lähetä kommentti"
-              onCancel={() => setForm(null)}
-              onSave={async content => {
-                try {
-                  const ok = succeeded((await createComment({ variables: { internshipId: internship.id, entryId: workday.id, content } })).data?.createDiaryComment);
-                  if (ok) setForm(null);
-                  return ok;
-                } catch {
-                  return false;
-                }
-              }}
-            />
-          )
-        ) : (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {workday.reviewStatus !== 'APPROVED' && (
-              <Button variant="outline" size="sm" disabled={reviewing} onClick={() => review(workday, 'APPROVED')}>
-                <CircleCheck />
-                Hyväksy
-              </Button>
-            )}
-            {workday.reviewStatus !== 'REJECTED' && (
-              <Button variant="outline" size="sm" disabled={reviewing} onClick={() => { setForm({ workdayId: workday.id, kind: 'reject' }); setEditingComment(null); }}>
-                <CircleX />
-                Hylkää
-              </Button>
-            )}
-            {workday.reviewStatus && (
-              <Button variant="ghost" size="sm" disabled={reviewing} onClick={() => review(workday, null)}>
-                <Undo2 />
-                {workday.reviewStatus === 'APPROVED' ? 'Peru hyväksyntä' : 'Peru hylkäys'}
-              </Button>
-            )}
-            <Button variant="outline" size="sm" onClick={() => { setForm({ workdayId: workday.id, kind: 'comment' }); setEditingComment(null); }}>
-              <MessageSquarePlus />
-              Kommentoi
-            </Button>
-          </div>
-        )}
-      />
+        </TabsContent>
+      </Tabs>
       <ConfirmDialog />
     </div>
   );
