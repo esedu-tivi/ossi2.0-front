@@ -10,6 +10,7 @@ const PROFILE_FIELDS = `
   groupName
   about
   contactInfo
+  phone
   bookingUrl
   githubUrl
   websiteUrl

@@ -1,4 +1,4 @@
-// The user's own profile (/profile): a teacher writes their contact details, a booking link,
+// The user's own profile (/profile): a teacher writes their phone number, contact details, a booking link,
 // a home page and free text; a student their GitHub, a home page and free text. Beside the
 // form is the profile as others see it. A teacher's profile is seen by all users, a student's
 // by the teachers.
@@ -15,7 +15,7 @@ import { GET_PROFILE, UPDATE_PROFILE } from '@/graphql/Profile';
 import ProfileCard from '@/components/Profile/ProfileCard';
 import type { ProfileResponse, UserProfile } from '@/components/Profile/profile-types';
 
-type Field = 'contactInfo' | 'bookingUrl' | 'githubUrl' | 'websiteUrl' | 'about';
+type Field = 'phone' | 'contactInfo' | 'bookingUrl' | 'githubUrl' | 'websiteUrl' | 'about';
 type Form = Record<Field, string>;
 
 interface FieldSpec {
@@ -24,10 +24,13 @@ interface FieldSpec {
   hint: string;
   placeholder?: string;
   multiline?: boolean;
+  type?: 'tel';
+  maxLength?: number;
 }
 
 const TEACHER_FIELDS: FieldSpec[] = [
-  { field: 'contactInfo', label: 'Yhteystiedot', hint: 'Esimerkiksi puhelinnumero, työhuone ja milloin sinut tavoittaa.', multiline: true },
+  { field: 'phone', label: 'Puhelinnumero', hint: 'Näkyy profiilissa linkkinä, jolla puhelimella voi soittaa suoraan.', placeholder: '040 123 4567', type: 'tel', maxLength: 30 },
+  { field: 'contactInfo', label: 'Muut yhteystiedot', hint: 'Esimerkiksi työhuone ja milloin sinut tavoittaa.', multiline: true },
   { field: 'bookingUrl', label: 'Ajanvarauslinkki', hint: 'Esimerkiksi Outlookin ajanvaraussivu. Opiskelijat näkevät Varaa aika -painikkeen.', placeholder: 'https://' },
   { field: 'websiteUrl', label: 'Kotisivu', hint: 'Oma tai opetuksesi sivu.', placeholder: 'https://' },
 ];
@@ -38,6 +41,7 @@ const STUDENT_FIELDS: FieldSpec[] = [
 ];
 
 const toForm = (profile: UserProfile): Form => ({
+  phone: profile.phone ?? '',
   contactInfo: profile.contactInfo ?? '',
   bookingUrl: profile.bookingUrl ?? '',
   githubUrl: profile.githubUrl ?? '',
@@ -77,7 +81,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
           <Label htmlFor={`profile-${spec.field}`}>{spec.label}</Label>
           {spec.multiline
             ? <Textarea id={`profile-${spec.field}`} rows={3} maxLength={1000} value={form[spec.field]} onChange={e => setForm({ ...form, [spec.field]: e.target.value })} />
-            : <Input id={`profile-${spec.field}`} maxLength={500} placeholder={spec.placeholder} value={form[spec.field]} onChange={e => setForm({ ...form, [spec.field]: e.target.value })} />}
+            : <Input id={`profile-${spec.field}`} type={spec.type} autoComplete={spec.type} maxLength={spec.maxLength ?? 500} placeholder={spec.placeholder} value={form[spec.field]} onChange={e => setForm({ ...form, [spec.field]: e.target.value })} />}
           <p className="text-xs text-muted-foreground">{spec.hint}</p>
         </div>
       ))}
