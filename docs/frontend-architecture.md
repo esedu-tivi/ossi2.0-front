@@ -82,6 +82,16 @@ User setup state is fetched with GraphQL query `USER_SETUP`.
 - `src/styles/` style objects
 - `src/css/` CSS modules/files
 
+## Internship Diary (työpäiväkirja)
+
+A workday of an internship is a worktime entry with `internshipId`; its description is the diary text, written with the Plate editor and stored as HTML.
+
+- Student: `/studentdashboard/internships/:id` ([StudentInternshipDiary.tsx](../src/components/Routes/studentDashboard/StudentInternshipDiary.tsx)) writes, edits and removes workdays and sees the job supervisor's comments.
+- Teacher: the list of a student's internships ([Internships.tsx](../src/components/Routes/Internships.tsx)) only adds internships and links to an internship's page, `/teacherdashboard/students/:studentId/internships/:internshipId` ([TeacherInternship.tsx](../src/components/Routes/TeacherInternship.tsx)). There a teacher (role ADMIN or TEACHER) edits and removes the internship, sends the login link to the job supervisor, reads the diary and comments on the workdays; a counselor only reads. Its Osaamiset tab ([TeacherInternshipCompetences.tsx](../src/components/Internship/TeacherInternshipCompetences.tsx)) shows the unit's osaamiset with the job supervisor's marks and comments, and a teacher or counselor acknowledges the marked ones as gained in the internship.
+- Teacher: `/internships` ([AllInternships.tsx](../src/components/Routes/AllInternships.tsx), "Harjoittelujaksot" in the menu) lists all internships: going on, upcoming, ended or all, optionally only those where the teacher is the internship's teacher, with the student, workplace, job supervisor, unit, time and the diary's workdays. A row opens the internship's page.
+- Job supervisor: `/supervisor` lists their students' internships, and `/supervisor/internships/:id` ([SupervisorInternship.tsx](../src/components/JobSupervisorAccess/SupervisorInternship.tsx)) shows the diary and lets them comment. Each writer changes and removes only their own comments; a comment shows whether a teacher or the job supervisor wrote it.
+- All three use [DiaryWorkdays.tsx](../src/components/InternshipDiary/DiaryWorkdays.tsx). Other worktime views show a workday as "Harjoittelu: <työpaikka>", with the diary text as one line of plain text (`richTextPreview`).
+
 ## Known Constraints
 
 - GraphQL endpoint comes from `VITE_GRAPHQL_URL` with fallback `/graphql`.

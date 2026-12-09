@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Layers,
   Building2,
+  Briefcase,
   Award,
   ClipboardList,
   Settings,
@@ -41,17 +42,18 @@ const teacherMenu: MenuItem[] = [
   { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects' },
   { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
+  { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
   { text: 'Asetukset', icon: <Settings className="size-4" />, route: '/settings' },
 ];
 
 const studentMenu: MenuItem[] = [
   { text: 'Etusivu', icon: <Home className="size-4" />, route: '/studentdashboard', activeMatch: 'exact' },
-  { text: 'Omat opinnot', icon: <GraduationCap className="size-4" />, route: '/studentdashboard/opinnot', activeMatch: 'prefix' },
+  { text: 'Omat opinnot', icon: <GraduationCap className="size-4" />, route: '/studentdashboard/studies', activeMatch: 'prefix' },
   { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Tehtävät', icon: <ClipboardList className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
-  { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/harjoittelujaksot', activeMatch: 'prefix' },
+  { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
 ];
 
 export function AppSidebar() {

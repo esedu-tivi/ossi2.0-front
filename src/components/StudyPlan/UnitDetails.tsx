@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { internalLink } from '@/lib/internal-links';
 import type { StudyPlanStudent } from './StudyPlan';
-import UnitCompetences, { type Acknowledgement, type UnitCompletion } from './UnitCompetences';
+import UnitCompetences, { type Acknowledgement, type CompetenceObservation, type UnitCompletion } from './UnitCompetences';
 import { statusClass, statusLabel, type ProjectStatus } from './study-plan-units';
 
 type Unit = NonNullable<StudyPlanStudent['assignedQualificationUnits']>[number];
@@ -62,11 +62,13 @@ function ProjectCompetences({ project, acknowledgements, teacher }: {
   );
 }
 
-const UnitDetails = ({ studentId, unit, statusByProject, acknowledgements, completion, canAcknowledge, footer }: {
+const UnitDetails = ({ studentId, unit, statusByProject, acknowledgements, observations, completion, canAcknowledge, footer }: {
   studentId: string;
   unit: Unit;
   statusByProject: Map<string, ProjectStatus>;
   acknowledgements: Map<string, Acknowledgement>;
+  /** Osaaminen id → the job supervisors' observations. */
+  observations?: Map<string, CompetenceObservation[]>;
   completion?: UnitCompletion;
   /** A teacher, admin or counselor: acknowledges, and sees the gaps. */
   canAcknowledge: boolean;
@@ -132,6 +134,7 @@ const UnitDetails = ({ studentId, unit, statusByProject, acknowledgements, compl
           studentId={studentId}
           unit={unit}
           acknowledgements={acknowledgements}
+          observations={observations}
           completion={completion}
           canAcknowledge={canAcknowledge}
           projectsByCompetence={projectsByCompetence}

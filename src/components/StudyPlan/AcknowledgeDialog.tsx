@@ -35,8 +35,10 @@ interface Internship {
 
 const date = (value: string | null) => (value ? new Date(value).toLocaleDateString('fi-FI') : '');
 
-const AcknowledgeDialog = ({ open, studentId, title, description, onConfirm, onClose, saving }: {
+const AcknowledgeDialog = ({ open, studentId, title, description, initial, onConfirm, onClose, saving }: {
   open: boolean;
+  /** E.g. the internship whose job supervisor marked the osaamiset. */
+  initial?: { method: AcknowledgeMethod; internshipId: string | null };
   studentId: string;
   title: string;
   /** What is acknowledged, e.g. "3 osaamista" or the unit's name. */
@@ -58,10 +60,12 @@ const AcknowledgeDialog = ({ open, studentId, title, description, onConfirm, onC
 
   useEffect(() => {
     if (!open) return;
-    setMethod('RECOGNITION');
+    setMethod(initial?.method ?? 'RECOGNITION');
     setGrounds('');
-    setInternshipId('');
+    setInternshipId(initial?.internshipId ?? '');
     setError(null);
+    // Only when opened: a changed suggestion does not reset what the teacher chose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const confirm = () => {

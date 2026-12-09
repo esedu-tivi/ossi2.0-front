@@ -20,6 +20,15 @@ export const sanitizeRichText = (html: string) => DOMPurify.sanitize(html, {
 export const hasRichTextContent = (text: string | null | undefined) =>
   !!text && (/<(img|iframe)\b/i.test(text) || text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== '');
 
+/** Stored rich text as one line of plain text, e.g. for a table cell. */
+export const richTextPreview = (text: string | null | undefined) => {
+  if (!text) return '';
+  const plain = isHtml(text)
+    ? new DOMParser().parseFromString(sanitizeRichText(text.replace(/<\/(p|li|h[1-3]|blockquote)>|<br\s*\/?>/gi, '$& ')), 'text/html').body.textContent ?? ''
+    : text;
+  return plain.replace(/\s+/g, ' ').trim();
+};
+
 const markdown = new MarkdownIt({ html: true });
 
 /**

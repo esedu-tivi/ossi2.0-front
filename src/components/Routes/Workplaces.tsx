@@ -19,7 +19,6 @@ import { JobSupervisor, Workplace } from "../../types"
 import JobSupervisorForm from "../JobSupervisorForm"
 import { CREATE_JOB_SUPERVISOR } from "../../graphql/CreateJobSupervisor"
 import { DELETE_JOB_SUPERVISOR } from "../../graphql/DeleteJobSupervisor"
-import { REQUEST_MAGIC_LINK } from "../../graphql/RequestMagicLink"
 import { EDIT_JOB_SUPERVISOR } from "../../graphql/EditJobSupervisor"
 import {
   Accordion,
@@ -112,7 +111,6 @@ const Workplaces = () => {
   const [createJobSupervisor] = useMutation(CREATE_JOB_SUPERVISOR, { refetchQueries: [GET_JOB_SUPERVISORS] })
   const [deleteJobSupervisor] = useMutation(DELETE_JOB_SUPERVISOR, { refetchQueries: [GET_JOB_SUPERVISORS, GET_WORKPLACES] })
 
-  const [requestMagicLink] = useMutation(REQUEST_MAGIC_LINK)
 
   const { addAlert } = useAlerts()
   const { confirm, ConfirmDialog } = useConfirmDialog()
@@ -344,7 +342,6 @@ const Workplaces = () => {
 
       }
       setJobSupervisorFormData(initJobSupervisorFormData)
-      requestMagicLink({ variables: { email: jobSupervisorFormData.email } });
       setDialogOpen(false)
       if (response.data.createJobSupervisor.success) {
         addAlert("Uusi työpaikkaohjaaja luotu onnistuneesti", "success")

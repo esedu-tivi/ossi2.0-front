@@ -19,9 +19,13 @@ interface StudentProjectListProps {
   dropState?: DropState;
   /** The theme of a project, shown on its card. */
   themeOf?: (projectId: number) => string | undefined;
+  /** A teacher's view of the board: the cards cannot be dragged. */
+  readOnly?: boolean;
+  /** Whose board it is, when a teacher looks at it. */
+  studentId?: string | number;
 }
 
-const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf }) => {
+const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf, readOnly = false, studentId }) => {
   return (
     <BoardColumn title={title} icon={icon} count={projects.length} description={description} dropState={dropState}>
       <Droppable droppableId={column} isDropDisabled={dropState === 'blocked'}>
@@ -32,7 +36,7 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, de
             className={cn('flex min-h-[160px] flex-1 flex-col gap-2 rounded-b-md px-2 pb-2', snapshot.isDraggingOver && 'bg-primary/5')}
           >
             {projects.map((project, index) => (
-              <Draggable key={project.parentProject.id} draggableId={`assigned-${project.parentProject.id}`} index={index} disableInteractiveElementBlocking>
+              <Draggable key={project.parentProject.id} draggableId={`assigned-${project.parentProject.id}`} index={index} isDragDisabled={readOnly} disableInteractiveElementBlocking>
                 {(drag, dragSnapshot) => (
                   <StudentProjectListItem
                     project={project.parentProject}
@@ -44,7 +48,7 @@ const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, de
                     context={themeOf?.(project.parentProject.id)}
                     details={<>
                       <ProjectCardDetails project={project} />
-                      {project.parentProject.type === 'GROUP' && <TeamMembers projectId={project.parentProject.id} className="mt-1" />}
+                      {project.parentProject.type === 'GROUP' && <TeamMembers projectId={project.parentProject.id} studentId={studentId} className="mt-1" />}
                     </>}
                   />
                 )}

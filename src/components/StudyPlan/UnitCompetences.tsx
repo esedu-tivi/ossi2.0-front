@@ -1,14 +1,17 @@
 // The osaamiset (ammattitaitovaatimukset) of a student's unit with their acknowledgements
 // (issue #39). A teacher, admin or counselor can acknowledge chosen osaamiset or the whole
-// unit, e.g. completed at another school; the student sees them.
+// unit, e.g. completed at another school; the student sees them. The job supervisors'
+// observations of an internship (shown at work, comment) are shown with the osaamiset, and
+// a teacher can choose the marked ones to acknowledge them as gained at the workplace.
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@apollo/client';
-import { CheckCircle2, X } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import RichText from '@/components/common/RichText';
 import { useAlerts } from '@/context/use-alerts';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import {
@@ -45,6 +48,17 @@ export interface UnitCompletion {
   acknowledgedAt: string;
 }
 
+/** A job supervisor's observation of an osaaminen in an internship; not an acknowledgement. */
+export interface CompetenceObservation {
+  competenceRequirementId: string;
+  internshipId: string;
+  demonstrated: boolean;
+  comment: string | null;
+  author: { id: string; firstName: string; lastName: string } | null;
+  workplaceName: string | null;
+  updatedAt: string;
+}
+
 interface Unit {
   id: number;
   name: string;
@@ -69,6 +83,28 @@ const acknowledgementText = (a: Acknowledgement) => {
   return `${what} · ${date(a.acknowledgedAt)}${by(a.acknowledgedBy)}`;
 };
 
+/** The job supervisors' observations of an osaaminen. */
+function Observations({ observations }: { observations: CompetenceObservation[] }) {
+  return (
+    <span className="mt-1 block space-y-1">
+      {observations.map(observation => (
+        <span key={observation.internshipId} className="block rounded-md bg-sky-50 p-2 text-xs text-sky-950">
+          <span className="flex items-center gap-1.5 font-medium">
+            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Työpaikkaohjaaja
+            {observation.author && ` ${observation.author.firstName} ${observation.author.lastName}`}
+            {observation.workplaceName && ` (${observation.workplaceName})`}
+            {': '}
+            {observation.demonstrated ? 'osoitettu työpaikalla' : 'kommentti'}
+            <span className="font-normal text-sky-900"> · {date(observation.updatedAt)}</span>
+          </span>
+          {observation.comment && <RichText text={observation.comment} className="mt-1" />}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Where an osaaminen not yet acknowledged is gained: the unit's projects, or none (#65). */
 function GainedIn({ projects, teacher }: { projects: CompetenceProject[]; teacher: boolean }) {
   if (projects.length === 0) {
@@ -92,10 +128,12 @@ function GainedIn({ projects, teacher }: { projects: CompetenceProject[]; teache
   );
 }
 
-const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAcknowledge, projectsByCompetence }: {
+const UnitCompetences = ({ studentId, unit, acknowledgements, observations, completion, canAcknowledge, projectsByCompetence }: {
   studentId: string;
   unit: Unit;
   acknowledgements: Map<string, Acknowledgement>;
+  /** Osaaminen id → the job supervisors' observations. */
+  observations?: Map<string, CompetenceObservation[]>;
   completion?: UnitCompletion;
   canAcknowledge: boolean;
   /** Osaaminen id → the unit's projects that give it. */
@@ -105,6 +143,8 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
   const { confirm, ConfirmDialog } = useConfirmDialog();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<'competences' | 'unit' | null>(null);
+  /** The internship whose job supervisor marked the chosen osaamiset, for the dialog. */
+  const [markedIn, setMarkedIn] = useState<string | null>(null);
 
   const refetchQueries = [GET_STUDENT_COMPETENCES];
   const [acknowledge, { loading: acknowledging }] = useMutation<{ acknowledgeCompetences: Response }>(ACKNOWLEDGE_COMPETENCES, { refetchQueries, awaitRefetchQueries: true });
@@ -143,6 +183,7 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
     if (ok) {
       setDialog(null);
       setSelected(new Set());
+      setMarkedIn(null);
     }
   };
 
@@ -163,15 +204,31 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
 
   const total = unit.competenceRequirementGroups.reduce((sum, group) => sum + group.requirements.length, 0);
 
+  // Osaamiset a job supervisor has marked shown at work, not yet acknowledged.
+  const marked = [...new Set(unit.competenceRequirementGroups.flatMap(group => group.requirements.map(r => String(r.id))))]
+    .filter(id => !acknowledgements.has(id) && (observations?.get(id) ?? []).some(o => o.demonstrated));
+  const chooseMarked = () => {
+    setSelected(new Set(marked));
+    const internships = new Set(marked.flatMap(id => (observations?.get(id) ?? []).filter(o => o.demonstrated).map(o => o.internshipId)));
+    setMarkedIn(internships.size === 1 ? [...internships][0] : null);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Ammattitaitovaatimukset</h3>
-        {canAcknowledge && !completion && total > 0 && (
-          <Button size="sm" variant="outline" onClick={() => setDialog('unit')}>
-            <CheckCircle2 className="h-4 w-4" /> Kuittaa koko tutkinnon osa
-          </Button>
-        )}
+        <span className="flex flex-wrap gap-2">
+          {canAcknowledge && marked.length > 0 && (
+            <Button size="sm" variant="outline" onClick={chooseMarked}>
+              <BriefcaseBusiness className="h-4 w-4" /> Valitse ohjaajan merkitsemät ({marked.length})
+            </Button>
+          )}
+          {canAcknowledge && !completion && total > 0 && (
+            <Button size="sm" variant="outline" onClick={() => setDialog('unit')}>
+              <CheckCircle2 className="h-4 w-4" /> Kuittaa koko tutkinnon osa
+            </Button>
+          )}
+        </span>
       </div>
 
       {completion && (
@@ -211,6 +268,7 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
                         {acknowledgement.description && !acknowledgement.unitCompletionId && ` · ${acknowledgement.description}`}
                       </span>
                     )}
+                    {(observations?.get(id)?.length ?? 0) > 0 && <Observations observations={observations!.get(id)!} />}
                   </span>
                   {canAcknowledge && acknowledgement && !acknowledgement.unitCompletionId && (
                     <Button size="icon-sm" variant="ghost" aria-label={`Poista kuittaus: ${requirement.description}`} title="Poista kuittaus"
@@ -229,7 +287,7 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2">
           <Badge>{selected.size} valittu</Badge>
           <Button size="sm" onClick={() => setDialog('competences')}>Kuittaa valitut</Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Tyhjennä valinta</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setSelected(new Set()); setMarkedIn(null); }}>Tyhjennä valinta</Button>
         </div>
       )}
 
@@ -237,6 +295,7 @@ const UnitCompetences = ({ studentId, unit, acknowledgements, completion, canAck
         open={dialog !== null}
         studentId={studentId}
         title={dialog === 'unit' ? 'Kuittaa koko tutkinnon osa' : 'Kuittaa osaamiset'}
+        initial={dialog === 'competences' && markedIn ? { method: 'WORKPLACE', internshipId: markedIn } : undefined}
         description={dialog === 'unit'
           ? `Tutkinnon osan ${unit.name} kaikki osaamiset kuitataan. Jo kuitatut osaamiset säilyttävät kuittauksensa.`
           : `${selected.size} ${selected.size === 1 ? 'osaaminen' : 'osaamista'} tutkinnon osasta ${unit.name}.`}

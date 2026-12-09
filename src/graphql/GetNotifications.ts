@@ -44,6 +44,17 @@ export const GET_NOTIFICATIONS = gql`
           }
           teacherComment
         }
+        ... on DiaryCommentNotification {
+          id
+          hasBeenRead
+          time
+          internshipId
+          entryId
+          entryDate
+          supervisorName
+          workplaceName
+          message
+        }
         ... on NewUserNotification {
           id
           hasBeenRead

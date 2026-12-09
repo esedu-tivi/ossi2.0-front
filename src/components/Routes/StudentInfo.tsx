@@ -2,6 +2,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import Internships from "./Internships";
 import StudentStudyPlan from "@/components/StudyPlan/StudentStudyPlan";
 import StudentProjectsPath from "./StudentProjectsPath";
+import TeacherStudentBoard from "./TeacherStudentBoard";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { GET_STUDENT } from "../../graphql/GetStudent";
@@ -12,10 +13,10 @@ import ActivityLog from "@/components/ActivityLog/ActivityLog";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
-  // A link can open a tab, e.g. ?tab=projektit from the projects to review.
+  // A link can open a tab, e.g. ?tab=projects from the projects to review.
   const [searchParams] = useSearchParams()
-  // The HOKS is the student's real study plan; the former "opinnot" tab showed example data.
-  const tabs = ["hoks", "projektit", "harjoittelujaksot", "tyoaika", "toimintaloki"]
+  // The HOKS is the student's real study plan; the former "studies" tab showed example data.
+  const tabs = ["hoks", "board", "projects", "internships", "worktime", "activity"]
   const initialTab = tabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "hoks"
 
   const { data, loading, error } = useQuery(GET_STUDENT, { variables: { studentId } })
@@ -35,24 +36,28 @@ const StudentInfo = () => {
       <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="hoks">HOKS</TabsTrigger>
-          <TabsTrigger value="projektit">Projektit</TabsTrigger>
-          <TabsTrigger value="harjoittelujaksot">Harjoittelujaksot</TabsTrigger>
-          <TabsTrigger value="tyoaika">Työaika</TabsTrigger>
-          <TabsTrigger value="toimintaloki">Toimintaloki</TabsTrigger>
+          <TabsTrigger value="board">Seinä</TabsTrigger>
+          <TabsTrigger value="projects">Projektit</TabsTrigger>
+          <TabsTrigger value="internships">Harjoittelujaksot</TabsTrigger>
+          <TabsTrigger value="worktime">Työaika</TabsTrigger>
+          <TabsTrigger value="activity">Toimintaloki</TabsTrigger>
         </TabsList>
         <TabsContent value="hoks">
           <StudentStudyPlan studentId={String(studentId)} />
         </TabsContent>
-        <TabsContent value="projektit">
+        <TabsContent value="board">
+          <TeacherStudentBoard studentId={String(studentId)} />
+        </TabsContent>
+        <TabsContent value="projects">
           <StudentProjectsPath student={student} />
         </TabsContent>
-        <TabsContent value="harjoittelujaksot">
+        <TabsContent value="internships">
           <Internships student={student} />
         </TabsContent>
-        <TabsContent value="tyoaika">
+        <TabsContent value="worktime">
           <StudentWorktime studentId={String(studentId)} />
         </TabsContent>
-        <TabsContent value="toimintaloki">
+        <TabsContent value="activity">
           <ActivityLog studentId={String(studentId)} viewer="teacher" />
         </TabsContent>
       </Tabs>

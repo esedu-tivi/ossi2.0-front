@@ -24,6 +24,8 @@ export function useTeacherRole() {
   const role = isTeacher ? data?.me?.user?.role ?? null : null;
   return {
     role,
+    /** The logged-in teacher's user id, e.g. for their own comments. */
+    userId: isTeacher ? data?.me?.user?.id ?? null : null,
     loading: isTeacher && loading,
     /** Projects, themes, qualifications and roles. */
     isAdmin: role === 'ADMIN',

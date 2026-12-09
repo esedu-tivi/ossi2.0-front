@@ -4,6 +4,7 @@
 // student's project. A teacher also sees the number of projects to review, including returns
 // from before the teacher followed the group, project or tag. An admin is told of first logins:
 // a new student opens the student's page, a new staff member the users page for approval.
+// A student is told when the job supervisor comments on a workday of the internship diary.
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
@@ -26,7 +27,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
-  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification';
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification';
   id: string;
   hasBeenRead: boolean;
   time: string;
@@ -41,6 +42,11 @@ interface RawNotification {
   message?: string | null;
   teacherComment?: string | null;
   updateMessage?: string | null;
+  internshipId?: string;
+  entryId?: string;
+  entryDate?: string;
+  supervisorName?: string;
+  workplaceName?: string | null;
 }
 
 interface Notification {
@@ -79,6 +85,16 @@ const toNotification = (n: RawNotification): Notification => {
       link: student
         ? { to: `/teacherdashboard/students/${n.userId}`, label: 'Avaa opiskelijan sivu' }
         : { to: '/users', label: 'Avaa Käyttäjät' },
+    };
+  }
+  if (n.__typename === 'DiaryCommentNotification') {
+    const day = n.entryDate ? new Date(n.entryDate).toLocaleDateString('fi-FI') : '';
+    return {
+      ...base,
+      title: 'Uusi kommentti työpäiväkirjaan',
+      summary: [n.supervisorName, n.workplaceName].filter(Boolean).join(' – '),
+      details: n.message || `Työpaikkaohjaaja kommentoi työpäivääsi ${day}.`,
+      link: n.internshipId ? { to: `/studentdashboard/internships/${n.internshipId}`, label: 'Avaa työpäiväkirja' } : undefined,
     };
   }
   if (n.__typename === 'ProjectStatusChangeNotification') {

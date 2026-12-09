@@ -40,3 +40,28 @@ describe('NotificationPanel: new users (for admins)', () => {
     expect(screen.getByRole('link', { name: /Avaa opiskelijan sivu/ })).toHaveAttribute('href', '/teacherdashboard/students/28');
   });
 });
+
+describe('NotificationPanel: a comment on the internship diary (for students)', () => {
+  const diaryNotifications = [{
+    __typename: 'DiaryCommentNotification', id: 'c', hasBeenRead: false, time: '2026-12-08T09:00:00Z',
+    internshipId: '5', entryId: '9', entryDate: '2026-12-07T06:00:00Z', supervisorName: 'Maija Ohjaaja', workplaceName: 'Yritys Oy',
+    message: 'Työpaikkaohjaaja Maija Ohjaaja kommentoi työpäivääsi 7.12.2026.',
+  }];
+
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(query => ({
+      data: query === GET_NOTIFICATIONS ? { notifications: { notifications: diaryNotifications } } : undefined, refetch: vi.fn(),
+    }) as never);
+    vi.mocked(useMutation).mockReturnValue([vi.fn().mockResolvedValue({}), { loading: false }] as never);
+  });
+
+  it('tells who commented and opens the diary', async () => {
+    render(<MemoryRouter><NotificationPanel open onClose={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByText('Uusi kommentti työpäiväkirjaan')).toBeInTheDocument();
+    expect(screen.getByText('Maija Ohjaaja – Yritys Oy')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('Uusi kommentti työpäiväkirjaan'));
+    expect(screen.getByText('Työpaikkaohjaaja Maija Ohjaaja kommentoi työpäivääsi 7.12.2026.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Avaa työpäiväkirja/ })).toHaveAttribute('href', '/studentdashboard/internships/5');
+  });
+});

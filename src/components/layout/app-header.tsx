@@ -13,11 +13,12 @@ import {
 const routeTitles: Record<string, string> = {
   '/teacherdashboard': 'Etusivu',
   '/studentdashboard': 'Etusivu',
-  '/studentdashboard/opinnot': 'Omat opinnot',
-  '/studentdashboard/harjoittelujaksot': 'Harjoittelujaksot',
+  '/studentdashboard/studies': 'Omat opinnot',
+  '/studentdashboard/internships': 'Harjoittelujaksot',
   '/teacherprojects': 'Projektit',
   '/qualificationunitparts': 'Teemat',
   '/workplaces': 'Työpaikat',
+  '/internships': 'Harjoittelujaksot',
   '/settings': 'Asetukset',
   '/users': 'Käyttäjät',
 };
@@ -28,6 +29,7 @@ function getPageTitle(pathname: string): string {
   }
   // Handle dynamic routes
   if (pathname.startsWith('/review/')) return 'Projektin tarkistus';
+  if (pathname.startsWith('/studentdashboard/internships/')) return 'Työpäiväkirja';
   if (pathname.startsWith('/project/')) return 'Projektin tiedot';
   if (pathname.startsWith('/workplace/')) return 'Työpaikan tiedot';
   if (pathname.startsWith('/studentprojects/')) return 'Projektin tiedot';
