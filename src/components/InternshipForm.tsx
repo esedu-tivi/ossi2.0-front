@@ -1,4 +1,4 @@
-import { InternshipWithoutId } from "./Routes/Internships"
+import type { InternshipWithoutId } from "./Internship/internship-form"
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react"
 import { Save, UserPlus } from "lucide-react"
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client"

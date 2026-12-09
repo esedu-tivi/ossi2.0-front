@@ -11,7 +11,7 @@ import RichText from '@/components/common/RichText';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { ePerusteetUrl } from '@/components/Qualifications/qualification-status';
 import { SET_COMPETENCE_OBSERVATION, SUPERVISOR_INTERNSHIP_COMPETENCES } from '@/graphql/SupervisorCompetences';
-import CommentForm from './CommentForm';
+import CommentForm from '@/components/InternshipDiary/CommentForm';
 
 type Method = 'PROJECT' | 'RECOGNITION' | 'WORKPLACE';
 

@@ -13,6 +13,7 @@ const COMMENT_FIELDS = `
     id
     firstName
     lastName
+    role
   }
 `;
 
@@ -146,6 +147,43 @@ export const APPROVE_WORKDAYS = gql`
       success
       message
       approved
+    }
+  }
+`;
+
+/** A teacher comments on a workday of a student's internship diary; the student is notified. */
+export const CREATE_TEACHER_DIARY_COMMENT = gql`
+  mutation CreateTeacherDiaryComment($internshipId: ID!, $entryId: ID!, $content: String!) {
+    createTeacherDiaryComment(internshipId: $internshipId, entryId: $entryId, content: $content) {
+      status
+      success
+      message
+      comment {
+        ${COMMENT_FIELDS}
+      }
+    }
+  }
+`;
+
+export const UPDATE_TEACHER_DIARY_COMMENT = gql`
+  mutation UpdateTeacherDiaryComment($id: ID!, $content: String!) {
+    updateTeacherDiaryComment(id: $id, content: $content) {
+      status
+      success
+      message
+      comment {
+        ${COMMENT_FIELDS}
+      }
+    }
+  }
+`;
+
+export const DELETE_TEACHER_DIARY_COMMENT = gql`
+  mutation DeleteTeacherDiaryComment($id: ID!) {
+    deleteTeacherDiaryComment(id: $id) {
+      status
+      success
+      message
     }
   }
 `;

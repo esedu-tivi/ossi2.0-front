@@ -5,7 +5,8 @@ export interface DiaryComment {
   content: string;
   createdAt: string;
   updatedAt: string;
-  author: { id: string; firstName: string; lastName: string } | null;
+  /** role: who wrote the comment, the job supervisor or a teacher. */
+  author: { id: string; firstName: string; lastName: string; role?: 'JOB_SUPERVISOR' | 'TEACHER' | null } | null;
 }
 
 /** The job supervisor's decision on a workday; null = not reviewed yet. */

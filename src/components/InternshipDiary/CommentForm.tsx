@@ -1,5 +1,5 @@
-// A job supervisor's comment written with the editor: on a workday, the reason of a
-// rejection, or on an osaaminen.
+// A comment written with the editor, by a job supervisor or a teacher: on a workday, the
+// reason of a rejection, or on an osaaminen.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import PlateEditor from '@/components/common/plate-editor';

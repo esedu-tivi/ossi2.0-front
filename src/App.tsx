@@ -33,6 +33,7 @@ import PendingApproval from './components/Staff/PendingApproval';
 import RequireTeacherRole from './components/Staff/RequireTeacherRole';
 import { useTeacherRole } from './hooks/useTeacherRole';
 import StudentInfo from './components/Routes/StudentInfo';
+import TeacherInternship from './components/Routes/TeacherInternship';
 import Workplace from './components/Routes/Workplace';
 import JobSupervisor from './components/Routes/JobSupervisor';
 import QualificationList from './components/Qualifications/QualificationList';
@@ -340,6 +341,19 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <StudentInfo />
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/teacherdashboard/students/:studentId/internships/:internshipId"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <TeacherInternship />
                             </AppLayout>
                         }
                     />

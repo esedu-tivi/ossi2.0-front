@@ -1,5 +1,6 @@
 // The workdays of an internship diary (työpäiväkirja), newest first, each with the job
-// supervisor's decision (approved, rejected or waiting) and comments. The student, the teacher and the job supervisor use the same list;
+// supervisor's decision (approved, rejected or waiting) and the comments of the job
+// supervisor and the teachers. The student, the teacher and the job supervisor use the same list;
 // what each can do comes from the slots.
 import type { ReactNode } from 'react';
 import { CircleCheck, CircleX, Clock, MessageSquare } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function DiaryWorkdays({
           <RichText text={workday.description} className="mt-2" />
 
           {(workday.comments?.length ?? 0) > 0 && (
-            <ul className="mt-3 space-y-2" aria-label="Ohjaajan kommentit">
+            <ul className="mt-3 space-y-2" aria-label="Kommentit">
               {workday.comments!.map(comment => (
                 <li key={comment.id} className="rounded-md bg-muted p-3 text-sm">
                   {renderComment?.(comment, workday) ?? (
@@ -85,6 +86,11 @@ export default function DiaryWorkdays({
                         <p className="flex items-center gap-1.5 font-medium">
                           <MessageSquare className="h-4 w-4" aria-hidden />
                           {comment.author ? `${comment.author.firstName} ${comment.author.lastName}` : 'Poistettu käyttäjä'}
+                          {comment.author?.role && (
+                            <span className="font-normal text-muted-foreground">
+                              {comment.author.role === 'TEACHER' ? 'opettaja' : 'työpaikkaohjaaja'}
+                            </span>
+                          )}
                           <span className="font-normal text-muted-foreground">
                             {dateTime(comment.createdAt)}
                             {comment.updatedAt !== comment.createdAt && ' (muokattu)'}

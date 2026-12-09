@@ -18,7 +18,7 @@ import {
   APPROVE_WORKDAYS, CREATE_DIARY_COMMENT, DELETE_DIARY_COMMENT, REVIEW_WORKDAY, SUPERVISOR_INTERNSHIP, UPDATE_DIARY_COMMENT,
 } from '@/graphql/InternshipDiary';
 import { SUPERVISOR_HOME } from './supervisor-paths';
-import CommentForm from './CommentForm';
+import CommentForm from '@/components/InternshipDiary/CommentForm';
 import SupervisorCompetences from './SupervisorCompetences';
 import { SESSION_ENDED, useSupervisorSession } from './useSupervisorSession';
 import { internshipPeriod, type SupervisorInternshipSummary } from './supervisor-internship';

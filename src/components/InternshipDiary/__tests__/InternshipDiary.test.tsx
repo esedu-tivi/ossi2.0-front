@@ -1,7 +1,7 @@
 // The internship diary (työpäiväkirja): the student's workdays, the shared list, and the job
 // supervisor's internships and comments.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@apollo/client';
@@ -95,7 +95,7 @@ describe('DiaryWorkdays', () => {
     render(<MemoryRouter><DiaryWorkdays workdays={[workday('1', [comment('9', '5')])]} /></MemoryRouter>);
     expect(screen.getByText('palvelimen').tagName).toBe('STRONG');
     expect(screen.getByText('8 h')).toBeInTheDocument();
-    const comments = screen.getByRole('list', { name: 'Ohjaajan kommentit' });
+    const comments = screen.getByRole('list', { name: 'Kommentit' });
     expect(within(comments).getByText(/Maija Ohjaaja/)).toBeInTheDocument();
     expect(within(comments).getByText('Hienoa työtä!')).toBeInTheDocument();
   });
@@ -145,8 +145,8 @@ describe('StudentInternshipDiary', () => {
     expect(screen.getByRole('heading', { name: 'Työpäiväkirja: Yritys Oy' })).toBeInTheDocument();
     expect(screen.getByText('Hienoa työtä!')).toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText('Päivä'));
-    await user.type(screen.getByLabelText('Päivä'), '2026-12-08');
+    // jsdom does not type into a date input: the value is set as a browser would.
+    fireEvent.change(screen.getByLabelText('Päivä'), { target: { value: '2026-12-08' } });
     await user.type(screen.getByLabelText('Aloitus'), '08:00');
     await user.type(screen.getByLabelText('Lopetus'), '16:00');
     await user.type(screen.getByLabelText('Mitä teit työpäivän aikana'), '<p>Testasin</p>');
