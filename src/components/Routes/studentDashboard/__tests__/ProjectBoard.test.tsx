@@ -38,10 +38,10 @@ const projects = [
   assigned('201', 'Muistipeli', 'ACCEPTED'),
 ];
 
-const renderBoard = (assignedProjects = projects, boardUnits = units) => render(
+const renderBoard = (assignedProjects = projects, boardUnits = units, completedUnitIds: string[] = []) => render(
   <MemoryRouter>
     <DragDropContext onDragEnd={vi.fn()}>
-      <ProjectBoard units={boardUnits} assignedProjects={assignedProjects} onOpenAvailable={vi.fn()} onOpenAssigned={vi.fn()} />
+      <ProjectBoard units={boardUnits} assignedProjects={assignedProjects} onOpenAvailable={vi.fn()} onOpenAssigned={vi.fn()} completedUnitIds={completedUnitIds} />
     </DragDropContext>
   </MemoryRouter>,
 );
@@ -50,12 +50,18 @@ beforeEach(() => sessionStorage.clear());
 
 describe('unitProgress', () => {
   it('counts the accepted share of the unit\'s projects', () => {
-    expect(unitProgress(units[0], projects)).toEqual({ accepted: 1, total: 4, percent: 25, done: false });
-    expect(unitProgress(units[1], projects)).toEqual({ accepted: 2, total: 2, percent: 100, done: true });
-    expect(unitProgress(units[2], projects)).toEqual({ accepted: 0, total: 0, percent: 0, done: false });
+    expect(unitProgress(units[0], projects)).toEqual({ accepted: 1, total: 4, percent: 25, done: false, competencesDone: false });
+    expect(unitProgress(units[1], projects)).toEqual({ accepted: 2, total: 2, percent: 100, done: true, competencesDone: false });
+    expect(unitProgress(units[2], projects)).toEqual({ accepted: 0, total: 0, percent: 0, done: false, competencesDone: false });
     // Rounded down: 2 of 3 is 66 %, and only all accepted is 100 %.
     const three = { id: 9, name: 'x', parts: [{ id: 90, name: 'y', projects: [project('1', 'a'), project('2', 'b'), project('3', 'c')] }] } as StudentUnit;
     expect(unitProgress(three, [assigned('1', 'a', 'ACCEPTED'), assigned('2', 'b', 'ACCEPTED'), assigned('3', 'c', 'WORKING')]).percent).toBe(66);
+  });
+
+  it('a unit with all its osaamiset acknowledged is done, whatever its projects', () => {
+    expect(unitProgress(units[0], projects, ['1'])).toEqual({ accepted: 1, total: 4, percent: 25, done: true, competencesDone: true });
+    expect(unitProgress(units[2], projects, [3])).toMatchObject({ done: true, competencesDone: true });
+    expect(unitProgress(units[0], projects, ['2'])).toMatchObject({ done: false, competencesDone: false });
   });
 });
 
@@ -74,15 +80,62 @@ describe('ProjectBoard', () => {
     const done = within(screen.getByRole('region', { name: 'Valmiit' })).getByRole('list', { name: 'Valmiit tutkinnon osat' });
     expect(within(done).getByText('Ohjelmointi')).toBeInTheDocument();
     expect(within(done).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
-    // The accepted projects stay in the column as before.
-    expect(within(screen.getByRole('region', { name: 'Valmiit' })).getByText('Laskin')).toBeInTheDocument();
+    // The unit's projects are bundled under it; the column counts all accepted projects.
+    const valmiit = screen.getByRole('region', { name: 'Valmiit' });
+    expect(within(valmiit).queryByText('Laskin')).not.toBeInTheDocument();
+    expect(within(valmiit).getByText('Kokoaminen')).toBeInTheDocument();
+    expect(within(valmiit).getByText('3')).toBeInTheDocument();
+  });
+
+  it('opens a done unit to its themes and their accepted projects', async () => {
+    const user = userEvent.setup();
+    const onOpenAssigned = vi.fn();
+    render(
+      <MemoryRouter>
+        <DragDropContext onDragEnd={vi.fn()}>
+          <ProjectBoard units={units} assignedProjects={projects} onOpenAvailable={vi.fn()} onOpenAssigned={onOpenAssigned} />
+        </DragDropContext>
+      </MemoryRouter>,
+    );
+    const valmiit = screen.getByRole('region', { name: 'Valmiit' });
+    const unit = within(valmiit).getByRole('button', { name: /Ohjelmointi/ });
+    expect(unit).toHaveTextContent('2 projektia hyväksytty');
+    await user.click(unit);
+    await user.click(within(valmiit).getByRole('button', { name: /OHJ1/ }));
+    await user.click(within(valmiit).getByRole('button', { name: /Muistipeli/ }));
+    expect(onOpenAssigned).toHaveBeenCalledWith('201');
+  });
+
+  it('bundles a theme with all its projects accepted, though its unit is not done', async () => {
+    const user = userEvent.setup();
+    renderBoard([...projects.filter(p => String(p.parentProject.id) !== '101'), assigned('101', 'Asennus', 'ACCEPTED')]);
+    const valmiit = screen.getByRole('region', { name: 'Valmiit' });
+    const themes = within(valmiit).getByRole('list', { name: 'Valmiit teemat' });
+    const theme = within(themes).getByRole('button', { name: /TVP 0/ });
+    expect(theme).toHaveTextContent('Tieto- ja viestintätekniikan perustehtävät');
+    expect(within(valmiit).queryByText('Kokoaminen')).not.toBeInTheDocument();
+    await user.click(theme);
+    expect(within(themes).getByText('Kokoaminen')).toBeInTheDocument();
+    expect(within(themes).getByText('Asennus')).toBeInTheDocument();
+    // The unit is not done: still in "Projektit".
+    expect(within(screen.getByRole('region', { name: 'Projektit' })).getByRole('button', { name: /Tieto- ja viestintätekniikan/ })).toBeInTheDocument();
+  });
+
+  it('moves a unit with all its osaamiset acknowledged to "Valmiit" with its themes', () => {
+    renderBoard(projects, units, ['1']);
+    const available = screen.getByRole('region', { name: 'Projektit' });
+    expect(within(available).queryByRole('button', { name: /Tieto- ja viestintätekniikan/ })).not.toBeInTheDocument();
+    const done = within(screen.getByRole('region', { name: 'Valmiit' })).getByRole('list', { name: 'Valmiit tutkinnon osat' });
+    const card = within(done).getByText('Tieto- ja viestintätekniikan perustehtävät').closest('li')!;
+    expect(card).toHaveTextContent('Tutkinnon osan osaamiset kuitattu');
+    expect(within(done).getByText('Ohjelmointi').closest('li')).toHaveTextContent('Tutkinnon osan projektit tehty');
   });
 
   it('tells when all units are done', () => {
     const allAccepted = [...projects, ...['101', '102', '103'].map(id => assigned(id, id, 'ACCEPTED'))].filter(p => p.projectStatus === 'ACCEPTED');
     renderBoard(allAccepted, units.slice(0, 2));
     const available = screen.getByRole('region', { name: 'Projektit' });
-    expect(within(available).getByText('Kaikkien tutkinnon osien projektit on tehty.')).toBeInTheDocument();
+    expect(within(available).getByText('Kaikki tutkinnon osat ovat valmiita.')).toBeInTheDocument();
     expect(within(available).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Ohje: Projektit']);
     expect(within(screen.getByRole('list', { name: 'Valmiit tutkinnon osat' })).getAllByRole('listitem')).toHaveLength(2);
   });

@@ -30,6 +30,7 @@ export const ACTION_LABEL: Record<string, string> = {
   PROJECT_RETURN_CANCEL: 'Perui palautuksen',
   PROJECT_ACCEPT: 'Projekti hyväksyttiin',
   PROJECT_REJECT: 'Projekti palautettiin korjattavaksi',
+  PROJECT_MARK_DONE: 'Projekti kuitattiin aiemmin tehdyksi',
   QUIZ_ATTEMPT: 'Vastasi testiin',
   TEAM_JOIN: 'Liittyi ryhmään',
   TEAM_LEAVE: 'Poistui ryhmästä',
@@ -58,7 +59,7 @@ export const actionLabel = (action: string) => ACTION_LABEL[action] ?? action;
 /** The action filter's choices; a group filters by several actions. */
 export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean }[] = [
   { value: 'LOGIN,FIRST_LOGIN,LOGIN_FAILED', label: 'Kirjautumiset' },
-  { value: 'PROJECT_START,PROJECT_CANCEL,PROJECT_RETURN,PROJECT_RETURN_CANCEL,PROJECT_ACCEPT,PROJECT_REJECT', label: 'Projektien tapahtumat' },
+  { value: 'PROJECT_START,PROJECT_CANCEL,PROJECT_RETURN,PROJECT_RETURN_CANCEL,PROJECT_ACCEPT,PROJECT_REJECT,PROJECT_MARK_DONE', label: 'Projektien tapahtumat' },
   { value: 'QUIZ_ATTEMPT,EXTERNAL_RESULT', label: 'Testit ja ulkoiset tarkistukset' },
   { value: 'TEAM_JOIN,TEAM_LEAVE', label: 'Ryhmätyöt' },
   { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE', label: 'Osaamiset ja HOKS' },
