@@ -25,11 +25,13 @@ interface StudentProjectListProps {
   studentId?: string | number;
   /** Above the cards, e.g. the units done in the "Valmiit" column. */
   header?: ReactNode;
+  /** The number in the title, when not the cards' (e.g. with the bundled projects). */
+  count?: number;
 }
 
-const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf, readOnly = false, studentId, header }) => {
+const StudentProjectList: React.FC<StudentProjectListProps> = ({ title, icon, description, column, projects, openEditProject, dropState, themeOf, readOnly = false, studentId, header, count }) => {
   return (
-    <BoardColumn title={title} icon={icon} count={projects.length} description={description} dropState={dropState}>
+    <BoardColumn title={title} icon={icon} count={count ?? projects.length} description={description} dropState={dropState}>
       {header}
       <Droppable droppableId={column} isDropDisabled={dropState === 'blocked'}>
         {(provided, snapshot) => (

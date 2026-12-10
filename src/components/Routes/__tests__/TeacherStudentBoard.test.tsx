@@ -9,6 +9,11 @@ vi.mock('@apollo/client', async () => {
   const actual = await vi.importActual('@apollo/client');
   return { ...actual, useQuery: vi.fn() };
 });
+const role = { canReview: false };
+vi.mock('@/hooks/useTeacherRole', () => ({ useTeacherRole: () => role }));
+vi.mock('@/components/CompletedProjects/MarkProjectsDoneDialog', () => ({
+  default: ({ open, units }: { open: boolean; units: unknown[] }) => open ? <p>Kuittausdialogi {units.length}</p> : null,
+}));
 vi.mock('@/components/Quiz/QuizAttempts', () => ({
   default: ({ projectId, studentId }: { projectId: string; studentId: string }) => <p>Yritykset {projectId} / {studentId}</p>,
 }));
@@ -61,6 +66,7 @@ const renderBoard = () => render(
 
 beforeEach(() => {
   sessionStorage.clear();
+  role.canReview = false;
   vi.mocked(useQuery).mockImplementation(((query: { definitions: { name?: { value: string } }[] }) => {
     const name = query.definitions[0]?.name?.value;
     if (name === 'StudentBoard') return { data: board, loading: false };
@@ -108,5 +114,17 @@ describe('TeacherStudentBoard', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /Pikatesti laitteista/ }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Yritykset 102 / 42')).toBeInTheDocument();
+  });
+
+  it('does not offer marking projects done to a counselor', () => {
+    renderBoard();
+    expect(screen.queryByRole('button', { name: /Kuittaa aiemmin tehtyjä/ })).not.toBeInTheDocument();
+  });
+
+  it('opens the marking for a reviewing teacher', async () => {
+    role.canReview = true;
+    renderBoard();
+    await userEvent.click(screen.getByRole('button', { name: /Kuittaa aiemmin tehtyjä/ }));
+    expect(screen.getByText('Kuittausdialogi 1')).toBeInTheDocument();
   });
 });

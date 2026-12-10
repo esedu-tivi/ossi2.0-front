@@ -173,6 +173,7 @@ const StudentDashboard: React.FC = () => {
           onOpenAvailable={handleOpenAssignProject}
           onOpenAssigned={handleOpenEditProject}
           dropState={dropState}
+          completedUnitIds={data.me.user.completedQualificationUnitIds ?? []}
         />
       </DragDropContext>
 

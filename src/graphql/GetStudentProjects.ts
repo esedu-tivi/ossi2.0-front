@@ -33,6 +33,8 @@ export const GET_STUDENT_PROJECTS = gql`
               endDate
             }
           }
+          # The units done by their osaamiset: they are in the "Valmiit" column.
+          completedQualificationUnitIds
           assignedQualificationUnits {
             id
             name
