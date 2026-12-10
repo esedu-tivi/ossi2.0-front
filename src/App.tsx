@@ -36,6 +36,7 @@ import PendingApproval from './components/Staff/PendingApproval';
 import RequireTeacherRole from './components/Staff/RequireTeacherRole';
 import { useTeacherRole } from './hooks/useTeacherRole';
 import StudentInfo from './components/Routes/StudentInfo';
+import MyAdvisees from './components/Routes/MyAdvisees';
 import TeacherInternship from './components/Routes/TeacherInternship';
 import AllInternships from './components/Routes/AllInternships';
 import Workplace from './components/Routes/Workplace';
@@ -333,6 +334,19 @@ const App = () => {
                         element={
                             <AppLayout>
                                 <RequireTeacherRole allow="admin"><ReorderParts /></RequireTeacherRole>
+                            </AppLayout>
+                        }
+                    />
+                }
+            />
+            <Route
+                path="/teacherdashboard/advisees"
+                element={
+                    <ProtectedRoute
+                        allowedRoles={["teacher"]}
+                        element={
+                            <AppLayout>
+                                <MyAdvisees />
                             </AppLayout>
                         }
                     />

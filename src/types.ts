@@ -62,6 +62,8 @@ export type Student = {
   studyingQualification: {
     name: string | null
   }
+  /** The vastuuohjaaja; in the list of students only. */
+  advisor?: { id: string; firstName: string; lastName: string } | null;
 };
 
 export type Teacher = {

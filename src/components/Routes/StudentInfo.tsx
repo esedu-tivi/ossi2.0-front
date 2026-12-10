@@ -11,6 +11,7 @@ import BackButton from "@/components/common/back-button";
 import StudentWorktime from "@/components/Worktime/StudentWorktime";
 import ActivityLog from "@/components/ActivityLog/ActivityLog";
 import StudentProfileSummary from "@/components/Profile/StudentProfileSummary";
+import StudentAdvisingCard from "@/components/Advising/StudentAdvisingCard";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
@@ -44,7 +45,9 @@ const StudentInfo = () => {
           <TabsTrigger value="worktime">Työaika</TabsTrigger>
           <TabsTrigger value="activity">Toimintaloki</TabsTrigger>
         </TabsList>
-        <TabsContent value="hoks">
+        <TabsContent value="hoks" className="space-y-4">
+          {/* The vastuuohjaaja and HOKS discussions, then the study plan. */}
+          <StudentAdvisingCard studentId={String(studentId)} />
           <StudentStudyPlan studentId={String(studentId)} />
         </TabsContent>
         <TabsContent value="board">
