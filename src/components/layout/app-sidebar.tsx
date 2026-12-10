@@ -11,8 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact,
-} from 'lucide-react';
+  Contact, UserCheck } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -39,6 +38,7 @@ interface MenuItem {
 const teacherMenu: MenuItem[] = [
   { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard' },
   { text: 'Opiskelijat', icon: <GraduationCap className="size-4" />, route: '/teacherdashboard' },
+  { text: 'Omat ohjattavat', icon: <UserCheck className="size-4" />, route: '/teacherdashboard/advisees' },
   { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects' },
   { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },

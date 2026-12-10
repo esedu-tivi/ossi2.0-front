@@ -12,6 +12,7 @@ import {
 
 const routeTitles: Record<string, string> = {
   '/teacherdashboard': 'Etusivu',
+  '/teacherdashboard/advisees': 'Omat ohjattavat',
   '/studentdashboard': 'Etusivu',
   '/studentdashboard/studies': 'Omat opinnot',
   '/studentdashboard/internships': 'Harjoittelujaksot',

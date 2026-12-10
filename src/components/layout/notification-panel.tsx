@@ -28,7 +28,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
-  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification' | 'CurriculumUpdateNotification';
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification' | 'CurriculumUpdateNotification' | 'AdvisorAlertNotification';
   id: string;
   hasBeenRead: boolean;
   time: string;
@@ -51,6 +51,10 @@ interface RawNotification {
   partId?: string | null;
   unitId?: string | null;
   projectId?: string | null;
+  studentId?: string;
+  studentName?: string;
+  alertKind?: 'INACTIVE' | 'HOKS_DUE';
+  days?: number;
 }
 
 interface Notification {
@@ -99,6 +103,16 @@ const toNotification = (n: RawNotification): Notification => {
       summary: [n.supervisorName, n.workplaceName].filter(Boolean).join(' – '),
       details: n.message || `Työpaikkaohjaaja kommentoi työpäivääsi ${day}.`,
       link: n.internshipId ? { to: `/studentdashboard/internships/${n.internshipId}`, label: 'Avaa työpäiväkirja' } : undefined,
+    };
+  }
+  if (n.__typename === 'AdvisorAlertNotification') {
+    const who = `${n.studentName ?? 'Opiskelija'}${n.groupName ? `, ${n.groupName}` : ''}`;
+    return {
+      ...base,
+      title: n.alertKind === 'HOKS_DUE' ? 'HOKS-keskustelu on ajankohtainen' : 'Ohjattava ei ole kirjautunut',
+      summary: who,
+      details: n.message ?? '',
+      link: n.studentId ? { to: `/teacherdashboard/students/${n.studentId}`, label: 'Avaa opiskelijan sivu' } : undefined,
     };
   }
   if (n.__typename === 'CurriculumUpdateNotification') {

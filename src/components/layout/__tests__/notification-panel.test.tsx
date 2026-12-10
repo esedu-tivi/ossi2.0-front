@@ -89,3 +89,27 @@ describe('NotificationPanel: a change of a followed unit or theme (for teachers)
     expect(screen.getByRole('link', { name: /Avaa teemat/ })).toHaveAttribute('href', '/qualificationunitparts');
   });
 });
+
+describe('NotificationPanel: an advisee needs attention (for the vastuuohjaaja)', () => {
+  const advisorNotifications = [
+    { __typename: 'AdvisorAlertNotification', id: 'f', hasBeenRead: false, time: '2026-12-10T06:00:00Z', studentId: '42', studentName: 'Paavo Poissa', groupName: 'TVT25', alertKind: 'INACTIVE', days: 21, message: 'Paavo Poissa (TVT25) ei ole kirjautunut OSSIin 21 päivään.' },
+    { __typename: 'AdvisorAlertNotification', id: 'g', hasBeenRead: false, time: '2026-12-10T05:00:00Z', studentId: '43', studentName: 'Hilla Hoks', groupName: 'TVT25', alertKind: 'HOKS_DUE', days: 185, message: 'Hilla Hoks (TVT25): HOKS-keskustelusta on 185 päivää.' },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(query => ({
+      data: query === GET_NOTIFICATIONS ? { notifications: { notifications: advisorNotifications } } : undefined, refetch: vi.fn(),
+    }) as never);
+    vi.mocked(useMutation).mockReturnValue([vi.fn().mockResolvedValue({}), { loading: false }] as never);
+  });
+
+  it('tells of an absence and a due HOKS discussion, and opens the student', async () => {
+    render(<MemoryRouter><NotificationPanel open onClose={vi.fn()} /></MemoryRouter>);
+    await userEvent.click(screen.getByText('Ohjattava ei ole kirjautunut'));
+    expect(screen.getAllByText('Paavo Poissa (TVT25) ei ole kirjautunut OSSIin 21 päivään.').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link').some(l => l.getAttribute('href') === '/teacherdashboard/students/42')).toBe(true);
+
+    await userEvent.click(screen.getByText('HOKS-keskustelu on ajankohtainen'));
+    expect(screen.getAllByRole('link').some(l => l.getAttribute('href') === '/teacherdashboard/students/43')).toBe(true);
+  });
+});

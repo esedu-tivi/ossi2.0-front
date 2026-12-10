@@ -64,6 +64,17 @@ export const GET_NOTIFICATIONS = gql`
           projectId
           message
         }
+        ... on AdvisorAlertNotification {
+          id
+          hasBeenRead
+          time
+          studentId
+          studentName
+          groupName
+          alertKind
+          days
+          message
+        }
         ... on NewUserNotification {
           id
           hasBeenRead
