@@ -227,12 +227,14 @@ const NewProjectForm: React.FC = () => {
                         label="Projektin kuvaus"
                         value={formData.description}
                         onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                     />
 
                     <PlateEditor
                         label="Materiaalit"
                         value={formData.materials}
                         onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                     />
                 </div>
 
