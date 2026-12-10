@@ -344,9 +344,10 @@ const EditPart: React.FC = () => {
                         </div>
                         {initialized && (
                         <PlateEditor
-                            label="Projektin kuvaus"
+                            label="Teeman kuvaus"
                             value={formData.description}
                             onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                         />)}
 
                         {initialized && (
@@ -354,6 +355,7 @@ const EditPart: React.FC = () => {
                             label="Materiaalit"
                             value={formData.materials}
                             onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                         />)}
 
                         {formData.notifyStudents && (

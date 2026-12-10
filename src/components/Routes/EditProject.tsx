@@ -272,6 +272,7 @@ const EditProject: React.FC = () => {
                                 label="Projektin kuvaus"
                                 value={formData.description}
                                 onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                             />
                         )}
                         {initialized && (
@@ -279,6 +280,7 @@ const EditProject: React.FC = () => {
                             label="Materiaalit"
                             value={formData.materials}
                             onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                         />
                         )}
                         {formData.notifyStudents && (

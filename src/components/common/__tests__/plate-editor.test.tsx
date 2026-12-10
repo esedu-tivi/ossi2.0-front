@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { prepareListsForPlate, serializeToHtml } from '../plate-editor-html';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { prepareListsForPlate, restoreImageAlts, serializeToHtml } from '../plate-editor-html';
 
 // Mock platejs/react — jsdom does not support contenteditable
 vi.mock('platejs/react', async () => {
@@ -8,14 +9,17 @@ vi.mock('platejs/react', async () => {
   return {
     Plate: ({ children }: { children: React.ReactNode }) =>
       React.createElement('div', { 'data-testid': 'plate-root' }, children),
-    PlateContent: ({ placeholder, style, className }: Record<string, unknown>) =>
+    PlateContent: ({ placeholder, style, className, onPaste, onDrop }: Record<string, unknown>) =>
       React.createElement('div', {
         'data-testid': 'plate-content',
         'data-placeholder': placeholder,
         style,
         className,
+        onPaste,
+        onDrop,
         role: 'textbox',
       }),
+    useEditorRef: () => ({}),
     // No link at the cursor (the link bar is hidden).
     useEditorSelector: () => null,
     usePlateEditor: () => ({
@@ -107,6 +111,38 @@ describe('PlateEditor (component)', () => {
     expect(content).toHaveStyle({ minHeight: '600px' });
   });
 
+  it('offers images from files only where images are uploaded', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<PlateEditor value="" onChange={vi.fn()} imageUpload />);
+    expect(screen.getByTestId('editor-image-input')).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp,image/gif');
+    await user.click(screen.getByTitle('Kuva tai video'));
+    expect(screen.getByRole('menuitem', { name: /Kuva tiedostosta/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Kuva verkko-osoitteesta/ })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    unmount();
+
+    render(<PlateEditor value="" onChange={vi.fn()} />);
+    expect(screen.queryByTestId('editor-image-input')).not.toBeInTheDocument();
+    await user.click(screen.getByTitle('Kuva tai video'));
+    expect(screen.queryByRole('menuitem', { name: /Kuva tiedostosta/ })).not.toBeInTheDocument();
+  });
+
+  it('refuses a pasted image file where images are not uploaded', () => {
+    render(<PlateEditor value="" onChange={vi.fn()} />);
+    const file = new File(['x'], 'kuva.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByTestId('plate-content'), { clipboardData: { files: [file], getData: () => '' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Kuvia voi liittää vain teemojen ja projektien kuvauksiin.');
+    fireEvent.click(screen.getByRole('button', { name: 'Sulje ilmoitus' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('pastes text with an image file as text', () => {
+    render(<PlateEditor value="" onChange={vi.fn()} />);
+    const file = new File(['x'], 'kuva.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByTestId('plate-content'), { clipboardData: { files: [file], getData: () => 'A1\tB1' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('applies default height when not specified', () => {
     render(<PlateEditor value="" onChange={vi.fn()} />);
     const content = screen.getByTestId('plate-content');
@@ -119,6 +155,28 @@ describe('PlateEditor (component)', () => {
 // ---------------------------------------------------------------------------
 
 describe('serializeToHtml', () => {
+  it('serializes an image with its alternative text, and leaves out one still uploading', () => {
+    expect(serializeToHtml([{ type: 'img', url: '/images/abc', alt: ' Kaavio ', children: [{ text: '' }] }] as never))
+      .toContain('<img src="/images/abc" alt="Kaavio"');
+    expect(serializeToHtml([{ type: 'img', url: '/images/abc', children: [{ text: '' }] }] as never)).not.toContain('alt=');
+    expect(serializeToHtml([{ type: 'img', url: 'blob:http://localhost/1', uploadId: 'u1', children: [{ text: '' }] }] as never)).not.toContain('<img');
+  });
+
+  it('puts the images\' alternative texts back into the parsed nodes, in order', () => {
+    const html = '<p>a</p><img src="/images/1" alt="Eka"><ul><li><img src="/images/2"></li></ul><img src="/images/3" alt="Kolmas">';
+    const nodes = [
+      { type: 'p', children: [{ text: 'a' }] },
+      { type: 'img', url: '/images/1', children: [{ text: '' }] },
+      { type: 'ul', children: [{ type: 'img', url: '/images/2', children: [{ text: '' }] }] },
+      { type: 'img', url: '/images/3', children: [{ text: '' }] },
+    ];
+    const restored = restoreImageAlts(html, nodes) as { alt?: string; children: { alt?: string }[] }[];
+    expect(restored[1].alt).toBe('Eka');
+    expect(restored[2].children[0].alt).toBeUndefined();
+    expect(restored[3].alt).toBe('Kolmas');
+    expect(restoreImageAlts('<p>ei kuvia</p>', nodes)).toBe(nodes);
+  });
+
   it('serializes a plain paragraph', () => {
     const nodes = [{ type: 'p', children: [{ text: 'Hello world' }] }];
     expect(serializeToHtml(nodes)).toBe('<p>Hello world</p>');

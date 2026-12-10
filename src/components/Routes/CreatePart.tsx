@@ -231,15 +231,17 @@ const CreatePart: React.FC = () => {
                     </div>
 
                     <PlateEditor
-                        label="Projektin kuvaus"
+                        label="Teeman kuvaus"
                         value={formData.description}
                         onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                     />
 
                     <PlateEditor
                         label="Materiaalit"
                         value={formData.materials}
                         onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                     />
                 </div>
 
