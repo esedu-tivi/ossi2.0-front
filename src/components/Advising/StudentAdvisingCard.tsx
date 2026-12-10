@@ -3,7 +3,7 @@
 // the latest, when the next is due (180 days), recording one and the earlier ones.
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
-import { CalendarCheck, LogIn, UserCheck, X } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, LogIn, UserCheck, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -92,7 +92,12 @@ function AdvisingForm({ advising }: { advising: StudentAdvising }) {
               </Button>
             )}
           </div>
-          {!advising.advisor && <p className="text-xs text-muted-foreground">Vastuuohjaaja saa ilmoituksen poissaolosta ja muistutuksen HOKS-keskustelusta.</p>}
+          {!advising.advisor && (
+            <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+              <span>Opiskelijalla ei ole vastuuohjaajaa. Vastuuohjaaja saa ilmoituksen poissaolosta ja muistutuksen HOKS-keskustelusta.</span>
+            </p>
+          )}
         </Section>
 
         <Section icon={<LogIn />} title="Kirjautuminen">

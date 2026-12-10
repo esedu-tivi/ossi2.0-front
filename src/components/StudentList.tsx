@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { TableBody, TableRow, TableCell } from '@/components/ui/table';
-import { Info } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { GET_STUDENTS } from '@/graphql/GetStudents';
 import { Link, useNavigate } from 'react-router-dom';
 import RowActions, { WIDE_ONLY } from '@/components/common/row-actions';
 import DataTable, { type TableHeaderCell } from '@/components/common/data-table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Student } from '@/types';
 
 const headerCells: readonly TableHeaderCell[] = [
@@ -18,7 +20,7 @@ const headerCells: readonly TableHeaderCell[] = [
     {
         id: 2,
         type: "sort",
-        label: "Ryhm\u00e4",
+        label: "Ryhmä",
         sortPath: "groupId",
         className: WIDE_ONLY
     },
@@ -30,71 +32,100 @@ const headerCells: readonly TableHeaderCell[] = [
         className: WIDE_ONLY
     },
     {
+        id: 5,
+        type: "sort",
+        label: "Vastuuohjaaja",
+        // Those without one first when sorted ascending.
+        sortPath: "advisorName",
+        className: WIDE_ONLY
+    },
+    {
         id: 4,
         type: "search",
-        // The name, the group or the tutkintonimike.
-        searchPath: ["fullName", "groupId", "studyingQualificationTitle.name"],
-        placeholder: "Hae nimi, ryhmä, nimike..."
+        // The name, the group, the tutkintonimike or the vastuuohjaaja.
+        searchPath: ["fullName", "groupId", "studyingQualificationTitle.name", "advisorName"],
+        placeholder: "Hae nimi, ryhmä, nimike, ohjaaja..."
     }
 ]
 
 interface ParsedStudent extends Student {
     fullName: string
+    /** The vastuuohjaaja's name, '' without one. */
+    advisorName: string
 }
 
+/** Every student should have a vastuuohjaaja: one without is marked. */
+const NoAdvisor = ({ className }: { className?: string }) => (
+    <Badge variant="outline" className={`gap-1 border-amber-500/60 text-amber-700 dark:text-amber-400 ${className ?? ''}`}>
+        <AlertTriangle className="size-3" aria-hidden />Ei vastuuohjaajaa
+    </Badge>
+);
+
 const StudentList = () => {
-    //GraphQL query to fetch student data
     const { loading, error, data } = useQuery(GET_STUDENTS);
     const navigate = useNavigate()
+    const [onlyWithoutAdvisor, setOnlyWithoutAdvisor] = useState(false)
 
-    const [students, setStudents] = useState<ParsedStudent[]>([])
+    const students = useMemo<ParsedStudent[]>(() => (data?.students?.students ?? []).map((student: Student) => ({
+        ...student,
+        fullName: `${student.firstName} ${student.lastName}`,
+        advisorName: student.advisor ? `${student.advisor.firstName} ${student.advisor.lastName}` : '',
+    })), [data])
+    const withoutAdvisor = students.filter(s => !s.advisor).length
+    const shown = onlyWithoutAdvisor ? students.filter(s => !s.advisor) : students
 
-    useEffect(() => {
-        if (data && !loading) {
-            // Extract student data from the GraphQL data fetch
-            const parsedStudents = data.students.students.map((student: Student) => ({
-                ...student,
-                fullName: `${student.firstName} ${student.lastName}`
-            }
-            ))
-            setStudents(parsedStudents)
-        }
-    }, [data, loading])
-
-    // Display loading message while fetching data
-    // Display error message if fetching data fails
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error: {error.message}</p>;
 
     return (
-        <DataTable<ParsedStudent> headerCells={headerCells} data={students} searchKey="students">
-            {(rows) =>
-                <TableBody>
-                    {rows.map((student: ParsedStudent) => (
-                        <TableRow key={student.id}>
-                            <TableCell>
-                                <Link to={`/teacherdashboard/students/${student.id}`} className="font-medium underline-offset-4 hover:underline">
-                                    {student.fullName}
-                                </Link>
-                            </TableCell>
-                            <TableCell className={WIDE_ONLY}>{student.groupId}</TableCell>
-                            <TableCell className={WIDE_ONLY}>{student.studyingQualificationTitle?.name ?? ''}</TableCell>
-                            <TableCell>
-                                <RowActions
-                                    name={student.fullName}
-                                    details={[
-                                        { label: "Ryhm\u00e4", value: student.groupId },
-                                        { label: "Ammattinimike", value: student.studyingQualificationTitle?.name },
-                                    ]}
-                                    actions={[
-                                        { label: "Tiedot", icon: <Info />, onClick: () => navigate(`/teacherdashboard/students/${student.id}`) },
-                                    ]}
-                                />
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>}
-        </DataTable>
+        <div className="space-y-2">
+            {withoutAdvisor > 0 && (
+                <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+                    <AlertTriangle className="size-4 text-amber-600" aria-hidden />
+                    <span className="flex-1">
+                        {withoutAdvisor === 1 ? '1 opiskelijalla' : `${withoutAdvisor} opiskelijalla`} ei ole vastuuohjaajaa.
+                    </span>
+                    <Button size="sm" variant="outline" onClick={() => setOnlyWithoutAdvisor(v => !v)} aria-pressed={onlyWithoutAdvisor}>
+                        {onlyWithoutAdvisor ? 'Näytä kaikki' : 'Näytä vain nämä'}
+                    </Button>
+                    <Button size="sm" variant="ghost" asChild>
+                        <Link to="/teacherdashboard/advisees">Aseta ryhmälle</Link>
+                    </Button>
+                </div>
+            )}
+            <DataTable<ParsedStudent> headerCells={headerCells} data={shown} searchKey="students">
+                {(rows) =>
+                    <TableBody>
+                        {rows.map((student: ParsedStudent) => (
+                            <TableRow key={student.id}>
+                                <TableCell>
+                                    <Link to={`/teacherdashboard/students/${student.id}`} className="font-medium underline-offset-4 hover:underline">
+                                        {student.fullName}
+                                    </Link>
+                                    {/* On a narrow screen the column is hidden: the mark is beside the name. */}
+                                    {!student.advisor && <NoAdvisor className="ml-2 md:hidden" />}
+                                </TableCell>
+                                <TableCell className={WIDE_ONLY}>{student.groupId}</TableCell>
+                                <TableCell className={WIDE_ONLY}>{student.studyingQualificationTitle?.name ?? ''}</TableCell>
+                                <TableCell className={WIDE_ONLY}>{student.advisor ? student.advisorName : <NoAdvisor />}</TableCell>
+                                <TableCell>
+                                    <RowActions
+                                        name={student.fullName}
+                                        details={[
+                                            { label: "Ryhmä", value: student.groupId },
+                                            { label: "Ammattinimike", value: student.studyingQualificationTitle?.name },
+                                            { label: "Vastuuohjaaja", value: student.advisorName || 'Ei vastuuohjaajaa' },
+                                        ]}
+                                        actions={[
+                                            { label: "Tiedot", icon: <Info />, onClick: () => navigate(`/teacherdashboard/students/${student.id}`) },
+                                        ]}
+                                    />
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>}
+            </DataTable>
+        </div>
     );
 };
 
