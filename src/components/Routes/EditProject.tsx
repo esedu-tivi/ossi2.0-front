@@ -11,6 +11,8 @@ import { keepLinkTargets } from '@/lib/turndown-links';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import PlateEditor from '@/components/common/plate-editor';
+import StudentPreviewButton from '@/components/common/StudentPreview';
+import type { Item } from '@/FormData';
 import ChipSelector from '@/components/common/chip-selector';
 
 import { useParams, useNavigate } from 'react-router-dom';
@@ -365,8 +367,15 @@ const EditProject: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Submit */}
-                <div className="flex justify-center">
+                {/* Submit, and the preview as the student sees it */}
+                <div className="flex flex-wrap justify-center gap-2">
+                    <StudentPreviewButton kind="project" data={{
+                        name: String(formData.name ?? ''),
+                        description: String(formData.description ?? ''),
+                        materials: String(formData.materials ?? ''),
+                        duration: Number(formData.duration) || null,
+                        themes: (formData.includedInParts ?? []) as Item[],
+                    }} />
                     <Button type="submit" size="lg">
                         <Save className="mr-2 h-4 w-4" />
                         Tallenna muutokset
