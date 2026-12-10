@@ -15,10 +15,12 @@ import { ListPlugin } from "@platejs/list/react";
 import { LinkPlugin } from "@platejs/link/react";
 import { unwrapLink, upsertLink } from "@platejs/link";
 import LinkDialog, { type LinkValue } from "@/components/common/LinkDialog";
-import { prepareListsForPlate, serializeToHtml } from "@/components/common/plate-editor-html";
+import { prepareListsForPlate, restoreImageAlts, serializeToHtml } from "@/components/common/plate-editor-html";
+import { insertImages, type ImageEditor } from "@/components/common/editor-images";
+import { ACCEPTED_IMAGE_TYPES, imageFiles, uploadImage } from "@/lib/image-upload";
 import { MediaEmbedPlugin, ImagePlugin } from "@platejs/media/react";
 import { TrailingBlockPlugin } from "platejs";
-import { Plate, PlateContent, useEditorSelector, usePlateEditor } from "platejs/react";
+import { Plate, PlateContent, useEditorRef, useEditorSelector, usePlateEditor } from "platejs/react";
 import { parseInternalLink } from "@/lib/internal-links";
 import { Label } from "@/components/ui/label";
 import { toggleList } from "@platejs/list";
@@ -44,6 +46,9 @@ import {
   Video,
   ImagePlus,
   Image as ImageIcon,
+  Link2,
+  Loader2,
+  X,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -57,6 +62,11 @@ interface PlateEditorProps {
   label?: string;
   height?: number;
   maxHeight?: number;
+  /**
+   * Images are pasted, dropped and chosen from files, and uploaded to OSSI: in the texts of
+   * themes and projects, by teachers. Elsewhere a pasted image file is not taken in.
+   */
+  imageUpload?: boolean;
 }
 
 interface SlateText {
@@ -85,7 +95,7 @@ interface MediaEmbedElementProps {
 interface ImageElementProps {
   attributes: Record<string, unknown>;
   children: React.ReactNode;
-  element: { url?: string; [key: string]: unknown };
+  element: { url?: string; alt?: string; uploadId?: string; [key: string]: unknown };
 }
 
 interface LinkElementProps {
@@ -116,6 +126,8 @@ interface EditorInstance {
     insertNodes: (nodes: unknown[]) => void;
     setValue: (value: Value) => void;
     focus: () => void;
+    setNodes: ImageEditor["tf"]["setNodes"];
+    removeNodes: ImageEditor["tf"]["removeNodes"];
     h1: { toggle: () => void };
     h2: { toggle: () => void };
     h3: { toggle: () => void };
@@ -123,6 +135,7 @@ interface EditorInstance {
   };
   api: {
     node: (options: { match: unknown; mode: string }) => unknown;
+    nodes: ImageEditor["api"]["nodes"];
     html: {
       deserialize: (options: { element: string }) => unknown;
     };
@@ -154,16 +167,43 @@ const MediaEmbedElement = ({ attributes, children, element }: MediaEmbedElementP
 };
 
 
+/**
+ * An image in the editor: dimmed with a spinner while it uploads, and with a field for its
+ * alternative text (read to those who cannot see it) below.
+ */
 const ImageElement = ({ attributes, children, element }: ImageElementProps) => {
+  const editor = useEditorRef() as unknown as EditorInstance & { api: { findPath: (node: unknown) => number[] | undefined } };
+  const uploading = Boolean(element.uploadId);
+  const setAlt = (alt: string) => {
+    const at = editor.api.findPath(element);
+    if (at) editor.tf.setNodes({ alt }, { at });
+  };
   return (
     <div {...attributes} className="relative my-6">
-      <div contentEditable={false} className="relative flex justify-center">
-        <img
-          src={element.url}
-          alt="User uploaded"
-          className="max-w-full rounded-md border border-gray"
-        />
-        <div className="absolute inset-0 z-10 cursor-pointer" />
+      <div contentEditable={false} className="relative flex flex-col items-center gap-1.5">
+        <div className="relative">
+          <img
+            src={element.url}
+            alt={element.alt ?? ""}
+            className={`max-w-full rounded-md border border-gray ${uploading ? "opacity-50" : ""}`}
+          />
+          {uploading && (
+            <span className="absolute inset-0 flex items-center justify-center gap-2 text-sm font-medium" role="status">
+              <Loader2 className="size-4 animate-spin" /> Ladataan kuvaa...
+            </span>
+          )}
+        </div>
+        {!uploading && (
+          <input
+            type="text"
+            value={element.alt ?? ""}
+            onChange={e => setAlt(e.target.value)}
+            placeholder="Kuvan kuvaus (vaihtoehtoinen teksti)"
+            aria-label="Kuvan kuvaus"
+            maxLength={300}
+            className="w-full max-w-md rounded-md border border-input bg-transparent px-2 py-1 text-center text-xs text-muted-foreground focus:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        )}
       </div>
       {children}
     </div>
@@ -231,7 +271,11 @@ function describeLink(url: string) {
   return url;
 }
 
-function EditorToolbar({ editor }: { editor: EditorInstance }) {
+function EditorToolbar({ editor, onPickImages }: {
+  editor: EditorInstance;
+  /** Opens the file dialog for images to upload; none where images are not uploaded. */
+  onPickImages?: () => void;
+}) {
   const toggleMark = useCallback((e: React.MouseEvent, mark: string) => {
     e.preventDefault();
     editor.tf.toggleMark(mark);
@@ -373,7 +417,7 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
   }, [editor]);
 
   const handleImage = useCallback(() => {
-    const url = window.prompt("Image URL:");
+    const url = window.prompt("Kuvan verkko-osoite:");
     if (!url) return;
 
     editor.tf.insertNodes([
@@ -422,21 +466,27 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
     <button
       type="button"
       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-      title="Media"
+      title="Kuva tai video"
     >
       <ImagePlus size={iconSize} />
     </button>
   </DropdownMenuTrigger>
 
   <DropdownMenuContent align="start">
+    {onPickImages && (
+      <DropdownMenuItem onSelect={() => onPickImages()}>
+        <ImageIcon size={iconSize} />
+        Kuva tiedostosta...
+      </DropdownMenuItem>
+    )}
     <DropdownMenuItem
       onSelect={(e) => {
         e.preventDefault();
         handleImage();
       }}
     >
-      <ImageIcon size={iconSize} />
-      Image
+      {onPickImages ? <Link2 size={iconSize} /> : <ImageIcon size={iconSize} />}
+      Kuva verkko-osoitteesta...
     </DropdownMenuItem>
 
     <DropdownMenuItem
@@ -446,7 +496,7 @@ function EditorToolbar({ editor }: { editor: EditorInstance }) {
       }}
     >
       <Video size={iconSize} />
-      Video
+      Video (YouTube)...
     </DropdownMenuItem>
   </DropdownMenuContent>
 </DropdownMenu>
@@ -484,8 +534,12 @@ const PlateEditor = ({
   label,
   height = 400,
   maxHeight = 600,
+  imageUpload = false,
 }: PlateEditorProps) => {
   const skipRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(0);
+  const [imageMessage, setImageMessage] = useState<string | null>(null);
   const lastValueRef = useRef(value);
 
   const editor = usePlateEditor({
@@ -514,6 +568,9 @@ const PlateEditor = ({
       }).extend(() => ({ isVoid: true }) as never),
       ImagePlugin.configure({
         render: { node: ImageElement },
+        // A pasted image file is handled by the editor (handleImageData), never kept in the
+        // text as a data: address.
+        options: { disableUploadInsert: true },
       }).extend(() => ({ isVoid: true }) as never),
     ],
   }) as unknown as EditorInstance;
@@ -529,7 +586,7 @@ const PlateEditor = ({
           .join('');
       }
       try {
-        const deserialized = editor.api.html.deserialize({ element: prepareListsForPlate(html) });
+        const deserialized = restoreImageAlts(html, editor.api.html.deserialize({ element: prepareListsForPlate(html) }));
         editor.tf.setValue(deserialized as Value);
       } catch {
         editor.tf.setValue([{ type: "p", children: [{ text: html }] }] as Value);
@@ -563,14 +620,65 @@ const handleChange = useCallback(
   [onChange]
 );
 
+  const addImages = useCallback((files: File[]) => {
+    if (files.length === 0) return;
+    setImageMessage(null);
+    setUploading(count => count + files.length);
+    void insertImages(editor as unknown as ImageEditor, files, uploadImage, errors => {
+      setUploading(count => count - files.length);
+      if (errors.length) setImageMessage(errors.join(" "));
+    });
+  }, [editor]);
+
+  /** A pasted or dropped image file: uploaded, or refused where images are not uploaded. */
+  const handleImageData = useCallback((event: React.ClipboardEvent | React.DragEvent, data: DataTransfer | null) => {
+    const files = imageFiles(data);
+    // Text with an image (e.g. from a spreadsheet) is pasted as text.
+    if (files.length === 0 || data?.getData("text/plain")) return;
+    event.preventDefault();
+    if (!imageUpload) {
+      setImageMessage("Kuvia voi liittää vain teemojen ja projektien kuvauksiin. Voit lisätä kuvan verkko-osoitteella.");
+      return;
+    }
+    addImages(files);
+  }, [addImages, imageUpload]);
+
   return (
     <div className="mb-4">
       {label && <Label className="mb-2 block">{label}</Label>}
 
       <div className="rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <Plate editor={editor as never} onChange={handleChange}>
-          <EditorToolbar editor={editor} />
+          <EditorToolbar editor={editor} onPickImages={imageUpload ? () => fileInputRef.current?.click() : undefined} />
+          {(uploading > 0 || imageMessage) && (
+            <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-sm" contentEditable={false}>
+              {uploading > 0
+                ? <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Ladataan {uploading === 1 ? "kuvaa" : `${uploading} kuvaa`}... Tallenna vasta, kun lataus on valmis.</p>
+                : <p role="alert" className="flex-1 text-destructive">{imageMessage}</p>}
+              {uploading === 0 && (
+                <button type="button" className="ml-auto rounded p-0.5 text-muted-foreground hover:bg-muted" aria-label="Sulje ilmoitus" onClick={() => setImageMessage(null)}>
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+          )}
+          {imageUpload && (
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED_IMAGE_TYPES.join(",")}
+              multiple
+              hidden
+              data-testid="editor-image-input"
+              onChange={e => {
+                addImages(imageFiles(e.target));
+                e.target.value = "";
+              }}
+            />
+          )}
           <PlateContent
+            onPaste={event => handleImageData(event, event.clipboardData)}
+            onDrop={event => handleImageData(event, event.dataTransfer)}
             placeholder="Kirjoita tähän..."
             className="rich-text px-3 py-2 focus-visible:outline-none overflow-y-auto"
             style={{ minHeight: height, maxHeight }}

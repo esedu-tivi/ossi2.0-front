@@ -19,6 +19,11 @@ export const GET_STUDENTS = gql`
           id
           name
         }
+        advisor {
+          id
+          firstName
+          lastName
+        }
       }
     }
   }

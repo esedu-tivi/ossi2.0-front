@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, Undo2, Archive, X, Download } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
+import StudentPreviewButton from '@/components/common/StudentPreview';
 import TurndownService from 'turndown';
 import { keepLinkTargets } from '@/lib/turndown-links';
 import MarkdownIt from 'markdown-it';
@@ -344,9 +345,10 @@ const EditPart: React.FC = () => {
                         </div>
                         {initialized && (
                         <PlateEditor
-                            label="Projektin kuvaus"
+                            label="Teeman kuvaus"
                             value={formData.description}
                             onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                         />)}
 
                         {initialized && (
@@ -354,6 +356,7 @@ const EditPart: React.FC = () => {
                             label="Materiaalit"
                             value={formData.materials}
                             onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                         />)}
 
                         {formData.notifyStudents && (
@@ -470,8 +473,15 @@ const EditPart: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Submit */}
-                <div className="flex justify-center">
+                {/* Submit, and the preview as the student sees it */}
+                <div className="flex flex-wrap justify-center gap-2">
+                    <StudentPreviewButton kind="theme" data={{
+                        name: formData.name,
+                        unitName: formData.parentQualificationUnit[0]?.name,
+                        description: formData.description,
+                        materials: formData.materials,
+                        projects: formData.projectsInOrder,
+                    }} />
                     <Button type="submit" size="lg">
                         <Save className="mr-2 h-4 w-4" />
                         Tallenna muutokset

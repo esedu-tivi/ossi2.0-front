@@ -47,6 +47,10 @@ export const ACTION_LABEL: Record<string, string> = {
   JOB_SUPERVISOR_LINK_SENT: 'Lähetti työpaikkaohjaajalle kirjautumislinkin',
   JOB_SUPERVISOR_ACCESS_REVOKE: 'Katkaisi työpaikkaohjaajan kirjautumiset',
   INTERNSHIP_VIEW: 'Työpaikkaohjaaja avasi harjoittelujakson',
+  ADVISOR_SET: 'Vastuuohjaaja vaihtui',
+  ADVISOR_INACTIVITY_DAYS: 'Poissaolon ilmoitusraja muuttui',
+  HOKS_DISCUSSION_ADD: 'HOKS-keskustelu kirjattiin',
+  HOKS_DISCUSSION_REMOVE: 'HOKS-keskustelun kirjaus poistettiin',
 };
 
 export const actionLabel = (action: string) => ACTION_LABEL[action] ?? action;
@@ -59,6 +63,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'TEAM_JOIN,TEAM_LEAVE', label: 'Ryhmätyöt' },
   { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE', label: 'Osaamiset ja HOKS' },
   { value: 'PROJECT_VIEW,THEME_VIEW', label: 'Avatut näkymät' },
+  { value: 'ADVISOR_SET,ADVISOR_INACTIVITY_DAYS,HOKS_DISCUSSION_ADD,HOKS_DISCUSSION_REMOVE', label: 'Ohjaus' },
   { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
   { value: 'STAFF_APPROVE,STAFF_ROLE_CHANGE,STAFF_ARCHIVE,STAFF_RESTORE', label: 'Henkilökunta', staffOnly: true },
 ];
@@ -99,6 +104,10 @@ export function describeDetails(entry: Pick<ActivityEntry, 'action' | 'details'>
   if (typeof d.from === 'string' && typeof d.to === 'string') out.push(`${ROLE[d.from] ?? d.from} → ${ROLE[d.to] ?? d.to}`);
   if (typeof d.reason === 'string') out.push(d.reason);
   if (typeof d.email === 'string') out.push(d.email);
+  if (entry.action === 'ADVISOR_SET' && d.advisorId == null) out.push('vastuuohjaaja poistettiin');
+  if (entry.action === 'ADVISOR_SET' && d.groupId != null) out.push('koko ryhmälle');
+  if (entry.action === 'ADVISOR_INACTIVITY_DAYS' && typeof d.days === 'number') out.push(d.days === 0 ? 'ilmoitukset pois' : `${d.days} päivää`);
+  if (entry.action.startsWith('HOKS_DISCUSSION') && typeof d.date === 'string') out.push(new Date(`${d.date}T12:00:00`).toLocaleDateString('fi-FI'));
   return out;
 }
 

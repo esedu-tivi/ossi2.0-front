@@ -57,10 +57,14 @@ function serializeNode(node: SlateElement | SlateText): string {
         el.url ?? ""
       )}" style="width:100%;aspect-ratio:16/9;border-radius:8px;border:none;" allowfullscreen></iframe></div>`;
     case "img":
-    case "image":
+    case "image": {
+      // An image still uploading (a blob: address in this browser only) is not saved.
+      if (!el.url || el.url.startsWith("blob:")) return "";
+      const alt = typeof el.alt === "string" && el.alt.trim() ? ` alt="${escapeHtml(el.alt.trim())}"` : "";
       return `<div style="margin:1.5rem 0;text-align:center;"><img src="${escapeHtml(
-        el.url ?? ""
-      )}" style="max-width:100%;border-radius:8px;" /></div>`;
+        el.url
+      )}"${alt} style="max-width:100%;border-radius:8px;" /></div>`;
+    }
     case "h1":
       return `<h1>${inner}</h1>`;
     case "h2":
@@ -150,3 +154,23 @@ export function prepareListsForPlate(html: string): string {
 // ---------------------------------------------------------------------------
 // Toolbar Button
 // ---------------------------------------------------------------------------
+
+/**
+ * Puts the images' alternative texts back into the editor's nodes: Plate's HTML parser keeps
+ * only an image's address. The images are matched in order.
+ */
+export function restoreImageAlts(html: string, nodes: unknown): unknown {
+  if (!/<img\b/i.test(html) || !Array.isArray(nodes)) return nodes;
+  const alts = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("img")].map(img => img.getAttribute("alt"));
+  let index = 0;
+  const visit = (list: unknown[]): unknown[] => list.map(node => {
+    if (!node || typeof node !== "object") return node;
+    const el = node as SlateElement;
+    if (el.type === "img" || el.type === "image") {
+      const alt = alts[index++];
+      return alt ? { ...el, alt } : el;
+    }
+    return Array.isArray(el.children) ? { ...el, children: visit(el.children) } : el;
+  });
+  return visit(nodes);
+}

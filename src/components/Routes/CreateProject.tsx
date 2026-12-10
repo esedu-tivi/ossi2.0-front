@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import TurndownService from 'turndown';
 import { keepLinkTargets } from '@/lib/turndown-links';
 import PlateEditor from '@/components/common/plate-editor';
+import StudentPreviewButton from '@/components/common/StudentPreview';
+import type { Item } from '@/FormData';
 import ChipSelector from '@/components/common/chip-selector';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import CompetenceSelectorDialog from '@/components/common/CompetenceSelectorDialog';
@@ -227,12 +229,14 @@ const NewProjectForm: React.FC = () => {
                         label="Projektin kuvaus"
                         value={formData.description}
                         onChange={(content) => handleEditorChange(content, 'description')}
+                        imageUpload
                     />
 
                     <PlateEditor
                         label="Materiaalit"
                         value={formData.materials}
                         onChange={(content) => handleEditorChange(content, 'materials')}
+                        imageUpload
                     />
                 </div>
 
@@ -305,8 +309,15 @@ const NewProjectForm: React.FC = () => {
                 </div>
             </div>
 
-            {/* Submit */}
-            <div className="flex justify-center">
+            {/* Submit, and the preview as the student sees it */}
+            <div className="flex flex-wrap justify-center gap-2">
+                <StudentPreviewButton kind="project" data={{
+                    name: String(formData.name ?? ''),
+                    description: String(formData.description ?? ''),
+                    materials: String(formData.materials ?? ''),
+                    duration: Number(formData.duration) || null,
+                    themes: (formData.includedInParts ?? []) as Item[],
+                }} />
                 <Button type="submit" size="lg">
                     <Save className="mr-2 h-4 w-4" />
                     {loading ? 'Submitting...' : 'Luo Projekti'}
