@@ -83,7 +83,7 @@ describe('AppSidebar', () => {
       </SidebarProvider>
     );
 
-    const expectedItems = ['Etusivu', 'Opiskelijat', 'Omat ohjattavat', 'Projektit', 'Teemat', 'Työpaikat', 'Harjoittelujaksot', 'Tutkinnot'];
+    const expectedItems = ['Etusivu', 'Opiskelijat', 'Omat ohjattavat', 'Projektit', 'Teemat', 'Työpaikat', 'Harjoittelujaksot', 'Tutkinnot', 'Ohjeet'];
     expectedItems.forEach((text) => {
       expect(screen.getByText(text)).toBeInTheDocument();
     });
@@ -99,9 +99,25 @@ describe('AppSidebar', () => {
       </SidebarProvider>
     );
 
-    const expectedItems = ['Etusivu', 'Projektit', 'Tehtävät', 'Arvosanat'];
+    const expectedItems = ['Etusivu', 'Projektit', 'Tehtävät', 'Arvosanat', 'Ohjeet'];
     expectedItems.forEach((text) => {
       expect(screen.getByText(text)).toBeInTheDocument();
     });
+  });
+
+  it('Ohjeet is active on an instruction\'s page and leads to the instructions', () => {
+    mockUseAuth.mockReturnValue({ role: 'student', userEmail: 'opiskelija@esedulainen.fi' });
+    mockUseLocation.mockReturnValue({ pathname: '/instructions/3' });
+
+    render(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>
+    );
+
+    const item = screen.getByText('Ohjeet').closest('button')!;
+    expect(item).toHaveAttribute('data-active', 'true');
+    item.click();
+    expect(mockNavigate).toHaveBeenCalledWith('/instructions');
   });
 });

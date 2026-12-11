@@ -11,7 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck } from 'lucide-react';
+  Contact, UserCheck, BookOpen } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -44,6 +44,7 @@ const teacherMenu: MenuItem[] = [
   { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
   { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
   { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
+  { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' },
 ];
 
 const studentMenu: MenuItem[] = [
@@ -54,6 +55,7 @@ const studentMenu: MenuItem[] = [
   { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
   { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
   { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
+  { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' },
 ];
 
 export function AppSidebar() {
