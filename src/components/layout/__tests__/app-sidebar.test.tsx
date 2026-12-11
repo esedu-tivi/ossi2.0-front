@@ -83,7 +83,7 @@ describe('AppSidebar', () => {
       </SidebarProvider>
     );
 
-    const expectedItems = ['Etusivu', 'Opiskelijat', 'Omat ohjattavat', 'Projektit', 'Teemat', 'Työpaikat', 'Harjoittelujaksot', 'Tutkinnot', 'Ohjeet'];
+    const expectedItems = ['Etusivu', 'Opiskelijat', 'Omat ohjattavat', 'Projektit', 'Teemat', 'Työpaikat', 'Harjoittelujaksot', 'Tutkinnot', 'Ohjeet', 'Sisältöeditori'];
     expectedItems.forEach((text) => {
       expect(screen.getByText(text)).toBeInTheDocument();
     });
