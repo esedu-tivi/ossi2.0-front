@@ -129,6 +129,19 @@ describe('draftRows', () => {
     ]);
     expect(rows.every(r => r.kind === 'PROJECT' && r.unitId === '1')).toBe(true);
   });
+
+  it('puts the unit\'s näyttö after its other projects', () => {
+    const demoRows = draftRows([
+      { id: 1, name: 'Ohjelmointi', parts: [
+        { id: 10, name: 'OHJ1: Perusteet', projects: [{ id: 1, name: 'Eka', duration: 5 }, { id: 9, name: 'Ohjelmoinnin näyttö', duration: 15, type: 'DEMO' }] },
+        { id: 11, name: 'OHJ2: Jatko', projects: [{ id: 2, name: 'Toka', duration: 5 }] },
+      ] },
+      { id: 2, name: 'Verkot', parts: [{ id: 20, name: 'VER1: Verkot', projects: [{ id: 3, name: 'Kolmas', duration: 5 }] }] },
+    ], new Map());
+    expect(demoRows.map(r => [r.label, r.kind, r.theme])).toEqual([
+      ['Eka', 'PROJECT', 'OHJ1'], ['Toka', 'PROJECT', 'OHJ2'], ['Ohjelmoinnin näyttö', 'DEMO', 'OHJ1'], ['Kolmas', 'PROJECT', 'VER1'],
+    ]);
+  });
 });
 
 describe('texts', () => {

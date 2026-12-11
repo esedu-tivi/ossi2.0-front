@@ -57,10 +57,12 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
   const isQuickTest = project.type === 'QUICK_TEST';
   // A test opens when its theme is done or a teacher opens it (#78).
   const isTest = project.type === 'TEST';
-  const locked = isTest && project.testAccess?.open === false;
+  // A näyttö opens when the unit's other projects are done or a teacher opens it.
+  const isDemo = project.type === 'DEMO';
+  const locked = (isTest || isDemo) && project.testAccess?.open === false;
   const isGroup = project.type === 'GROUP';
   const isExternal = project.type === 'EXTERNAL';
-  const noun = isTest ? 'Testi' : isQuickTest ? 'Pikatesti' : isExternal ? 'Ulkoinen tehtävä' : 'Projekti';
+  const noun = isTest ? 'Testi' : isDemo ? 'Näyttö' : isQuickTest ? 'Pikatesti' : isExternal ? 'Ulkoinen tehtävä' : 'Projekti';
 
   const startProject = async () => {
     setError(null);
@@ -106,8 +108,12 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
           <TeamPicker projectId={project.id} onStarted={onClose} />
         ) : locked ? (
           <div role="status" className="space-y-2 rounded-md border bg-muted p-3 text-sm">
-            <p className="flex items-center gap-2 font-semibold"><Lock className="size-4" /> Testi ei ole vielä auki</p>
-            <p>Testi avautuu, kun teeman muut projektit on hyväksytty tai niiden osaamiset kuitattu, tai kun opettaja avaa sen.</p>
+            <p className="flex items-center gap-2 font-semibold"><Lock className="size-4" /> {noun} ei ole vielä auki</p>
+            <p>
+              {isDemo
+                ? 'Näyttö avautuu, kun tutkinnon osan muut projektit on hyväksytty tai niiden osaamiset kuitattu, tai kun opettaja avaa sen. Voit jo tutustua näytön kuvaukseen.'
+                : 'Testi avautuu, kun teeman muut projektit on hyväksytty tai niiden osaamiset kuitattu, tai kun opettaja avaa sen.'}
+            </p>
             {(project.testAccess?.missingProjects.length ?? 0) > 0 && (
               <div>
                 <p>Tee ensin:</p>
@@ -141,6 +147,11 @@ const StudentAssignProject: React.FC<StudentAssignProjectProps> = ({ open, onClo
           <p className="text-sm text-muted-foreground">
             Suunnitelman voi kirjoittaa nyt tai myöhemmin. Raportti kirjoitetaan projektin lopuksi.
           </p>
+          {isDemo && Number(project.duration) > 0 && (
+            <p className="text-sm">
+              Näytöllä on deadline: aikaa on {project.duration} koulupäivää aloituksesta. Opettaja voi tarvittaessa siirtää deadlinea.
+            </p>
+          )}
         </div>
         )}
         <DialogFooter className="items-center gap-2">

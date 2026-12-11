@@ -87,7 +87,7 @@ const ScheduleTable = ({ computed, units = [], onChange }: {
                 <td className="px-2 py-1">
                   {editable ? (
                     <div className="flex items-center gap-1.5">
-                      {row.kind !== 'PROJECT' && (
+                      {row.kind !== 'PROJECT' && !row.projectId && (
                         <select aria-label={`Rivin tyyppi: ${name}`} className={SELECT} value={row.kind} onChange={e => update(index, { kind: e.target.value as RowKind })}>
                           <option value="DEMO">Näyttö</option>
                           <option value="OTHER">Muu</option>
