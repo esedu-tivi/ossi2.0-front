@@ -29,6 +29,7 @@ import UserProfilePage from './components/Routes/UserProfilePage';
 import StudentTeachers from './components/Routes/studentDashboard/StudentTeachers';
 import ProjectReview from './components/Review/ProjectReview';
 import StaffManagement from './components/Staff/StaffManagement';
+import SchoolHolidaysPage from './components/Holidays/SchoolHolidaysPage';
 import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
 import StudentThemePage from './components/Routes/studentDashboard/StudentThemePage';
 import StudentProjectPage from './components/Routes/studentDashboard/StudentProjectPage';
@@ -73,6 +74,7 @@ const TEACHER_PATHS = [
     '/projects',
     '/instructions',
     '/curriculum',
+    '/holidays',
 ];
 
 // Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
@@ -431,6 +433,7 @@ const App = () => {
             <Route path="/profile" element={<ProtectedRoute element={<AppLayout><OwnProfile /></AppLayout>} />} />
             <Route path="/profiles/:userId" element={<ProtectedRoute element={<AppLayout><UserProfilePage /></AppLayout>} />} />
             {/* Sisältöeditori: a qualification's units, themes and projects together, for admins. */}
+            <Route path="/holidays" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><SchoolHolidaysPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/curriculum" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><CurriculumEditor /></RequireTeacherRole></AppLayout>} />} />
             {/* Ohjeet, for teachers and students; admins and teachers write them. */}
             <Route path="/instructions" element={<ProtectedRoute element={<AppLayout><InstructionsPage /></AppLayout>} />} />

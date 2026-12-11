@@ -12,13 +12,14 @@ import StudentWorktime from "@/components/Worktime/StudentWorktime";
 import ActivityLog from "@/components/ActivityLog/ActivityLog";
 import StudentProfileSummary from "@/components/Profile/StudentProfileSummary";
 import StudentAdvisingCard from "@/components/Advising/StudentAdvisingCard";
+import StudyScheduleTab from "@/components/StudySchedule/StudyScheduleTab";
 
 const StudentInfo = () => {
   const { studentId } = useParams()
   // A link can open a tab, e.g. ?tab=projects from the projects to review.
   const [searchParams] = useSearchParams()
   // The HOKS is the student's real study plan; the former "studies" tab showed example data.
-  const tabs = ["hoks", "board", "projects", "internships", "worktime", "activity"]
+  const tabs = ["hoks", "schedule", "board", "projects", "internships", "worktime", "activity"]
   const initialTab = tabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "hoks"
 
   const { data, loading, error } = useQuery(GET_STUDENT, { variables: { studentId } })
@@ -39,6 +40,7 @@ const StudentInfo = () => {
       <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="hoks">HOKS</TabsTrigger>
+          <TabsTrigger value="schedule">Etenemissuunnitelma</TabsTrigger>
           <TabsTrigger value="board">Seinä</TabsTrigger>
           <TabsTrigger value="projects">Projektit</TabsTrigger>
           <TabsTrigger value="internships">Harjoittelujaksot</TabsTrigger>
@@ -49,6 +51,10 @@ const StudentInfo = () => {
           {/* The vastuuohjaaja and HOKS discussions, then the study plan. */}
           <StudentAdvisingCard studentId={String(studentId)} />
           <StudentStudyPlan studentId={String(studentId)} />
+        </TabsContent>
+        {/* Kept mounted, so that unsaved changes are not lost when another tab is opened. */}
+        <TabsContent value="schedule" forceMount className="data-[state=inactive]:hidden">
+          <StudyScheduleTab studentId={String(studentId)} />
         </TabsContent>
         <TabsContent value="board">
           <TeacherStudentBoard studentId={String(studentId)} />
