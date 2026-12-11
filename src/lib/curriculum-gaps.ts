@@ -1,5 +1,6 @@
 // What is missing in a qualification's content (the content editor): units without themes,
-// themes without projects, projects without osaamiset, and osaamiset no active project gives.
+// themes without projects, projects without osaamiset, osaamiset no active project gives, and
+// units without one näyttö (an active project of type DEMO) or with many.
 
 export interface TreeProject {
   id: string;
@@ -66,6 +67,7 @@ export function unitGaps(unit: TreeUnit) {
     }
   }
   const inUse = unit.isActive !== false;
+  const demos = unitDemos(unit);
   const uncovered = inUse ? requirements.filter(r => !coveredBy.has(String(r.id))) : [];
   return {
     inUse,
@@ -74,12 +76,22 @@ export function unitGaps(unit: TreeUnit) {
     uncovered,
     noParts: inUse && unit.parts.length === 0,
     partsWithGaps: inUse ? unit.parts.filter(partHasGaps).length : 0,
+    demos,
+    noDemo: inUse && unit.parts.length > 0 && demos.length === 0,
+    manyDemos: inUse && demos.length > 1,
   };
+}
+
+/** The unit's active näytöt, each once. */
+export function unitDemos(unit: TreeUnit) {
+  const demos = new Map<string, TreeProject>();
+  for (const part of unit.parts) for (const project of part.projects) if (project.isActive && project.type === 'DEMO') demos.set(project.id, project);
+  return [...demos.values()];
 }
 
 export const unitHasGaps = (unit: TreeUnit) => {
   const gaps = unitGaps(unit);
-  return gaps.noParts || gaps.uncovered.length > 0 || gaps.partsWithGaps > 0;
+  return gaps.noParts || gaps.uncovered.length > 0 || gaps.partsWithGaps > 0 || gaps.noDemo || gaps.manyDemos;
 };
 
 /** Counts for the whole qualification's units in use. */
@@ -95,6 +107,8 @@ export function qualificationGaps(units: TreeUnit[]) {
     partsWithoutProjects: parts.filter(part => part.projects.length === 0).length,
     projectsWithoutCompetences: [...projects.values()].filter(projectHasNoCompetences).length,
     uncoveredCompetences: inUse.reduce((sum, unit) => sum + unitGaps(unit).uncovered.length, 0),
+    unitsWithoutDemo: inUse.filter(unit => unitGaps(unit).noDemo).length,
+    unitsWithManyDemos: inUse.filter(unit => unitGaps(unit).manyDemos).length,
   };
 }
 

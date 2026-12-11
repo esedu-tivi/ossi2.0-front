@@ -252,6 +252,7 @@ export interface DraftUnit {
       id: number | string;
       name: string;
       duration?: number | string | null;
+      type?: string | null;
       competenceRequirements?: { id: number | string }[] | null;
     }[];
   }[];
@@ -278,6 +279,8 @@ export function draftRows(
   const seen = new Set<string>();
   for (const unit of units) {
     if (completedUnitIds.has(String(unit.id))) continue;
+    // The unit's näyttö comes last, after its other projects.
+    const demos: ScheduleRow[] = [];
     for (const part of unit.parts) {
       for (const project of part.projects) {
         const id = String(project.id);
@@ -289,9 +292,9 @@ export function draftRows(
         if (!status && competences.length > 0 && competences.every(c => acknowledged.has(String(c.id)))) continue;
         const duration = Math.max(0, Math.round(Number(project.duration) || 0));
         const inProgress = status === 'WORKING' || status === 'REJECTED';
-        rows.push({
+        (project.type === 'DEMO' ? demos : rows).push({
           key: `p${id}`,
-          kind: 'PROJECT',
+          kind: project.type === 'DEMO' ? 'DEMO' : 'PROJECT',
           projectId: id,
           unitId: String(unit.id),
           theme: themeCode(part.name) || themeCode(unit.name),
@@ -301,6 +304,7 @@ export function draftRows(
         });
       }
     }
+    rows.push(...demos);
   }
   return rows;
 }

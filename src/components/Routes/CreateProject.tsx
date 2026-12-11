@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAlerts } from '@/context/use-alerts';
 import { useMutation, useQuery } from '@apollo/client';
 import { CREATE_PROJECT } from '../../graphql/CreateProject';
 import { GET_QUALIFICATION_UNIT_PARTS } from '../../graphql/GetQualificationUnitParts';
@@ -29,6 +30,7 @@ import { GET_ASSIGNED_TEACHING_PROJECT_IDS } from '../../graphql/GetAssignedTeac
 
 const NewProjectForm: React.FC = () => {
     const navigate = useNavigate();
+    const { addAlert } = useAlerts();
     const location = useLocation();
     // A copied project, or from the content editor the theme (includedInParts) and returnTo.
     const copiedProject = useMemo(() => location.state || {}, [location.state]);
@@ -132,13 +134,15 @@ const NewProjectForm: React.FC = () => {
             isActive: formData.isActive,
         }
 
-        console.log("Submitting CreateProject input:", JSON.stringify(projectInput, null, 2));
-
         try {
             const response = await createProject({
                 variables: { project: projectInput },
             })
-            console.log('GraphQL Response:', response.data);
+            const created = response.data?.createProject;
+            if (!created?.success || !created.project) {
+                addAlert(created?.message ?? 'Projektin luonti epäonnistui.', 'error');
+                return;
+            }
             if (projectFollowing) {
                 assignTeachingProject({ variables: { teacherId: userData.me.user.id, projectId: response.data.createProject.project.id } })
             }
@@ -146,7 +150,7 @@ const NewProjectForm: React.FC = () => {
             const createdId = response.data?.createProject?.project?.id;
             navigate((formData.type === 'QUICK_TEST' || formData.type === 'TEST') && createdId ? `/teacherprojects/edit/${createdId}` : back);
         } catch (err) {
-            console.error('Submission Error:', err);
+            addAlert(err instanceof Error ? err.message : 'Projektin luonti epäonnistui.', 'error');
         }
     };
 

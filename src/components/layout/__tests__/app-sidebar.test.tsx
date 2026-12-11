@@ -129,7 +129,7 @@ describe('AppSidebar', () => {
     render(<SidebarProvider><AppSidebar /></SidebarProvider>);
 
     const items = (label: string) => within(screen.getByRole('list', { name: label })).getAllByRole('button').map(b => b.textContent);
-    expect(items('Ohjaus')).toEqual(['Omat ohjattavat', 'Harjoittelujaksot', 'Työpaikat']);
+    expect(items('Ohjaus')).toEqual(['Omat ohjattavat', 'Näytöt', 'Harjoittelujaksot', 'Työpaikat']);
     expect(items('Opetussisällöt')).toEqual(['Projektit', 'Teemat', 'Tutkinnot', 'Sisältöeditori']);
     expect(items('Ylläpito')).toEqual(['Käyttäjät', 'Toimintaloki', 'Lomat']);
     expect(screen.getByText('Ohjeet').closest('[data-sidebar="footer"]')).not.toBeNull();
