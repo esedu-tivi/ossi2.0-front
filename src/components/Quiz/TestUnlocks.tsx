@@ -1,6 +1,6 @@
 // A teacher opens a test (#78) to a student or a group before its theme is done, and closes it
 // again. The test also opens by itself when the theme's other projects are accepted or their
-// osaamiset acknowledged.
+// osaamiset acknowledged. A näyttö (DEMO) likewise, when the unit's other projects are done.
 
 import { useState } from 'react';
 import { gql, useMutation, useQuery } from '@apollo/client';
@@ -27,7 +27,8 @@ const GET_GROUPS = gql`
 interface Unlock { id: string; studentId: string | null; studentName: string | null; groupId: string | null; groupName: string | null; createdAt: string }
 type Response = { success: boolean; message?: string | null } | null | undefined;
 
-export default function TestUnlocks({ projectId }: { projectId: string }) {
+export default function TestUnlocks({ projectId, demo = false }: { projectId: string; demo?: boolean }) {
+  const noun = demo ? 'Näyttö' : 'Testi';
   const { addAlert } = useAlerts();
   const { data } = useQuery<{ testUnlocks: { unlocks: Unlock[] | null } | null }>(GET_TEST_UNLOCKS, { variables: { projectId }, fetchPolicy: 'cache-and-network' });
   const { data: groupData } = useQuery<{ studentGroups: { studentGroups: { id: string; groupId: string }[] | null } | null }>(GET_GROUPS);
@@ -53,7 +54,7 @@ export default function TestUnlocks({ projectId }: { projectId: string }) {
   };
 
   const open = async (target: { groupId?: string; studentId?: string }, name: string) => {
-    await run(async () => (await unlock({ variables: { projectId, ...target } })).data?.unlockTest, `Testi avattu: ${name}.`);
+    await run(async () => (await unlock({ variables: { projectId, ...target } })).data?.unlockTest, `${noun} avattu: ${name}.`);
     setGroupId('');
     setStudentId('');
   };
@@ -61,22 +62,22 @@ export default function TestUnlocks({ projectId }: { projectId: string }) {
   return (
     <Card className="gap-0 overflow-hidden pt-0">
       <CardHeader className="border-b bg-muted py-4">
-        <CardTitle className="flex items-center gap-2 text-base"><LockOpen className="size-5" /> Testin avaaminen</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base"><LockOpen className="size-5" /> {demo ? 'Näytön' : 'Testin'} avaaminen</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Testi avautuu opiskelijalle itsestään, kun teeman muut projektit on hyväksytty tai niiden osaamiset kuitattu.
+          {noun} avautuu opiskelijalle itsestään, kun {demo ? 'tutkinnon osan' : 'teeman'} muut projektit on hyväksytty tai niiden osaamiset kuitattu.
           Voit avata sen aiemmin opiskelijalle tai koko ryhmälle.
         </p>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         {unlocks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Testiä ei ole avattu kenellekään erikseen.</p>
+          <p className="text-sm text-muted-foreground">{demo ? 'Näyttöä' : 'Testiä'} ei ole avattu kenellekään erikseen.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {unlocks.map(u => (
               <li key={u.id} className="flex items-center gap-1 rounded-full border bg-card py-0.5 pl-3 pr-1 text-sm">
                 {u.groupName ? `Ryhmä ${u.groupName}` : u.studentName}
-                <Button variant="ghost" size="icon-sm" aria-label={`Sulje testi: ${u.groupName ?? u.studentName}`} title="Sulje"
-                  onClick={() => run(async () => (await remove({ variables: { projectId, unlockId: u.id } })).data?.removeTestUnlock, 'Testi suljettu.')}>
+                <Button variant="ghost" size="icon-sm" aria-label={`Sulje ${noun.toLowerCase()}: ${u.groupName ?? u.studentName}`} title="Sulje"
+                  onClick={() => run(async () => (await remove({ variables: { projectId, unlockId: u.id } })).data?.removeTestUnlock, `${noun} suljettu.`)}>
                   <X className="size-4" />
                 </Button>
               </li>

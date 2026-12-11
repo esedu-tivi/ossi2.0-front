@@ -102,7 +102,9 @@ const UnitPartAccordion: React.FC<UnitPartAccordionProps> = ({ unitPart, activeP
                     drag={drag}
                     isDragging={dragSnapshot.isDragging}
                     icon={project.testAccess?.open === false ? <Lock className="size-4 shrink-0 text-muted-foreground" aria-label="Lukittu" /> : <NotStartedIcon />}
-                    context={project.testAccess?.open === false ? 'Lukittu: avautuu, kun teeman muut projektit on tehty' : undefined}
+                    context={project.testAccess?.open === false
+                      ? project.type === 'DEMO' ? 'Lukittu: avautuu, kun tutkinnon osan muut projektit on tehty' : 'Lukittu: avautuu, kun teeman muut projektit on tehty'
+                      : undefined}
                     details={<>
                       {Number(project.duration) > 0 && <span className="mt-1.5 block text-xs text-muted-foreground">Arvioitu kesto {project.duration} pv</span>}
                       {project.type === 'GROUP' && <TeamMembers projectId={project.id} studentId={studentId} className="mt-1" />}

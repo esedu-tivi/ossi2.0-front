@@ -7,7 +7,7 @@ export enum ProjectStatus {
 };
 
 /** How a project is done and checked (issue #77). */
-export type ProjectType = 'NORMAL' | 'QUICK_TEST' | 'GROUP' | 'TEST' | 'EXTERNAL';
+export type ProjectType = 'NORMAL' | 'QUICK_TEST' | 'GROUP' | 'TEST' | 'EXTERNAL' | 'DEMO';
 
 export interface TestAccess {
   open: boolean;

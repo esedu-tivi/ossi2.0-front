@@ -77,6 +77,7 @@ export const GET_STUDY_SCHEDULE_DATA = gql`
               id
               name
               duration
+              type
               competenceRequirements {
                 id
               }

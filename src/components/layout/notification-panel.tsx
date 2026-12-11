@@ -53,7 +53,7 @@ interface RawNotification {
   projectId?: string | null;
   studentId?: string;
   studentName?: string;
-  alertKind?: 'INACTIVE' | 'HOKS_DUE';
+  alertKind?: 'INACTIVE' | 'HOKS_DUE' | 'DEMO_DEADLINE';
   days?: number;
 }
 
@@ -109,10 +109,12 @@ const toNotification = (n: RawNotification): Notification => {
     const who = `${n.studentName ?? 'Opiskelija'}${n.groupName ? `, ${n.groupName}` : ''}`;
     return {
       ...base,
-      title: n.alertKind === 'HOKS_DUE' ? 'HOKS-keskustelu on ajankohtainen' : 'Ohjattava ei ole kirjautunut',
+      title: n.alertKind === 'HOKS_DUE' ? 'HOKS-keskustelu on ajankohtainen'
+        : n.alertKind === 'DEMO_DEADLINE' ? 'Näytön deadline lähestyy' : 'Ohjattava ei ole kirjautunut',
       summary: who,
       details: n.message ?? '',
-      link: n.studentId ? { to: `/teacherdashboard/students/${n.studentId}`, label: 'Avaa opiskelijan sivu' } : undefined,
+      link: n.alertKind === 'DEMO_DEADLINE' ? { to: '/demos', label: 'Avaa näytöt' }
+        : n.studentId ? { to: `/teacherdashboard/students/${n.studentId}`, label: 'Avaa opiskelijan sivu' } : undefined,
     };
   }
   if (n.__typename === 'CurriculumUpdateNotification') {

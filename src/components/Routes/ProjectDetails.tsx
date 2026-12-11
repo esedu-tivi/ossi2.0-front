@@ -185,7 +185,7 @@ const ProjectDetails = () => {
       </div>
 
       {/* A teacher opens a test to a student or a group (#78). */}
-      {project.type === 'TEST' && canReview && <TestUnlocks projectId={String(project.id)} />}
+      {(project.type === 'TEST' || project.type === 'DEMO') && canReview && <TestUnlocks projectId={String(project.id)} demo={project.type === 'DEMO'} />}
       {/* A group work's teams (#79). */}
       {project.type === 'GROUP' && canReview && <TeamsManager projectId={String(project.id)} />}
       {/* An external task's key, sending instructions and results (#80). */}

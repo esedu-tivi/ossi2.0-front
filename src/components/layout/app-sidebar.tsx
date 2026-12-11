@@ -11,7 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck, BookOpen, Columns3, CalendarOff } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -59,6 +59,7 @@ function teacherGroups(isAdmin: boolean, pendingStaff: number): MenuGroup[] {
       label: 'Ohjaus',
       items: [
         { text: 'Omat ohjattavat', icon: <UserCheck className="size-4" />, route: '/teacherdashboard/advisees' },
+        { text: 'Näytöt', icon: <Presentation className="size-4" />, route: '/demos' },
         { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
         { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces', activeMatch: 'prefix' },
       ],

@@ -10,6 +10,8 @@ export function QualificationOverview({ name, totals }: { name: string; totals: 
     { count: totals.partsWithoutProjects, text: 'teemaa ilman projekteja' },
     { count: totals.projectsWithoutCompetences, text: 'projektia ilman osaamisia' },
     { count: totals.uncoveredCompetences, text: 'osaamista, joita mikään aktiivinen projekti ei kerrytä' },
+    { count: totals.unitsWithoutDemo, text: 'tutkinnon osaa ilman näyttöä' },
+    { count: totals.unitsWithManyDemos, text: 'tutkinnon osaa, joissa on useampi kuin yksi näyttö' },
   ];
   const none = gaps.every(gap => gap.count === 0);
   return (
@@ -22,7 +24,7 @@ export function QualificationOverview({ name, totals }: { name: string; totals: 
       </div>
       {none ? (
         <p className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
-          <CheckCircle2 className="size-4" /> Ei puutteita: jokaisella tutkinnon osalla on teemat ja projektit, ja kaikki osaamiset kertyvät projekteista.
+          <CheckCircle2 className="size-4" /> Ei puutteita: jokaisella tutkinnon osalla on teemat, projektit ja yksi näyttö, ja kaikki osaamiset kertyvät projekteista.
         </p>
       ) : (
         <ul className="space-y-1.5 text-sm" aria-label="Puutteet">
@@ -51,6 +53,22 @@ export function UnitOverview({ unit, onOpenProject }: { unit: TreeUnit; onOpenPr
         </p>
         {!gaps.inUse && <p className="mt-1 text-sm text-muted-foreground">Tutkinnon osa ei ole käytössä, joten sen puutteita ei näytetä.</p>}
       </div>
+
+      {gaps.noDemo && (
+        <p className="flex items-center gap-2 text-sm"><AlertTriangle className="size-4 text-amber-600" aria-hidden /> Tutkinnon osalla ei ole näyttöä. Lisää johonkin teemaan projekti, jonka tyyppi on Näyttö.</p>
+      )}
+      {gaps.manyDemos && (
+        <p className="flex items-center gap-2 text-sm">
+          <AlertTriangle className="size-4 text-amber-600" aria-hidden /> Tutkinnon osalla on {gaps.demos.length} näyttöä: {gaps.demos.map(d => d.name).join(', ')}. Tutkinnon osalla pitäisi olla yksi näyttö.
+        </p>
+      )}
+      {gaps.inUse && gaps.demos.length === 1 && (
+        <p className="text-sm text-muted-foreground">Näyttö: <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => {
+          const demo = gaps.demos[0];
+          const part = unit.parts.find(p => p.projects.some(pr => pr.id === demo.id));
+          if (part) onOpenProject(demo, part);
+        }}>{gaps.demos[0].name}</button></p>
+      )}
 
       {gaps.requirements.length === 0 ? (
         <p className="text-sm text-muted-foreground">Tutkinnon osalle ei ole ammattitaitovaatimuksia.</p>

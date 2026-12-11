@@ -74,6 +74,7 @@ export const GET_NOTIFICATIONS = gql`
           alertKind
           days
           message
+          projectId
         }
         ... on NewUserNotification {
           id

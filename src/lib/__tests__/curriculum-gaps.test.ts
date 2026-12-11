@@ -47,7 +47,22 @@ describe('curriculum gaps', () => {
     ];
     expect(qualificationGaps(units)).toEqual({
       units: 2, parts: 2, projects: 2, unitsWithoutParts: 1, partsWithoutProjects: 0, projectsWithoutCompetences: 1, uncoveredCompetences: 1 + 3,
+      unitsWithoutDemo: 1, unitsWithManyDemos: 0,
     });
+  });
+
+  it('wants one active näyttö in every unit with themes', () => {
+    const demo = (id: string, isActive = true): TreeProject => ({ ...project(id, [11]), type: 'DEMO', isActive });
+    const withDemos = (...demos: TreeProject[]) => unit({ parts: [{ id: 10, name: 'Teema 1', projects: [project('1', [11, 12, 13]), ...demos] }] });
+
+    expect([unitGaps(withDemos()).noDemo, unitHasGaps(withDemos())]).toEqual([true, true]);
+    expect(unitGaps(withDemos(demo('5', false))).noDemo).toBe(true);
+    const one = unitGaps(withDemos(demo('5')));
+    expect([one.noDemo, one.manyDemos, one.demos.map(d => d.id)]).toEqual([false, false, ['5']]);
+    expect(unitHasGaps(withDemos(demo('5')))).toBe(false);
+    expect(unitGaps(withDemos(demo('5'), demo('6'))).manyDemos).toBe(true);
+    expect(qualificationGaps([withDemos(demo('5'), demo('6')), withDemos(), unit({ id: 3, isActive: false, parts: [] })]))
+      .toMatchObject({ unitsWithoutDemo: 1, unitsWithManyDemos: 1 });
   });
 
   it('searches the names of units, themes and projects', () => {
