@@ -11,7 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck, BookOpen } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3 } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -68,6 +68,7 @@ export function AppSidebar() {
   // An admin also manages users and their roles.
   const menuItems = role === 'teacher'
     ? [...teacherMenu, ...(isAdmin ? [
+      { text: 'Sisältöeditori', icon: <Columns3 className="size-4" />, route: '/curriculum' },
       { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
       { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
     ] : [])]

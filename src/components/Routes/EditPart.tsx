@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { Plus, Save, Undo2, Archive, X, Download } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import PlateEditor from '@/components/common/plate-editor';
@@ -26,10 +26,24 @@ import { UPDATE_PART } from '../../graphql/UpdatePart';
 import LegacyProjectsDialog from '@/components/LegacyOssi/LegacyProjectsDialog';
 import { GET_LEGACY_OSSI_ENABLED } from '@/graphql/LegacyOssi';
 import { useAlerts } from '@/context/use-alerts';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { cn } from '@/lib/utils';
 
-const EditPart: React.FC = () => {
-    const navigate = useNavigate();
-    const { partId } = useParams();
+export interface PartEditFormProps {
+    partId: string;
+    /** After a successful save. */
+    onSaved: () => void;
+    /** "Hylkää muutokset". */
+    onCancel: () => void;
+    /** Inside the content editor: no page margins, and the form follows its own width. */
+    embedded?: boolean;
+    onDirtyChange?: (dirty: boolean) => void;
+    /** Set to the form's save, for a save button outside it; it tells whether the save succeeded. */
+    saveRef?: MutableRefObject<(() => Promise<boolean>) | null>;
+}
+
+/** Editing a theme: on its own page (EditPart) and in the content editor. */
+export function PartEditForm({ partId, onSaved, onCancel, embedded = false, onDirtyChange, saveRef }: PartEditFormProps) {
     const turndownService = keepLinkTargets(new TurndownService());
     const numericPartId = String(partId);
     const client = useApolloClient();
@@ -48,6 +62,7 @@ const EditPart: React.FC = () => {
     });
 
     const handleEditorChange = (content: string, field: 'description' | 'materials') => {
+        editorChange(field, content);
         setFormData((prevFormData) => ({
             ...prevFormData,
             [field]: content,
@@ -96,6 +111,13 @@ const EditPart: React.FC = () => {
     const { loading: projectsLoading, error: projectsError, data: projectsData, refetch: refetchProjects } = useQuery(GET_PROJECTS);
     const { loading: qualificationLoading, error: qualificationError, data: qualificationData } = useQuery(GET_QUALIFICATION_UNITS);
     const [initialized, setInitialized] = useState(false);
+    const { editorLoaded, editorChange, markSaved } = useUnsavedChanges(initialized, {
+        name: formData.name,
+        projects: formData.projectsInOrder.map(project => String(project.id)),
+        unit: formData.parentQualificationUnit.map(unit => String(unit.id)),
+        notifyStudents: formData.notifyStudents,
+        notifyStudentsText: formData.notifyStudentsText,
+    }, onDirtyChange);
 
     // Fills the fields with saved Part data when page opens
     useEffect(() => {
@@ -131,13 +153,11 @@ const EditPart: React.FC = () => {
     }, [data, loading, md]);
 
     // Mutation for updating the Part
-    const [updatePart] = useMutation(UPDATE_PART, {
-        onCompleted() {
-            navigate('/qualificationunitparts');
-        },
+    const [updatePart, { loading: saving }] = useMutation(UPDATE_PART, {
         refetchQueries: [
             { query: GET_QUALIFICATION_UNIT_PARTS },
-            { query: GET_PROJECTS }
+            { query: GET_PROJECTS },
+            'CurriculumTree',
         ],
     });
 
@@ -224,11 +244,15 @@ const EditPart: React.FC = () => {
         }));
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        void save();
+    };
+
+    const save = async (): Promise<boolean> => {
         if (!partId) {
             console.error('Part ID is missing, cannot submit the form.');
-            return;
+            return false;
         }
 
         turndownService.addRule('iframes', {
@@ -263,11 +287,27 @@ const EditPart: React.FC = () => {
                     part: updatedPartData,
                 },
             });
-            console.log('Updated part:', response.data);
+            const result = response.data?.updatePart;
+            if (result && !result.success) {
+                addAlert(result.message ?? 'Teeman tallennus epäonnistui.', 'error');
+                return false;
+            }
+            markSaved();
+            onSaved();
+            return true;
         } catch (err) {
             console.error('Error updating part:', err);
+            addAlert(err instanceof Error ? err.message : 'Teeman tallennus epäonnistui.', 'error');
+            return false;
         }
     };
+
+    // The content editor saves the form with its own button.
+    useEffect(() => {
+        if (!saveRef) return;
+        saveRef.current = save;
+        return () => { saveRef.current = null; };
+    });
 
     // Get the title and button text for the Selector component based on the current field
     const getTitleAndButtonText = () => {
@@ -303,34 +343,55 @@ const EditPart: React.FC = () => {
     if (loading) return <p className="p-4">Loading part details...</p>;
     if (error) return <p className="p-4 text-destructive">Error loading part: {error.message}</p>;
 
+    const preview = (
+        <StudentPreviewButton kind="theme" data={{
+                            name: formData.name,
+                            unitName: formData.parentQualificationUnit[0]?.name,
+                            description: formData.description,
+                            materials: formData.materials,
+                            projects: formData.projectsInOrder,
+                        }} />
+    );
+
     return (
-        <div className="mx-auto max-w-5xl space-y-6">
-            {/* Top action buttons */}
-            <div className="flex justify-end gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => navigate('/qualificationunitparts')}
-                >
-                    <Undo2 className="mr-2 h-4 w-4" />
-                    Hylkää muutokset
-                </Button>
-                <Button type="button" variant="secondary">
-                    <Archive className="mr-2 h-4 w-4" />
-                    Arkistoi
-                </Button>
+        <div className={cn('@container space-y-6', !embedded && 'mx-auto max-w-5xl')}>
+            {/* Top action buttons; in the content editor with the heading. */}
+            <div className="flex items-start justify-end gap-2">
+                {embedded && (
+                    <h2 className="mr-auto min-w-0 text-lg font-semibold text-foreground">
+                        Muokkaa teemaa #{partId} {formData.name}
+                    </h2>
+                )}
+                {embedded ? preview : (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onCancel}
+                    >
+                        <Undo2 className="mr-2 h-4 w-4" />
+                        Hylkää muutokset
+                    </Button>
+                )}
+                {!embedded && (
+                    <Button type="button" variant="secondary">
+                        <Archive className="mr-2 h-4 w-4" />
+                        Arkistoi
+                    </Button>
+                )}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Banner */}
-                <div className="rounded-md border bg-muted px-6 py-4 text-center">
-                    <h2 className="text-2xl font-bold text-foreground">
-                        Muokkaa teemaa #{partId} {formData.name}
-                    </h2>
-                </div>
+                {!embedded && (
+                    <div className="rounded-md border bg-muted px-6 py-4 text-center">
+                        <h2 className="text-2xl font-bold text-foreground">
+                            Muokkaa teemaa #{partId} {formData.name}
+                        </h2>
+                    </div>
+                )}
 
                 {/* Form columns */}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2">
                     {/* Left column */}
                     <div className="space-y-4">
                         <div>
@@ -348,6 +409,7 @@ const EditPart: React.FC = () => {
                             label="Teeman kuvaus"
                             value={formData.description}
                             onChange={(content) => handleEditorChange(content, 'description')}
+                            onLoaded={(html) => editorLoaded('description', html)}
                         imageUpload
                         />)}
 
@@ -356,6 +418,7 @@ const EditPart: React.FC = () => {
                             label="Materiaalit"
                             value={formData.materials}
                             onChange={(content) => handleEditorChange(content, 'materials')}
+                            onLoaded={(html) => editorLoaded('materials', html)}
                         imageUpload
                         />)}
 
@@ -475,17 +538,13 @@ const EditPart: React.FC = () => {
 
                 {/* Submit, and the preview as the student sees it */}
                 <div className="flex flex-wrap justify-center gap-2">
-                    <StudentPreviewButton kind="theme" data={{
-                        name: formData.name,
-                        unitName: formData.parentQualificationUnit[0]?.name,
-                        description: formData.description,
-                        materials: formData.materials,
-                        projects: formData.projectsInOrder,
-                    }} />
-                    <Button type="submit" size="lg">
-                        <Save className="mr-2 h-4 w-4" />
-                        Tallenna muutokset
-                    </Button>
+                    {!embedded && preview}
+                    {!embedded && (
+                        <Button type="submit" size="lg" disabled={saving}>
+                            <Save className="mr-2 h-4 w-4" />
+                            {saving ? 'Tallennetaan...' : 'Tallenna muutokset'}
+                        </Button>
+                    )}
                 </div>
             </form>
 
@@ -512,6 +571,19 @@ const EditPart: React.FC = () => {
                 onSaved={(message) => { void handleLegacyImported(message); }}
             />
         </div>
+    );
+}
+
+const EditPart: React.FC = () => {
+    const navigate = useNavigate();
+    const { partId } = useParams();
+    if (!partId) return <p className="p-4">Loading...</p>;
+    return (
+        <PartEditForm
+            partId={partId}
+            onSaved={() => navigate('/qualificationunitparts')}
+            onCancel={() => navigate('/qualificationunitparts')}
+        />
     );
 };
 
