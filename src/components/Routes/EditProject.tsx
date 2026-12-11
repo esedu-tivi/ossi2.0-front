@@ -2,7 +2,7 @@ import ProjectTypeSelect from '@/components/common/ProjectTypeSelect';
 import GroupSizeFields from '@/components/Teams/GroupSizeFields';
 import type { ProjectType } from '@/types';
 import QuizEditor from '@/components/Quiz/QuizEditor';
-import React, { useEffect, useMemo, useState} from 'react';
+import React, { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { Archive, Undo2, Save } from 'lucide-react';
 import ItemSelectorDialog from '@/components/common/item-selector-dialog';
 import CompetenceSelectorDialog from '@/components/common/CompetenceSelectorDialog';
@@ -29,11 +29,27 @@ import { UPDATE_PROJECT } from '../../graphql/UpdateProject';
 import { GET_QUALIFICATION_UNIT_PARTS } from '../../graphql/GetQualificationUnitParts';
 import { GET_PROJECT_TAGS } from '../../graphql/GetProjectTags';
 import { useFormHandleManager } from '../../hooks/useFormHandleManager';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { useAlerts } from '@/context/use-alerts';
+import { cn } from '@/lib/utils';
 
-const EditProject: React.FC = () => {
-    const navigate = useNavigate();
+export interface ProjectEditFormProps {
+    projectId: string;
+    /** After a successful save. */
+    onSaved: () => void;
+    /** "Hylkää muutokset". */
+    onCancel: () => void;
+    /** Inside the content editor: no page margins, and the form follows its own width. */
+    embedded?: boolean;
+    onDirtyChange?: (dirty: boolean) => void;
+    /** Set to the form's save, for a save button outside it; it tells whether the save succeeded. */
+    saveRef?: MutableRefObject<(() => Promise<boolean>) | null>;
+}
+
+/** Editing a project: on its own page (EditProject) and in the content editor. */
+export function ProjectEditForm({ projectId, onSaved, onCancel, embedded = false, onDirtyChange, saveRef }: ProjectEditFormProps) {
     const turndownService = keepLinkTargets(new TurndownService());
-    const { projectId } = useParams();
+    const { addAlert } = useAlerts();
 
     const initialState = {
         name: '',
@@ -91,6 +107,24 @@ const EditProject: React.FC = () => {
 
     const project = data?.project?.project;
     const [initialized, setInitialized] = useState(false);
+    const ids = (items: unknown) => ((items ?? []) as { id: string | number }[]).map(item => String(item.id));
+    const { editorLoaded, editorChange, markSaved } = useUnsavedChanges(initialized, {
+        name: formData.name,
+        duration: String(formData.duration),
+        parts: ids(formData.includedInParts),
+        competences: ids(formData.competenceRequirements),
+        tags: ids(formData.tags),
+        isActive: formData.isActive,
+        type: formData.type,
+        groupMin: String(formData.groupMin),
+        groupMax: String(formData.groupMax),
+        notifyStudents: Boolean(formData.notifyStudents),
+        notifyStudentsText: String(formData.notifyStudentsText ?? ''),
+    }, onDirtyChange);
+    const onEditorChange = (content: string, field: 'description' | 'materials') => {
+        editorChange(field, content);
+        handleEditorChange(content, field);
+    };
     // Fills the input fields with data based on which project is currently being edited
     useEffect(() => {
         if (!loading && project) {
@@ -127,21 +161,22 @@ const EditProject: React.FC = () => {
     }, [data, loading, md, project, setFormData, setSelectedItems]);
 
     // Mutation for updating the project
-    const [updateProject] = useMutation(UPDATE_PROJECT, {
-        onCompleted() {
-            navigate('/teacherprojects');
-        },
-        refetchQueries: [{ query: GET_PROJECTS }],
+    const [updateProject, { loading: saving }] = useMutation(UPDATE_PROJECT, {
+        refetchQueries: [{ query: GET_PROJECTS }, 'CurriculumTree'],
     });
 
     const { loading: partsLoading, error: partsError, data: partsData } = useQuery(GET_QUALIFICATION_UNIT_PARTS);
     const { loading: projectTagsLoading, error: projectTagsError, data: projectTagsData, refetch } = useQuery(GET_PROJECT_TAGS);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        void save();
+    };
+
+    const save = async (): Promise<boolean> => {
         if (!projectId) {
             console.error('Project ID is missing, cannot submit the form.');
-            return;
+            return false;
         }
 
         turndownService.addRule('iframes', {
@@ -182,11 +217,27 @@ const EditProject: React.FC = () => {
                     project: updatedProjectData,
                 },
             });
-            console.log('Updated project:', response.data);
+            const result = response.data?.updateProject;
+            if (result && !result.success) {
+                addAlert(result.message ?? 'Projektin tallennus epäonnistui.', 'error');
+                return false;
+            }
+            markSaved();
+            onSaved();
+            return true;
         } catch (err) {
             console.error('Error updating project:', err);
+            addAlert(err instanceof Error ? err.message : 'Projektin tallennus epäonnistui.', 'error');
+            return false;
         }
     };
+
+    // The content editor saves the form with its own button.
+    useEffect(() => {
+        if (!saveRef) return;
+        saveRef.current = save;
+        return () => { saveRef.current = null; };
+    });
 
     const getTitleAndButtonText = () => {
         switch (currentField) {
@@ -229,34 +280,55 @@ const EditProject: React.FC = () => {
     if (loading) return <p className="p-4">Loading project details...</p>;
     if (error) return <p className="p-4 text-destructive">Error loading project: {error.message}</p>;
 
+    const preview = (
+        <StudentPreviewButton kind="project" data={{
+                            name: String(formData.name ?? ''),
+                            description: String(formData.description ?? ''),
+                            materials: String(formData.materials ?? ''),
+                            duration: Number(formData.duration) || null,
+                            themes: (formData.includedInParts ?? []) as Item[],
+                        }} />
+    );
+
     return (
-        <div className="mx-auto max-w-5xl space-y-6">
-            {/* Top action buttons */}
-            <div className="flex justify-end gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => navigate('/teacherprojects')}
-                >
-                    <Undo2 className="mr-2 h-4 w-4" />
-                    Hylkää muutokset
-                </Button>
-                <Button type="button" variant="secondary">
-                    <Archive className="mr-2 h-4 w-4" />
-                    Arkistoi
-                </Button>
+        <div className={cn('@container space-y-6', !embedded && 'mx-auto max-w-5xl')}>
+            {/* Top action buttons; in the content editor with the heading. */}
+            <div className="flex items-start justify-end gap-2">
+                {embedded && (
+                    <h2 className="mr-auto min-w-0 text-lg font-semibold text-foreground">
+                        Muokkaa projektia #{project.id} {project.name}
+                    </h2>
+                )}
+                {embedded ? preview : (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onCancel}
+                    >
+                        <Undo2 className="mr-2 h-4 w-4" />
+                        Hylkää muutokset
+                    </Button>
+                )}
+                {!embedded && (
+                    <Button type="button" variant="secondary">
+                        <Archive className="mr-2 h-4 w-4" />
+                        Arkistoi
+                    </Button>
+                )}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Banner */}
-                <div className="rounded-md border bg-muted px-6 py-4 text-center">
-                    <h2 className="text-2xl font-bold text-foreground">
-                        Muokkaa projektia #{project.id} {project.name}
-                    </h2>
-                </div>
+                {!embedded && (
+                    <div className="rounded-md border bg-muted px-6 py-4 text-center">
+                        <h2 className="text-2xl font-bold text-foreground">
+                            Muokkaa projektia #{project.id} {project.name}
+                        </h2>
+                    </div>
+                )}
 
                 {/* Form columns */}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2">
                     {/* Left column */}
                     <div className="space-y-4">
                         <div>
@@ -273,7 +345,8 @@ const EditProject: React.FC = () => {
                             <PlateEditor
                                 label="Projektin kuvaus"
                                 value={formData.description}
-                                onChange={(content) => handleEditorChange(content, 'description')}
+                                onChange={(content) => onEditorChange(content, 'description')}
+                            onLoaded={(html) => editorLoaded('description', html)}
                         imageUpload
                             />
                         )}
@@ -281,7 +354,8 @@ const EditProject: React.FC = () => {
                         <PlateEditor
                             label="Materiaalit"
                             value={formData.materials}
-                            onChange={(content) => handleEditorChange(content, 'materials')}
+                            onChange={(content) => onEditorChange(content, 'materials')}
+                            onLoaded={(html) => editorLoaded('materials', html)}
                         imageUpload
                         />
                         )}
@@ -369,17 +443,13 @@ const EditProject: React.FC = () => {
 
                 {/* Submit, and the preview as the student sees it */}
                 <div className="flex flex-wrap justify-center gap-2">
-                    <StudentPreviewButton kind="project" data={{
-                        name: String(formData.name ?? ''),
-                        description: String(formData.description ?? ''),
-                        materials: String(formData.materials ?? ''),
-                        duration: Number(formData.duration) || null,
-                        themes: (formData.includedInParts ?? []) as Item[],
-                    }} />
-                    <Button type="submit" size="lg">
-                        <Save className="mr-2 h-4 w-4" />
-                        Tallenna muutokset
-                    </Button>
+                    {!embedded && preview}
+                    {!embedded && (
+                        <Button type="submit" size="lg" disabled={saving}>
+                            <Save className="mr-2 h-4 w-4" />
+                            {saving ? 'Tallennetaan...' : 'Tallenna muutokset'}
+                        </Button>
+                    )}
                 </div>
             </form>
 
@@ -419,6 +489,19 @@ const EditProject: React.FC = () => {
 
             )}
         </div>
+    );
+}
+
+const EditProject: React.FC = () => {
+    const navigate = useNavigate();
+    const { projectId } = useParams();
+    if (!projectId) return <p className="p-4">Loading project details...</p>;
+    return (
+        <ProjectEditForm
+            projectId={projectId}
+            onSaved={() => navigate('/teacherprojects')}
+            onCancel={() => navigate('/teacherprojects')}
+        />
     );
 };
 

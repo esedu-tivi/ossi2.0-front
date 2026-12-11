@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client';
 import { GET_MY_STUDY_PLAN } from '@/graphql/GetStudyPlan';
 import StudyPlan from '@/components/StudyPlan/StudyPlan';
 import ActivityLog from '@/components/ActivityLog/ActivityLog';
+import MyStudySchedule from '@/components/StudySchedule/MyStudySchedule';
 
 // The logged-in student's own study plan ("Omat opinnot").
 const StudentStudies = () => {
@@ -16,6 +17,11 @@ const StudentStudies = () => {
   return (
     <div className="space-y-4">
       <StudyPlan student={student} />
+      {/* The etenemissuunnitelma, when a teacher has saved one. */}
+      <MyStudySchedule student={{
+        id: student.id, firstName: student.firstName, lastName: student.lastName, groupId: student.groupId,
+        qualificationName: student.studyingQualification?.name, titleName: student.studyingQualificationTitle?.name,
+      }} />
       {/* The student's own activity log (#87). */}
       <ActivityLog studentId={String(student.id)} viewer="student" />
     </div>

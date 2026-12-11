@@ -52,6 +52,10 @@ export const ACTION_LABEL: Record<string, string> = {
   ADVISOR_INACTIVITY_DAYS: 'Poissaolon ilmoitusraja muuttui',
   HOKS_DISCUSSION_ADD: 'HOKS-keskustelu kirjattiin',
   HOKS_DISCUSSION_REMOVE: 'HOKS-keskustelun kirjaus poistettiin',
+  STUDY_SCHEDULE_CREATE: 'Etenemissuunnitelma tehtiin',
+  STUDY_SCHEDULE_UPDATE: 'Etenemissuunnitelmaa muutettiin',
+  STUDY_SCHEDULE_REMOVE: 'Etenemissuunnitelma poistettiin',
+  STUDY_CERTIFICATE_PRINT: 'Opiskelutodistus tehtiin',
 };
 
 export const actionLabel = (action: string) => ACTION_LABEL[action] ?? action;
@@ -64,7 +68,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'TEAM_JOIN,TEAM_LEAVE', label: 'Ryhmätyöt' },
   { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE', label: 'Osaamiset ja HOKS' },
   { value: 'PROJECT_VIEW,THEME_VIEW', label: 'Avatut näkymät' },
-  { value: 'ADVISOR_SET,ADVISOR_INACTIVITY_DAYS,HOKS_DISCUSSION_ADD,HOKS_DISCUSSION_REMOVE', label: 'Ohjaus' },
+  { value: 'ADVISOR_SET,ADVISOR_INACTIVITY_DAYS,HOKS_DISCUSSION_ADD,HOKS_DISCUSSION_REMOVE,STUDY_SCHEDULE_CREATE,STUDY_SCHEDULE_UPDATE,STUDY_SCHEDULE_REMOVE,STUDY_CERTIFICATE_PRINT', label: 'Ohjaus' },
   { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
   { value: 'STAFF_APPROVE,STAFF_ROLE_CHANGE,STAFF_ARCHIVE,STAFF_RESTORE', label: 'Henkilökunta', staffOnly: true },
 ];

@@ -67,6 +67,11 @@ interface PlateEditorProps {
    * themes and projects, by teachers. Elsewhere a pasted image file is not taken in.
    */
   imageUpload?: boolean;
+  /**
+   * The loaded value as the editor gives it back (its own form of the HTML), each time a value
+   * is loaded: for telling a change by the user from the editor's normalizing.
+   */
+  onLoaded?: (html: string) => void;
 }
 
 interface SlateText {
@@ -141,6 +146,8 @@ interface EditorInstance {
     };
   };
   getMarks: () => Record<string, boolean> | null;
+  /** The current value. */
+  children: Value;
 }
 
 // ---------------------------------------------------------------------------
@@ -535,8 +542,11 @@ const PlateEditor = ({
   height = 400,
   maxHeight = 600,
   imageUpload = false,
+  onLoaded,
 }: PlateEditorProps) => {
   const skipRef = useRef(false);
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [imageMessage, setImageMessage] = useState<string | null>(null);
@@ -591,6 +601,7 @@ const PlateEditor = ({
       } catch {
         editor.tf.setValue([{ type: "p", children: [{ text: html }] }] as Value);
       }
+      onLoadedRef.current?.(serializeToHtml(editor.children as Descendant[]));
       setTimeout(() => (skipRef.current = false), 0);
     },
     [editor]
@@ -598,6 +609,7 @@ const PlateEditor = ({
 
   useEffect(() => {
     if (value) setFromHtml(value);
+    else onLoadedRef.current?.(serializeToHtml(editor.children as Descendant[]));
   }, []);
 
   useEffect(() => {

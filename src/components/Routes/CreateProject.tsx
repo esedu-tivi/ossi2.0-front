@@ -30,7 +30,9 @@ import { GET_ASSIGNED_TEACHING_PROJECT_IDS } from '../../graphql/GetAssignedTeac
 const NewProjectForm: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    // A copied project, or from the content editor the theme (includedInParts) and returnTo.
     const copiedProject = useMemo(() => location.state || {}, [location.state]);
+    const back: string = copiedProject.returnTo ?? '/teacherprojects';
     const turndownService = keepLinkTargets(new TurndownService());
     const initialState = {
         name: '',
@@ -142,7 +144,7 @@ const NewProjectForm: React.FC = () => {
             }
             // A quick test's questions are added in editing (issue #77).
             const createdId = response.data?.createProject?.project?.id;
-            navigate((formData.type === 'QUICK_TEST' || formData.type === 'TEST') && createdId ? `/teacherprojects/edit/${createdId}` : '/teacherprojects');
+            navigate((formData.type === 'QUICK_TEST' || formData.type === 'TEST') && createdId ? `/teacherprojects/edit/${createdId}` : back);
         } catch (err) {
             console.error('Submission Error:', err);
         }
@@ -200,7 +202,7 @@ const NewProjectForm: React.FC = () => {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    onClick={() => navigate("/teacherprojects")}
+                    onClick={() => navigate(back)}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground hover:bg-accent hover:text-foreground"
                 >
                     <ArrowLeft className="h-6 w-6" />

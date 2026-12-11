@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@apollo/client';
 import { CreatePartFormData, Item } from '../../FormData';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
@@ -19,8 +19,16 @@ import { GET_QUALIFICATION_UNIT_PARTS } from '../../graphql/GetQualificationUnit
 import { CREATE_PART } from '../../graphql/CreatePart';
 import { GET_QUALIFICATION_UNITS } from '../../graphql/GetQualificationUnits';
 
+/** From the content editor: the theme's unit, and where to go back after saving. */
+interface CreatePartState {
+    parentQualificationUnit?: Item;
+    returnTo?: string;
+}
+
 const CreatePart: React.FC = () => {
     const navigate = useNavigate();
+    const prefill = (useLocation().state ?? {}) as CreatePartState;
+    const back = prefill.returnTo ?? '/qualificationunitparts';
     const turndownService = keepLinkTargets(new TurndownService());
 
     // State to manage form data
@@ -29,7 +37,7 @@ const CreatePart: React.FC = () => {
         description: '',
         materials: '',
         projectsInOrder: [],
-        parentQualificationUnit: [],
+        parentQualificationUnit: prefill.parentQualificationUnit ? [prefill.parentQualificationUnit] : [],
     });
 
     // Handles data changes on editor input fields
@@ -49,7 +57,7 @@ const CreatePart: React.FC = () => {
     // State to manage selected items for each field
     const [selectedItems, setSelectedItems] = useState<{ [key: string]: Item[] }>({
         projects: [],
-        parentQualificationUnit: [],
+        parentQualificationUnit: prefill.parentQualificationUnit ? [prefill.parentQualificationUnit] : [],
     });
 
     // Fetch projects data using Apollo Client's useQuery hook
@@ -159,7 +167,7 @@ const CreatePart: React.FC = () => {
             });
             console.log('GraphQL Response:', response.data);
             if (response.data?.createPart) {
-                navigate('/qualificationunitparts');
+                navigate(back);
             }
         } catch (err) {
             console.error('Submission Error:', err);
@@ -206,7 +214,7 @@ const CreatePart: React.FC = () => {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    onClick={() => navigate("/qualificationunitparts")}
+                    onClick={() => navigate(back)}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground hover:bg-accent hover:text-foreground"
                 >
                     <ArrowLeft className="h-6 w-6" />

@@ -11,12 +11,14 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3, CalendarOff } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -33,28 +35,66 @@ interface MenuItem {
   activeMatch?: 'exact' | 'prefix' | 'none';
   /** A number shown next to the item, e.g. staff waiting for approval. */
   count?: number;
+  /** Pages under these are also the item's, e.g. a student's page under the front page. */
+  alsoActive?: string[];
 }
 
-const teacherMenu: MenuItem[] = [
-  { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard' },
-  { text: 'Opiskelijat', icon: <GraduationCap className="size-4" />, route: '/teacherdashboard' },
-  { text: 'Omat ohjattavat', icon: <UserCheck className="size-4" />, route: '/teacherdashboard/advisees' },
-  { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects' },
-  { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts' },
-  { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces' },
-  { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
-  { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
-];
+interface MenuGroup {
+  /** Shown above the group's items; the first group has none. */
+  label?: string;
+  items: MenuItem[];
+}
 
-const studentMenu: MenuItem[] = [
-  { text: 'Etusivu', icon: <Home className="size-4" />, route: '/studentdashboard', activeMatch: 'exact' },
-  { text: 'Omat opinnot', icon: <GraduationCap className="size-4" />, route: '/studentdashboard/studies', activeMatch: 'prefix' },
-  { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
-  { text: 'Tehtävät', icon: <ClipboardList className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
-  { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
-  { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
-  { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
-];
+const FRONT_PAGE: MenuItem = { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard', alsoActive: ['/teacherdashboard/students'] };
+const INSTRUCTIONS: MenuItem = { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' };
+
+/**
+ * The teacher's menu in groups. The front page has the list of students, so it is not in the
+ * menu twice; the instructions are at the bottom.
+ */
+function teacherGroups(isAdmin: boolean, pendingStaff: number): MenuGroup[] {
+  return [
+    { items: [FRONT_PAGE] },
+    {
+      label: 'Ohjaus',
+      items: [
+        { text: 'Omat ohjattavat', icon: <UserCheck className="size-4" />, route: '/teacherdashboard/advisees' },
+        { text: 'Harjoittelujaksot', icon: <Briefcase className="size-4" />, route: '/internships' },
+        { text: 'Työpaikat', icon: <Building2 className="size-4" />, route: '/workplaces', activeMatch: 'prefix' },
+      ],
+    },
+    {
+      label: 'Opetussisällöt',
+      items: [
+        { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects', activeMatch: 'prefix' },
+        { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts', activeMatch: 'prefix' },
+        { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
+        ...(isAdmin ? [{ text: 'Sisältöeditori', icon: <Columns3 className="size-4" />, route: '/curriculum' }] : []),
+      ],
+    },
+    // An admin also manages users and their roles.
+    ...(isAdmin ? [{
+      label: 'Ylläpito',
+      items: [
+        { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
+        { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
+        { text: 'Lomat', icon: <CalendarOff className="size-4" />, route: '/holidays' },
+      ],
+    }] : []),
+  ];
+}
+
+const studentGroups: MenuGroup[] = [{
+  items: [
+    { text: 'Etusivu', icon: <Home className="size-4" />, route: '/studentdashboard', activeMatch: 'exact' },
+    { text: 'Omat opinnot', icon: <GraduationCap className="size-4" />, route: '/studentdashboard/studies', activeMatch: 'prefix' },
+    { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
+    { text: 'Tehtävät', icon: <ClipboardList className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
+    { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
+    { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
+    { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
+  ],
+}];
 
 export function AppSidebar() {
   const navigate = useNavigate();
@@ -63,14 +103,10 @@ export function AppSidebar() {
 
   const { isAdmin } = useTeacherRole();
   const pendingStaff = usePendingStaffCount();
-  // An admin also manages users and their roles.
-  const menuItems = role === 'teacher'
-    ? [...teacherMenu, ...(isAdmin ? [
-      { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
-      { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
-    ] : [])]
-    : studentMenu;
+  const groups = role === 'teacher' ? teacherGroups(isAdmin, pendingStaff) : studentGroups;
+  const under = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
   const itemIsActive = (item: MenuItem) => {
+    if (item.alsoActive?.some(under)) return true;
     if (role === 'teacher') {
       return item.activeMatch === 'prefix'
         ? location.pathname === item.route || location.pathname.startsWith(`${item.route}/`)
@@ -97,30 +133,38 @@ export function AppSidebar() {
         </button>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.text}>
-                  <SidebarMenuButton
-                    isActive={itemIsActive(item)}
-                    tooltip={item.text}
-                    onClick={() => navigate(item.route)}
-                  >
-                    {item.icon}
-                    <span>{item.text}</span>
-                    {item.count ? (
-                      <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white" aria-label={`${item.count} odottaa hyväksyntää`}>
-                        {item.count}
-                      </span>
-                    ) : null}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {groups.map((group, index) => (
+          <SidebarGroup key={group.label ?? index}>
+            {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu aria-label={group.label}>
+                {group.items.map(item => <MenuLink key={item.text} item={item} active={itemIsActive(item)} onOpen={() => navigate(item.route)} />)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
+      <SidebarFooter className="border-t">
+        <SidebarMenu>
+          <MenuLink item={INSTRUCTIONS} active={itemIsActive(INSTRUCTIONS)} onOpen={() => navigate(INSTRUCTIONS.route)} />
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
+  );
+}
+
+function MenuLink({ item, active, onOpen }: { item: MenuItem; active: boolean; onOpen: () => void }) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton isActive={active} tooltip={item.text} onClick={onOpen}>
+        {item.icon}
+        <span>{item.text}</span>
+        {item.count ? (
+          <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white" aria-label={`${item.count} odottaa hyväksyntää`}>
+            {item.count}
+          </span>
+        ) : null}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }
