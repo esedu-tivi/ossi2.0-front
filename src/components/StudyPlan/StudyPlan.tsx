@@ -87,12 +87,14 @@ function PerusteInfo({ qualification }: { qualification: NonNullable<StudyPlanSt
  * canAcknowledge: a teacher, admin or counselor can acknowledge osaamiset and units (#39).
  * unitOptions: the units of the student's peruste; given, a teacher adds and removes units here.
  * titleAction: beside the tutkintonimike, e.g. the teacher's button for changing it.
+ * completionAction: beside the suoritustapa, e.g. the teacher's button for changing it.
  */
-const StudyPlan = ({ student, canAcknowledge = false, unitOptions, titleAction }: {
+const StudyPlan = ({ student, canAcknowledge = false, unitOptions, titleAction, completionAction }: {
   student: StudyPlanStudent;
   canAcknowledge?: boolean;
   unitOptions?: UnitOption[];
   titleAction?: ReactNode;
+  completionAction?: ReactNode;
 }) => {
   const qualification = student.studyingQualification;
   const title = student.studyingQualificationTitle?.name ? student.studyingQualificationTitle : null;
@@ -143,12 +145,15 @@ const StudyPlan = ({ student, canAcknowledge = false, unitOptions, titleAction }
 
       <CardContent className="space-y-6 pt-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className={CHIP}>
-            {student.qualificationCompletion === 'PARTIAL_COMPLETION'
-              ? 'Osatutkinnon suorittaja'
-              : student.qualificationCompletion === 'FULL_COMPLETION'
-                ? 'Täyden tutkinnon suorittaja'
-                : 'Suoritustapa valitsematta'}
+          <span className="flex items-center gap-1">
+            <span className={CHIP}>
+              {student.qualificationCompletion === 'PARTIAL_COMPLETION'
+                ? 'Osatutkinnon suorittaja'
+                : student.qualificationCompletion === 'FULL_COMPLETION'
+                  ? 'Täyden tutkinnon suorittaja'
+                  : 'Suoritustapa valitsematta'}
+            </span>
+            {completionAction}
           </span>
           <span className="flex items-center gap-1">
             <span className={CHIP}>Tutkintonimike: {title?.name ?? 'ei valittu'}</span>

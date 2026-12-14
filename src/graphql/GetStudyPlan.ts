@@ -115,6 +115,15 @@ export const SET_STUDENT_QUALIFICATION_TITLE = gql`
   }
 `;
 
+/** Whole qualification or only some units; to the whole one its mandatory units are added. */
+export const SET_STUDENT_QUALIFICATION_COMPLETION = gql`
+  mutation SetStudentQualificationCompletion($studentId: ID!, $qualificationCompletion: QualificationCompletion!) {
+    setStudentQualificationCompletion(studentId: $studentId, qualificationCompletion: $qualificationCompletion) {
+      ${UPDATE_RESULT}
+    }
+  }
+`;
+
 export const ASSIGN_QUALIFICATION_UNIT_TO_STUDENT = gql`
   mutation AssignQualificationUnitToStudent($studentId: ID!, $qualificationUnitId: ID!) {
     assignQualificationUnitToStudent(studentId: $studentId, qualificationUnitId: $qualificationUnitId) {

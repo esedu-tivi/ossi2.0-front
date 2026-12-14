@@ -87,4 +87,31 @@ describe('StudentStudyPlan', () => {
     expect(screen.queryByRole('button', { name: 'Vaihda' })).not.toBeInTheDocument();
     expect(screen.getByText('Osatutkinnon suorittaja')).toBeInTheDocument();
   });
+  it('changes a whole-qualification student to a student of some units, telling what changes', async () => {
+    setTitle.mockResolvedValue({ data: { setStudentQualificationCompletion: { success: true } } });
+    const user = userEvent.setup();
+    render(<MemoryRouter><StudentStudyPlan studentId="42" /></MemoryRouter>);
+
+    await user.click(screen.getByRole('button', { name: 'Vaihda suoritustapa' }));
+    const dialog = screen.getByRole('dialog', { name: 'Muuta tutkinnon osien suorittajaksi' });
+    expect(dialog).toHaveTextContent('Tutkintonimike (Ohjelmistokehittäjä) poistetaan');
+    expect(dialog).toHaveTextContent('nykyiset tutkinnon osat, projektit ja tunnustetut osaamiset säilyvät');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Vaihda suoritustapa' }));
+    expect(setTitle).toHaveBeenCalledWith({ variables: { studentId: '42', qualificationCompletion: 'PARTIAL_COMPLETION' } });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('back to the whole qualification lists the mandatory units to add', async () => {
+    const partial = {
+      ...student, qualificationCompletion: 'PARTIAL_COMPLETION', studyingQualificationTitle: null,
+      studyingQualification: { ...student.studyingQualification, units: [{ id: 10, name: 'Ohjelmointi', isMandatory: true }, { id: 30, name: 'Yrittäjyys', isMandatory: true }] },
+    };
+    vi.mocked(useQuery).mockImplementation((() => ({ data: { student: { student: partial } }, loading: false })) as never);
+    const user = userEvent.setup();
+    render(<MemoryRouter><StudentStudyPlan studentId="42" /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: 'Vaihda suoritustapa' }));
+    const dialog = screen.getByRole('dialog', { name: 'Muuta koko tutkinnon suorittajaksi' });
+    expect(dialog).toHaveTextContent('Lisätään tutkinnon pakolliset osat: Yrittäjyys.');
+  });
 });
