@@ -4,6 +4,7 @@
 import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "./utils/auth-context";
+import { AFTER_LOGIN } from "./components/ExternalServices/launch";
 
 interface ProtectedRouteProps {
   element: React.ReactNode;
@@ -19,6 +20,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ element, allowedRoles }
 
     // If user is not logged in they will be forwarded back to login page
     if (!isAuthenticated) {
+      // An external service's login button: continue there after logging in (App.tsx).
+      if (location.pathname.startsWith("/launch/")) sessionStorage.setItem(AFTER_LOGIN, location.pathname);
       navigate("/");
       return;
     }

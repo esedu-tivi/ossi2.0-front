@@ -11,7 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation, ExternalLink } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -27,6 +27,9 @@ import {
 import BrandLogo from '@/components/common/brand-logo';
 import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
+import { useMenuServices, type MenuService } from '@/hooks/useMenuServices';
+import { ServiceIcon } from '@/components/ExternalServices/icons';
+import { launchPath } from '@/components/ExternalServices/launch';
 
 interface MenuItem {
   text: string;
@@ -37,6 +40,8 @@ interface MenuItem {
   count?: number;
   /** Pages under these are also the item's, e.g. a student's page under the front page. */
   alsoActive?: string[];
+  /** Opens in a new tab, e.g. the TVP-simulaattori. */
+  newTab?: boolean;
 }
 
 interface MenuGroup {
@@ -47,12 +52,19 @@ interface MenuGroup {
 
 const FRONT_PAGE: MenuItem = { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard', alsoActive: ['/teacherdashboard/students'] };
 const INSTRUCTIONS: MenuItem = { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' };
+/**
+ * The external services for the user (Ylläpito > Ulkoiset palvelut), each signed in through OSSI
+ * (/launch/<slug>) in a new tab. Opened without noopener so that the new tab gets the login
+ * (sessionStorage); the launch page cuts the opener.
+ */
+const serviceItems = (services: MenuService[]): MenuItem[] =>
+  services.map(s => ({ text: s.name, icon: <ServiceIcon icon={s.icon} />, route: launchPath(s.slug), newTab: true }));
 
 /**
  * The teacher's menu in groups. The front page has the list of students, so it is not in the
  * menu twice; the instructions are at the bottom.
  */
-function teacherGroups(isAdmin: boolean, pendingStaff: number): MenuGroup[] {
+function teacherGroups(isAdmin: boolean, pendingStaff: number, services: MenuService[]): MenuGroup[] {
   return [
     { items: [FRONT_PAGE] },
     {
@@ -73,6 +85,7 @@ function teacherGroups(isAdmin: boolean, pendingStaff: number): MenuGroup[] {
         ...(isAdmin ? [{ text: 'Sisältöeditori', icon: <Columns3 className="size-4" />, route: '/curriculum' }] : []),
       ],
     },
+    ...(services.length > 0 ? [{ label: 'Työkalut', items: serviceItems(services) }] : []),
     // An admin also manages users and their roles.
     ...(isAdmin ? [{
       label: 'Ylläpito',
@@ -80,12 +93,13 @@ function teacherGroups(isAdmin: boolean, pendingStaff: number): MenuGroup[] {
         { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
         { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
         { text: 'Lomat', icon: <CalendarOff className="size-4" />, route: '/holidays' },
+        { text: 'Ulkoiset palvelut', icon: <ExternalLink className="size-4" />, route: '/external-services' },
       ],
     }] : []),
   ];
 }
 
-const studentGroups: MenuGroup[] = [{
+const studentGroups = (services: MenuService[]): MenuGroup[] => [{
   items: [
     { text: 'Etusivu', icon: <Home className="size-4" />, route: '/studentdashboard', activeMatch: 'exact' },
     { text: 'Omat opinnot', icon: <GraduationCap className="size-4" />, route: '/studentdashboard/studies', activeMatch: 'prefix' },
@@ -94,6 +108,7 @@ const studentGroups: MenuGroup[] = [{
     { text: 'Arvosanat', icon: <Award className="size-4" />, route: '/studentdashboard', activeMatch: 'none' },
     { text: 'Harjoittelujaksot', icon: <Building2 className="size-4" />, route: '/studentdashboard/internships', activeMatch: 'prefix' },
     { text: 'Opettajat', icon: <Contact className="size-4" />, route: '/studentdashboard/teachers', activeMatch: 'prefix' },
+    ...serviceItems(services),
   ],
 }];
 
@@ -104,7 +119,9 @@ export function AppSidebar() {
 
   const { isAdmin } = useTeacherRole();
   const pendingStaff = usePendingStaffCount();
-  const groups = role === 'teacher' ? teacherGroups(isAdmin, pendingStaff) : studentGroups;
+  const services = useMenuServices();
+  const groups = role === 'teacher' ? teacherGroups(isAdmin, pendingStaff, services) : studentGroups(services);
+  const open = (item: MenuItem) => (item.newTab ? window.open(item.route, '_blank') : navigate(item.route));
   const under = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
   const itemIsActive = (item: MenuItem) => {
     if (item.alsoActive?.some(under)) return true;
@@ -139,7 +156,7 @@ export function AppSidebar() {
             {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
               <SidebarMenu aria-label={group.label}>
-                {group.items.map(item => <MenuLink key={item.text} item={item} active={itemIsActive(item)} onOpen={() => navigate(item.route)} />)}
+                {group.items.map(item => <MenuLink key={item.text} item={item} active={itemIsActive(item)} onOpen={() => open(item)} />)}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

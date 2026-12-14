@@ -31,6 +31,9 @@ import ProjectReview from './components/Review/ProjectReview';
 import StaffManagement from './components/Staff/StaffManagement';
 import SchoolHolidaysPage from './components/Holidays/SchoolHolidaysPage';
 import DemosPage from './components/Demos/DemosPage';
+import ExternalLaunch from './components/ExternalServices/ExternalLaunch';
+import ExternalServicesPage from './components/ExternalServices/ExternalServicesPage';
+import { AFTER_LOGIN } from './components/ExternalServices/launch';
 import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
 import StudentThemePage from './components/Routes/studentDashboard/StudentThemePage';
 import StudentProjectPage from './components/Routes/studentDashboard/StudentProjectPage';
@@ -77,6 +80,8 @@ const TEACHER_PATHS = [
     '/curriculum',
     '/holidays',
     '/demos',
+    '/launch/',
+    '/external-services',
 ];
 
 // Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
@@ -127,13 +132,22 @@ const App = () => {
 
         const isSetUp = studentData?.amISetUp?.amISetUp;
 
+        // Came from an external service's login button (ProtectedRoute): continue there.
+        const afterLogin = sessionStorage.getItem(AFTER_LOGIN);
+        if (afterLogin && (isTeacher || isSetUp)) {
+            sessionStorage.removeItem(AFTER_LOGIN);
+            hasRedirectedRef.current = true;
+            if (location.pathname !== afterLogin) navigate(afterLogin, { replace: true });
+            return;
+        }
+
         if (isTeacher && !TEACHER_PATHS.some(path => location.pathname.startsWith(path))) {
             navigate('/teacherdashboard');
             hasRedirectedRef.current = true;
         } else if (isStudent && !isSetUp && location.pathname !== '/studentdashboard/newuserlogin') {
             navigate('/studentdashboard/newuserlogin');
             hasRedirectedRef.current = true;
-        } else if (isStudent && isSetUp && !['/studentdashboard', '/themes/', '/projects/', '/instructions'].some(path => location.pathname.startsWith(path))) {
+        } else if (isStudent && isSetUp && !['/studentdashboard', '/themes/', '/projects/', '/instructions', '/launch/'].some(path => location.pathname.startsWith(path))) {
             navigate('/studentdashboard');
             hasRedirectedRef.current = true;
         }
@@ -435,6 +449,8 @@ const App = () => {
             <Route path="/profile" element={<ProtectedRoute element={<AppLayout><OwnProfile /></AppLayout>} />} />
             <Route path="/profiles/:userId" element={<ProtectedRoute element={<AppLayout><UserProfilePage /></AppLayout>} />} />
             {/* Sisältöeditori: a qualification's units, themes and projects together, for admins. */}
+            <Route path="/launch/:slug" element={<ProtectedRoute allowedRoles={["student", "teacher"]} element={<ExternalLaunch />} />} />
+            <Route path="/external-services" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><ExternalServicesPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/demos" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><DemosPage /></AppLayout>} />} />
             <Route path="/holidays" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><SchoolHolidaysPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/curriculum" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><CurriculumEditor /></RequireTeacherRole></AppLayout>} />} />
