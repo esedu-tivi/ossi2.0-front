@@ -3,6 +3,7 @@
 // for a returned one how long it has waited, for an accepted one when.
 
 import { CalendarClock, Clock } from 'lucide-react';
+import { useSchoolHolidays } from '@/hooks/useSchoolHolidays';
 import { cn } from '@/lib/utils';
 import { formatMinutes } from '@/lib/worktime';
 import { loggedMinutes, projectSchedule, shortDate } from '@/lib/project-schedule';
@@ -14,7 +15,8 @@ const plainText = (html: string | null | undefined) =>
   (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 function Target({ project }: { project: StudentProject }) {
-  const schedule = projectSchedule({ ...project, duration: project.parentProject.duration });
+  const { holidays } = useSchoolHolidays();
+  const schedule = projectSchedule({ ...project, duration: project.parentProject.duration }, new Date(), holidays);
   const { target, daysLeft, state, isDeadline, daysUsed, duration } = schedule;
   if (!target || daysLeft === null) {
     return project.startDate ? <span>Aloitettu {shortDate(project.startDate)}</span> : null;

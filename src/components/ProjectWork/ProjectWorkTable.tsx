@@ -2,12 +2,13 @@
 // when it should be ready (the teacher's deadline or the estimate) and the state.
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import type { ScheduleBreak } from '@/lib/study-schedule';
 import { cn } from '@/lib/utils';
 import { daysText, fullName, STATUS_LABEL, workRows, workTiming, type Work } from './project-work';
 
 const fiDate = (date: Date | string) => new Date(date).toLocaleDateString('fi-FI');
 
-export default function ProjectWorkTable({ works, now = new Date() }: { works: Work[]; now?: Date }) {
+export default function ProjectWorkTable({ works, now = new Date(), holidays = [] }: { works: Work[]; now?: Date; holidays?: ScheduleBreak[] }) {
   const rows = workRows(works);
   const teams = rows.some(row => row.team);
   return (
@@ -25,7 +26,7 @@ export default function ProjectWorkTable({ works, now = new Date() }: { works: W
         <tbody>
           {rows.map(row => {
             const first = row.works[0];
-            const timing = workTiming(first, now);
+            const timing = workTiming(first, now, holidays);
             const shown = new Set(row.works.map(w => w.studentId));
             const members = row.team ? row.team.members : [first];
             const groups = [...new Set(row.works.map(w => w.groupName).filter(Boolean))];

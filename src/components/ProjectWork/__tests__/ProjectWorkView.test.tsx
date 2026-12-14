@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-11T10:00:00'));
   vi.mocked(useQuery).mockImplementation(((query: { definitions: { kind: string; name?: { value: string } }[] }, options?: { variables?: Record<string, unknown> }) => {
     const name = query.definitions.find(d => d.kind === 'OperationDefinition')?.name?.value;
+    if (name === 'SchoolHolidays') return { data: { schoolHolidays: { success: true, message: null, holidays: [] } } };
     if (name === 'ProjectWorkGroups') return { data: { studentGroups: { studentGroups: [{ id: '5', groupId: 'TVT24' }, { id: '6', groupId: 'TVT25' }] } } };
     variables = options?.variables;
     return { loading: false, data: { projectWork: { success: true, message: null, work: works } } };

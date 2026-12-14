@@ -123,7 +123,7 @@ const StudyScheduleTab = ({ studentId }: { studentId: string }) => {
   const acknowledged = useMemo(() => new Set((data?.studentCompetences?.competences ?? []).map(c => String(c.competenceRequirementId))), [data]);
   const progress = useMemo(() => new Map<string, DraftProgress>((student?.assignedProjects ?? [])
     .filter(p => p.projectId && p.projectStatus)
-    .map(p => [String(p.projectId), { status: p.projectStatus!, daysUsed: p.startDate ? schoolDaysSince(new Date(p.startDate)) : 0 }])), [student]);
+    .map(p => [String(p.projectId), { status: p.projectStatus!, daysUsed: p.startDate ? schoolDaysSince(new Date(p.startDate), new Date(), holidays) : 0 }])), [student, holidays]);
   const suggested = useMemo(() => draftRows(units, progress, acknowledged, completedUnitIds), [units, progress, acknowledged, completedUnitIds]);
   const computed = useMemo(() => (draft ? computeSchedule(draft, holidays) : null), [draft, holidays]);
 
