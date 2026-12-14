@@ -1,29 +1,36 @@
 // A student's project in time: how many school days of its estimated duration have gone, and
 // when it should be ready. A teacher's deadline wins; otherwise the target is the estimated
-// duration (school days, Monday to Friday) from the start.
+// duration in school days from the start. A school day is as in the etenemissuunnitelma
+// (src/lib/study-schedule.ts): Monday to Friday, not a public holiday and not in the school's
+// holidays (Ylläpito > Lomat, useSchoolHolidays).
 
+import { isSchoolDay as isSchoolDayKey, type ScheduleBreak } from '@/lib/study-schedule';
 import { startOfDay } from '@/lib/worktime';
 
 const DAY = 86_400_000;
+// No project goes on for more than ten years; this stops a loop when every day is a holiday.
+const MAX_DAYS = 3660;
 
-const isSchoolDay = (date: Date) => date.getDay() !== 0 && date.getDay() !== 6;
+const dayKey = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const isSchoolDay = (date: Date, holidays: ScheduleBreak[]) => isSchoolDayKey(dayKey(date), holidays);
 
-/** The day `days` school days after the start day; the start day is the first. */
-export function addSchoolDays(start: Date, days: number): Date {
+/** The day `days` school days after the start day; the start day is the first if a school day. */
+export function addSchoolDays(start: Date, days: number, holidays: ScheduleBreak[] = []): Date {
   const date = startOfDay(start);
-  let counted = isSchoolDay(date) ? 1 : 0;
-  while (counted < days) {
+  let counted = isSchoolDay(date, holidays) ? 1 : 0;
+  for (let i = 0; counted < days && i < MAX_DAYS; i++) {
     date.setDate(date.getDate() + 1);
-    if (isSchoolDay(date)) counted++;
+    if (isSchoolDay(date, holidays)) counted++;
   }
   return date;
 }
 
 /** School days from the start day to today, both included. */
-export function schoolDaysSince(start: Date, now = new Date()): number {
+export function schoolDaysSince(start: Date, now = new Date(), holidays: ScheduleBreak[] = []): number {
   let count = 0;
-  for (let date = startOfDay(start); date <= startOfDay(now); date.setDate(date.getDate() + 1)) {
-    if (isSchoolDay(date)) count++;
+  for (let date = startOfDay(start), i = 0; date <= startOfDay(now) && i < MAX_DAYS; date.setDate(date.getDate() + 1), i++) {
+    if (isSchoolDay(date, holidays)) count++;
   }
   return count;
 }
@@ -45,14 +52,15 @@ export interface ProjectSchedule {
 export function projectSchedule(
   project: { startDate?: string | Date | null; deadlineDate?: string | Date | null; duration?: number | string | null },
   now = new Date(),
+  holidays: ScheduleBreak[] = [],
 ): ProjectSchedule {
   const duration = Number(project.duration) > 0 ? Number(project.duration) : 0;
   const start = project.startDate ? new Date(project.startDate) : null;
   const deadline = project.deadlineDate ? startOfDay(new Date(project.deadlineDate)) : null;
-  const target = deadline ?? (start && duration > 0 ? addSchoolDays(start, duration) : null);
+  const target = deadline ?? (start && duration > 0 ? addSchoolDays(start, duration, holidays) : null);
   const daysLeft = target ? Math.round((target.getTime() - startOfDay(now).getTime()) / DAY) : null;
   return {
-    daysUsed: start ? schoolDaysSince(start, now) : 0,
+    daysUsed: start ? schoolDaysSince(start, now, holidays) : 0,
     duration,
     target,
     isDeadline: deadline !== null,

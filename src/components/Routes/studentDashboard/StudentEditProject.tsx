@@ -29,6 +29,7 @@ import TimeTrackingTable from './TimeTrackingTable';
 import ProjectDescription from './ProjectDescription';
 import { GET_ASSIGNED_PROJECT } from '../../../graphql/GetAssignedProject';
 import { useLogView } from '@/hooks/useLogView';
+import { useSchoolHolidays } from '@/hooks/useSchoolHolidays';
 
 interface StudentEditProjectProps {
   open: boolean;
@@ -96,6 +97,7 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
   const { ConfirmDialog } = actions;
 
   const { data, loading } = useQuery(GET_ASSIGNED_PROJECT, { variables: { projectId }, skip: projectId === null });
+  const { holidays } = useSchoolHolidays();
   // Opening the project is logged (#87).
   useLogView(open && projectId !== null ? { action: 'PROJECT_VIEW', projectId } : null);
 
@@ -112,8 +114,8 @@ const StudentEditProject: React.FC<StudentEditProjectProps> = ({ open, onClose, 
     }
 
     // The field is deadlineDate: reading 'deadline' left the days at 0.
-    setDaysUsed(projectSchedule({ ...assignedProject, duration: assignedProject.parentProject?.duration }).daysUsed);
-  }, [data, loading, projectId, loadedProjectId]);
+    setDaysUsed(projectSchedule({ ...assignedProject, duration: assignedProject.parentProject?.duration }, new Date(), holidays).daysUsed);
+  }, [data, loading, projectId, loadedProjectId, holidays]);
 
   useEffect(() => {
     if (open) setError(null);
