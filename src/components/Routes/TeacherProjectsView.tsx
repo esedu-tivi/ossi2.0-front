@@ -19,6 +19,8 @@ import RowActions, { WIDE_ONLY } from "@/components/common/row-actions";
 import { GET_ASSIGNED_TEACHING_PROJECT_IDS } from "@/graphql/GetAssignedTeachingProjectIds";
 import { UNASSIGN_TEACHING_PROJECT } from "@/graphql/UnassignTeachingProject";
 import { ASSIGN_TEACHING_PROJECT } from "@/graphql/AssignTeachingProject";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ProjectWorkView from "@/components/ProjectWork/ProjectWorkView";
 
 const headerCells: readonly TableHeaderCell[] = [
   {
@@ -54,7 +56,22 @@ const headerCells: readonly TableHeaderCell[] = [
   }
 ]
 
-export default function ProjectTable() {
+// Projektit: all projects, and those the students are doing now.
+export default function TeacherProjectsView() {
+  const [tab, setTab] = useRememberedState('projects:tab', 'all');
+  return (
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList>
+        <TabsTrigger value="all">Kaikki projektit</TabsTrigger>
+        <TabsTrigger value="work">Työn alla</TabsTrigger>
+      </TabsList>
+      <TabsContent value="all" className="pt-2"><ProjectTable /></TabsContent>
+      <TabsContent value="work" className="pt-2"><ProjectWorkView /></TabsContent>
+    </Tabs>
+  );
+}
+
+function ProjectTable() {
   const navigate = useNavigate();
   const { isAdmin } = useTeacherRole();
   const [onlyWithoutCompetences, setOnlyWithoutCompetences] = useRememberedState('projects:onlyWithoutCompetences', false);
