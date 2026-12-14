@@ -1,3 +1,4 @@
+import ProjectWorkers from '@/components/ProjectWork/ProjectWorkers';
 import TestUnlocks from '@/components/Quiz/TestUnlocks';
 import TeamsManager from '@/components/Teams/TeamsManager';
 import ExternalTaskPanel from '@/components/External/ExternalTaskPanel';
@@ -184,6 +185,8 @@ const ProjectDetails = () => {
         </div>
       </div>
 
+      {/* The students doing the project now. */}
+      <ProjectWorkers projectId={String(project.id)} />
       {/* A teacher opens a test to a student or a group (#78). */}
       {(project.type === 'TEST' || project.type === 'DEMO') && canReview && <TestUnlocks projectId={String(project.id)} demo={project.type === 'DEMO'} />}
       {/* A group work's teams (#79). */}
