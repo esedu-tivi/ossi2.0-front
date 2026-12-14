@@ -2,6 +2,7 @@
 // near as on the student's own board (src/lib/project-schedule.ts), grouped by project and, in a
 // group work, by team.
 import { projectSchedule, type ScheduleState } from '@/lib/project-schedule';
+import type { ScheduleBreak } from '@/lib/study-schedule';
 import type { ProjectType } from '@/types';
 
 export interface WorkMember { studentId: string; firstName: string | null; lastName: string | null }
@@ -38,13 +39,13 @@ export interface WorkTiming {
   state: ScheduleState;
 }
 
-export function workTiming(work: Pick<Work, 'startDate' | 'deadlineDate' | 'duration' | 'status'>, now = new Date()): WorkTiming {
-  const schedule = projectSchedule(work, now);
+export function workTiming(work: Pick<Work, 'startDate' | 'deadlineDate' | 'duration' | 'status'>, now = new Date(), holidays: ScheduleBreak[] = []): WorkTiming {
+  const schedule = projectSchedule(work, now, holidays);
   const open = work.status === 'WORKING' || work.status === 'REJECTED';
   return { target: schedule.target, isDeadline: schedule.isDeadline, daysLeft: schedule.daysLeft, state: open ? schedule.state : 'ok' };
 }
 
-export const isLate = (work: Work, now = new Date()) => workTiming(work, now).state === 'late';
+export const isLate = (work: Work, now = new Date(), holidays: ScheduleBreak[] = []) => workTiming(work, now, holidays).state === 'late';
 
 /** One row of a project's list: a student, or a group work's team with its members in the list. */
 export interface WorkRow {
@@ -81,12 +82,12 @@ export interface ProjectWorkGroup {
 }
 
 /** By project: the most late first, then the most students, then by name. */
-export function byProject(works: Work[], now = new Date()): ProjectWorkGroup[] {
+export function byProject(works: Work[], now = new Date(), holidays: ScheduleBreak[] = []): ProjectWorkGroup[] {
   const groups = new Map<string, ProjectWorkGroup>();
   for (const work of works) {
     const group = groups.get(work.projectId) ?? { projectId: work.projectId, projectName: work.projectName ?? '', projectType: work.projectType, works: [], late: 0, waiting: 0 };
     group.works.push(work);
-    if (isLate(work, now)) group.late++;
+    if (isLate(work, now, holidays)) group.late++;
     if (work.status === 'RETURNED') group.waiting++;
     groups.set(work.projectId, group);
   }

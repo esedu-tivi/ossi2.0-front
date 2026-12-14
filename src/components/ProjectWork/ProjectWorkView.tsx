@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { GET_GROUP_OPTIONS, GET_PROJECT_WORK } from '@/graphql/ProjectWork';
 import { useRememberedState } from '@/hooks/useRememberedState';
+import { useSchoolHolidays } from '@/hooks/useSchoolHolidays';
 import ProjectWorkTable from './ProjectWorkTable';
 import { byProject, isLate, matchesSearch, type Work } from './project-work';
 
@@ -29,12 +30,13 @@ export default function ProjectWorkView() {
     GET_PROJECT_WORK, { variables: { groupId: groupId === ALL ? null : groupId }, fetchPolicy: 'cache-and-network' });
 
   const groups = [...(groupData?.studentGroups?.studentGroups ?? [])].sort((a, b) => a.groupId.localeCompare(b.groupId, 'fi'));
+  const { holidays } = useSchoolHolidays();
   const now = useMemo(() => new Date(), []);
   const all = data?.projectWork?.work ?? [];
-  const works = all.filter(w => matchesSearch(w, search) && (!onlyLate || isLate(w, now)));
-  const projects = byProject(works, now);
+  const works = all.filter(w => matchesSearch(w, search) && (!onlyLate || isLate(w, now, holidays)));
+  const projects = byProject(works, now, holidays);
   const students = new Set(works.map(w => w.studentId)).size;
-  const late = works.filter(w => isLate(w, now)).length;
+  const late = works.filter(w => isLate(w, now, holidays)).length;
   const toggle = (id: string) => setOpen(current => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -98,7 +100,7 @@ export default function ProjectWorkView() {
               </div>
               <CollapsibleContent>
                 <CardContent className="border-t px-4 pb-3">
-                  <ProjectWorkTable works={project.works} now={now} />
+                  <ProjectWorkTable works={project.works} now={now} holidays={holidays} />
                 </CardContent>
               </CollapsibleContent>
             </Collapsible>

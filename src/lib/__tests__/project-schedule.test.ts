@@ -11,6 +11,16 @@ describe('project schedule', () => {
     expect(schoolDaysSince(day(4), day(8))).toBe(3);
   });
 
+  it('skips public holidays and the school\'s holidays', () => {
+    // Mon 22.12.2025: 24.–26.12. are public holidays, so 22, 23, 29, 30 and 31.12.
+    expect(addSchoolDays(new Date(2025, 11, 22), 5)).toEqual(new Date(2025, 11, 31));
+    const holidays = [{ key: 'h1', label: 'Lomaviikko', start: '2025-12-08', end: '2025-12-09' }];
+    expect(addSchoolDays(day(4), 3, holidays)).toEqual(new Date(2025, 11, 10));
+    expect(schoolDaysSince(day(4), day(10), holidays)).toBe(3);
+    const schedule = projectSchedule({ startDate: day(4), duration: 3 }, day(10), holidays);
+    expect(schedule).toMatchObject({ daysUsed: 3, daysLeft: 0, state: 'soon' });
+  });
+
   it('targets the estimated duration from the start', () => {
     const schedule = projectSchedule({ startDate: day(1), duration: 5 }, day(3));
     expect(schedule).toMatchObject({ daysUsed: 3, duration: 5, isDeadline: false, daysLeft: 2, state: 'soon' });
