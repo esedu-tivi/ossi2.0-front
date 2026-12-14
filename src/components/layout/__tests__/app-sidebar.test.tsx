@@ -10,6 +10,8 @@ vi.mock('@/hooks/useTeacherRole', () => ({
   ROLE_LABEL: { ADMIN: 'Pääkäyttäjä', TEACHER: 'Opettaja', COUNSELOR: 'Opo', PENDING: 'Odottaa hyväksyntää' },
 }));
 vi.mock('@/hooks/usePendingStaffCount', () => ({ usePendingStaffCount: () => 0 }));
+const mockServices = vi.hoisted(() => ({ list: [] as { id: string; slug: string; name: string; description: null; icon: string }[] }));
+vi.mock('@/hooks/useMenuServices', () => ({ useMenuServices: () => mockServices.list }));
 
 const mockNavigate = vi.fn();
 const mockUseLocation = vi.fn();
@@ -34,6 +36,7 @@ describe('AppSidebar', () => {
     mockUseLocation.mockReturnValue({ pathname: '/teacherdashboard' });
     mockNavigate.mockReset();
     mockRole.isAdmin = true;
+    mockServices.list = [];
   });
 
   it('shows teacher menu when role is teacher', () => {
@@ -131,7 +134,7 @@ describe('AppSidebar', () => {
     const items = (label: string) => within(screen.getByRole('list', { name: label })).getAllByRole('button').map(b => b.textContent);
     expect(items('Ohjaus')).toEqual(['Omat ohjattavat', 'Näytöt', 'Harjoittelujaksot', 'Työpaikat']);
     expect(items('Opetussisällöt')).toEqual(['Projektit', 'Teemat', 'Tutkinnot', 'Sisältöeditori']);
-    expect(items('Ylläpito')).toEqual(['Käyttäjät', 'Toimintaloki', 'Lomat']);
+    expect(items('Ylläpito')).toEqual(['Käyttäjät', 'Toimintaloki', 'Lomat', 'Ulkoiset palvelut']);
     expect(screen.getByText('Ohjeet').closest('[data-sidebar="footer"]')).not.toBeNull();
   });
 
@@ -156,5 +159,26 @@ describe('AppSidebar', () => {
     render(<SidebarProvider><AppSidebar /></SidebarProvider>);
     expect(screen.getByText('Projektit').closest('button')).toHaveAttribute('data-active', 'true');
     expect(screen.getByText('Etusivu').closest('button')).toHaveAttribute('data-active', 'false');
+  });
+  it('opens an external service in a new tab through OSSI, for students and teachers', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    mockUseAuth.mockReturnValue({ role: 'student', userEmail: 'opiskelija@esedu.fi' });
+    const { unmount } = render(<SidebarProvider><AppSidebar /></SidebarProvider>);
+    expect(screen.queryByText('TVP-simulaattori')).not.toBeInTheDocument();
+    unmount();
+
+    mockServices.list = [{ id: '1', slug: 'tvp-simulaattori', name: 'TVP-simulaattori', description: null, icon: 'network' }];
+    render(<SidebarProvider><AppSidebar /></SidebarProvider>);
+    screen.getByText('TVP-simulaattori').click();
+    expect(open).toHaveBeenCalledWith('/launch/tvp-simulaattori', '_blank');
+    expect(mockNavigate).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('shows the external services to a teacher under Työkalut', () => {
+    mockServices.list = [{ id: '1', slug: 'tvp-simulaattori', name: 'TVP-simulaattori', description: null, icon: 'network' }];
+    mockUseAuth.mockReturnValue({ role: 'teacher', userEmail: 'opettaja@esedu.fi' });
+    render(<SidebarProvider><AppSidebar /></SidebarProvider>);
+    expect(within(screen.getByRole('list', { name: 'Työkalut' })).getByText('TVP-simulaattori')).toBeInTheDocument();
   });
 });
