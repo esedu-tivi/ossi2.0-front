@@ -39,6 +39,7 @@ export const ACTION_LABEL: Record<string, string> = {
   COMPETENCE_ACKNOWLEDGE_CANCEL: 'Osaamisen kuittaus peruttiin',
   HOKS_UNIT_ADD: 'Tutkinnon osa lisättiin HOKSiin',
   HOKS_UNIT_REMOVE: 'Tutkinnon osa poistettiin HOKSista',
+  HOKS_COMPLETION_CHANGE: 'Suoritustapa vaihdettiin',
   STAFF_APPROVE: 'Tunnus hyväksyttiin',
   STAFF_ROLE_CHANGE: 'Rooli muuttui',
   STAFF_ARCHIVE: 'Tunnus hylättiin',
@@ -66,7 +67,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'PROJECT_START,PROJECT_CANCEL,PROJECT_RETURN,PROJECT_RETURN_CANCEL,PROJECT_ACCEPT,PROJECT_REJECT,PROJECT_MARK_DONE', label: 'Projektien tapahtumat' },
   { value: 'QUIZ_ATTEMPT,EXTERNAL_RESULT', label: 'Testit ja ulkoiset tarkistukset' },
   { value: 'TEAM_JOIN,TEAM_LEAVE', label: 'Ryhmätyöt' },
-  { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE', label: 'Osaamiset ja HOKS' },
+  { value: 'COMPETENCE_ACKNOWLEDGE,COMPETENCE_ACKNOWLEDGE_CANCEL,HOKS_UNIT_ADD,HOKS_UNIT_REMOVE,HOKS_COMPLETION_CHANGE', label: 'Osaamiset ja HOKS' },
   { value: 'PROJECT_VIEW,THEME_VIEW', label: 'Avatut näkymät' },
   { value: 'ADVISOR_SET,ADVISOR_INACTIVITY_DAYS,HOKS_DISCUSSION_ADD,HOKS_DISCUSSION_REMOVE,STUDY_SCHEDULE_CREATE,STUDY_SCHEDULE_UPDATE,STUDY_SCHEDULE_REMOVE,STUDY_CERTIFICATE_PRINT', label: 'Ohjaus' },
   { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
@@ -91,6 +92,8 @@ const parse = (details: string | null): Record<string, unknown> => {
 };
 
 /** The extra information of an entry as short Finnish phrases. */
+const COMPLETION: Record<string, string> = { FULL_COMPLETION: 'koko tutkinto', PARTIAL_COMPLETION: 'tutkinnon osia' };
+
 export function describeDetails(entry: Pick<ActivityEntry, 'action' | 'details'>): string[] {
   const d = parse(entry.details);
   const out: string[] = [];
@@ -106,7 +109,7 @@ export function describeDetails(entry: Pick<ActivityEntry, 'action' | 'details'>
   if (Array.isArray(d.competenceIds) && entry.action === 'COMPETENCE_ACKNOWLEDGE') out.push(`${d.competenceIds.length} ${d.competenceIds.length === 1 ? 'osaaminen' : 'osaamista'}`);
   if (d.qualificationUnitId && entry.action.startsWith('COMPETENCE')) out.push('koko tutkinnon osa');
   if (typeof d.method === 'string') out.push(METHOD[d.method] ?? LOGIN_METHOD[d.method] ?? d.method);
-  if (typeof d.from === 'string' && typeof d.to === 'string') out.push(`${ROLE[d.from] ?? d.from} → ${ROLE[d.to] ?? d.to}`);
+  if (typeof d.from === 'string' && typeof d.to === 'string') out.push(`${ROLE[d.from] ?? COMPLETION[d.from] ?? d.from} → ${ROLE[d.to] ?? COMPLETION[d.to] ?? d.to}`);
   if (typeof d.reason === 'string') out.push(d.reason);
   if (typeof d.email === 'string') out.push(d.email);
   if (entry.action === 'ADVISOR_SET' && d.advisorId == null) out.push('vastuuohjaaja poistettiin');

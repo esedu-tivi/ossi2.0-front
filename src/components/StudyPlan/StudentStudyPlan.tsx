@@ -1,10 +1,11 @@
 import { useQuery } from '@apollo/client';
 import { GET_STUDENT_STUDY_PLAN } from '@/graphql/GetStudyPlan';
 import StudyPlan from './StudyPlan';
+import CompletionChange from './CompletionChange';
 import TitleChange, { type EditableStudent } from './TitleChange';
 
 // A student's study plan for a teacher (StudentInfo > HOKS), with the button for changing the
-// student's path beside the tutkintonimike.
+// student's path beside the tutkintonimike and how the student completes the qualification.
 const StudentStudyPlan = ({ studentId }: { studentId: string }) => {
   const { data, loading, error } = useQuery(GET_STUDENT_STUDY_PLAN, {
     variables: { studentId },
@@ -24,6 +25,7 @@ const StudentStudyPlan = ({ studentId }: { studentId: string }) => {
       canAcknowledge
       unitOptions={student.studyingQualification ? student.studyingQualification.units ?? [] : undefined}
       titleAction={<TitleChange student={student} />}
+      completionAction={<CompletionChange student={student} />}
     />
   );
 };
