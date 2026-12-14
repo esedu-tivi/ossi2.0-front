@@ -40,6 +40,9 @@ export const ACTION_LABEL: Record<string, string> = {
   HOKS_UNIT_ADD: 'Tutkinnon osa lisättiin HOKSiin',
   HOKS_UNIT_REMOVE: 'Tutkinnon osa poistettiin HOKSista',
   HOKS_COMPLETION_CHANGE: 'Suoritustapa vaihdettiin',
+  EXTERNAL_SERVICE_ADD: 'Ulkoinen palvelu lisättiin',
+  EXTERNAL_SERVICE_UPDATE: 'Ulkoista palvelua muutettiin',
+  EXTERNAL_SERVICE_REMOVE: 'Ulkoinen palvelu poistettiin',
   STAFF_APPROVE: 'Tunnus hyväksyttiin',
   STAFF_ROLE_CHANGE: 'Rooli muuttui',
   STAFF_ARCHIVE: 'Tunnus hylättiin',
@@ -72,6 +75,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'ADVISOR_SET,ADVISOR_INACTIVITY_DAYS,HOKS_DISCUSSION_ADD,HOKS_DISCUSSION_REMOVE,STUDY_SCHEDULE_CREATE,STUDY_SCHEDULE_UPDATE,STUDY_SCHEDULE_REMOVE,STUDY_CERTIFICATE_PRINT', label: 'Ohjaus' },
   { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
   { value: 'STAFF_APPROVE,STAFF_ROLE_CHANGE,STAFF_ARCHIVE,STAFF_RESTORE', label: 'Henkilökunta', staffOnly: true },
+  { value: 'EXTERNAL_SERVICE_ADD,EXTERNAL_SERVICE_UPDATE,EXTERNAL_SERVICE_REMOVE', label: 'Ulkoiset palvelut', staffOnly: true },
 ];
 
 /** Actions done by the student themselves count as their activity (not e.g. a teacher's review). */
@@ -111,6 +115,7 @@ export function describeDetails(entry: Pick<ActivityEntry, 'action' | 'details'>
   if (typeof d.method === 'string') out.push(METHOD[d.method] ?? LOGIN_METHOD[d.method] ?? d.method);
   if (typeof d.from === 'string' && typeof d.to === 'string') out.push(`${ROLE[d.from] ?? COMPLETION[d.from] ?? d.from} → ${ROLE[d.to] ?? COMPLETION[d.to] ?? d.to}`);
   if (typeof d.reason === 'string') out.push(d.reason);
+  if (entry.action.startsWith('EXTERNAL_SERVICE') && typeof d.name === 'string') out.push(`${d.name} (${String(d.slug ?? '')})`);
   if (typeof d.email === 'string') out.push(d.email);
   if (entry.action === 'ADVISOR_SET' && d.advisorId == null) out.push('vastuuohjaaja poistettiin');
   if (entry.action === 'ADVISOR_SET' && d.groupId != null) out.push('koko ryhmälle');
