@@ -2,6 +2,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/utils/auth-context';
 import {
   Home,
+  MessageSquare,
   GraduationCap,
   FolderOpen,
   Layers,
@@ -46,6 +47,7 @@ interface MenuGroup {
 }
 
 const FRONT_PAGE: MenuItem = { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard', alsoActive: ['/teacherdashboard/students'] };
+const MESSAGE_TEST: MenuItem = { text: 'Viesti Testi', icon: <MessageSquare className="size-4" />, route: '/message-test', activeMatch: 'prefix' };
 const INSTRUCTIONS: MenuItem = { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' };
 
 /**
@@ -147,6 +149,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="border-t">
         <SidebarMenu>
+          <MenuLink item={MESSAGE_TEST} active={itemIsActive(MESSAGE_TEST)} onOpen={() => navigate(MESSAGE_TEST.route)} />
           <MenuLink item={INSTRUCTIONS} active={itemIsActive(INSTRUCTIONS)} onOpen={() => navigate(INSTRUCTIONS.route)} />
         </SidebarMenu>
       </SidebarFooter>

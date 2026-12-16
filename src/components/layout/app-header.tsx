@@ -24,6 +24,7 @@ const routeTitles: Record<string, string> = {
   '/users': 'Käyttäjät',
   '/profile': 'Oma profiili',
   '/studentdashboard/teachers': 'Opettajat',
+  '/message-test': 'Viesti Testi',
 };
 
 function getPageTitle(pathname: string): string {

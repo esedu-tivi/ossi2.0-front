@@ -40,6 +40,7 @@ import { useTeacherRole } from './hooks/useTeacherRole';
 import StudentInfo from './components/Routes/StudentInfo';
 import MyAdvisees from './components/Routes/MyAdvisees';
 import InstructionsPage from './components/Instructions/InstructionsPage';
+import MessageTestPage from './components/Messaging/MessageTestPage';
 import CurriculumEditor from './components/Curriculum/CurriculumEditor';
 import InstructionPage from './components/Instructions/InstructionPage';
 import InstructionEditor from './components/Instructions/InstructionEditor';
@@ -74,6 +75,7 @@ const TEACHER_PATHS = [
     '/themes',
     '/projects',
     '/instructions',
+    '/message-test',
     '/curriculum',
     '/holidays',
     '/demos',
@@ -133,7 +135,7 @@ const App = () => {
         } else if (isStudent && !isSetUp && location.pathname !== '/studentdashboard/newuserlogin') {
             navigate('/studentdashboard/newuserlogin');
             hasRedirectedRef.current = true;
-        } else if (isStudent && isSetUp && !['/studentdashboard', '/themes/', '/projects/', '/instructions'].some(path => location.pathname.startsWith(path))) {
+        } else if (isStudent && isSetUp && !['/studentdashboard', '/themes/', '/projects/', '/instructions', '/message-test'].some(path => location.pathname.startsWith(path))) {
             navigate('/studentdashboard');
             hasRedirectedRef.current = true;
         }
@@ -438,6 +440,7 @@ const App = () => {
             <Route path="/demos" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><DemosPage /></AppLayout>} />} />
             <Route path="/holidays" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><SchoolHolidaysPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/curriculum" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><CurriculumEditor /></RequireTeacherRole></AppLayout>} />} />
+            <Route path="/message-test" element={<ProtectedRoute allowedRoles={["teacher", "student"]} element={<AppLayout><MessageTestPage /></AppLayout>} />} />
             {/* Ohjeet, for teachers and students; admins and teachers write them. */}
             <Route path="/instructions" element={<ProtectedRoute element={<AppLayout><InstructionsPage /></AppLayout>} />} />
             <Route path="/instructions/new" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><InstructionEditor /></AppLayout>} />} />
