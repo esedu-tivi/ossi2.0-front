@@ -113,3 +113,33 @@ describe('NotificationPanel: an advisee needs attention (for the vastuuohjaaja)'
     expect(screen.getAllByRole('link').some(l => l.getAttribute('href') === '/teacherdashboard/students/43')).toBe(true);
   });
 });
+
+describe('NotificationPanel: feedback', () => {
+  const feedback = [
+    { __typename: 'FeedbackNotification', id: 'f1', hasBeenRead: false, time: '2026-12-17T09:00:00Z', event: 'NEW', feedbackId: '4', feedbackKind: 'BUG', message: 'Bugi: Tallennus ei toimi', issueUrl: null },
+    { __typename: 'FeedbackNotification', id: 'f2', hasBeenRead: false, time: '2026-12-17T08:00:00Z', event: 'HANDLED', feedbackId: '3', feedbackKind: 'IDEA', message: 'Palautteestasi "Tumma teema" tehtiin kehitystehtävä #77.', issueUrl: 'https://github.com/esedu-tivi/ossi2.0-front/issues/77' },
+    { __typename: 'FeedbackNotification', id: 'f3', hasBeenRead: false, time: '2026-12-17T07:00:00Z', event: 'HANDLED', feedbackId: '2', feedbackKind: 'OTHER', message: 'Palautteesi "Kiitos" on käsitelty. Kiitos!', issueUrl: null },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(query => ({
+      data: query === GET_NOTIFICATIONS ? { notifications: { notifications: feedback } } : undefined, refetch: vi.fn(),
+    }) as never);
+    vi.mocked(useMutation).mockReturnValue([vi.fn().mockResolvedValue({}), { loading: false }] as never);
+  });
+
+  it('tells an admin of new feedback and the sender what came of theirs', async () => {
+    render(<MemoryRouter><NotificationPanel open onClose={vi.fn()} /></MemoryRouter>);
+
+    await userEvent.click(screen.getByText('Uusi bugiraportti'));
+    expect(screen.getByRole('link', { name: /Avaa palautteet/ })).toHaveAttribute('href', '/feedback');
+
+    await userEvent.click(screen.getByText('Palautteestasi tehtiin kehitystehtävä'));
+    const issue = screen.getByRole('link', { name: /Avaa kehitystehtävä GitHubissa/ });
+    expect(issue).toHaveAttribute('href', 'https://github.com/esedu-tivi/ossi2.0-front/issues/77');
+    expect(issue).toHaveAttribute('target', '_blank');
+
+    await userEvent.click(screen.getByText('Palautteesi on käsitelty'));
+    expect(screen.queryByRole('link', { name: /Avaa/ })).not.toBeInTheDocument();
+  });
+});

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/utils/auth-context';
 import {
@@ -11,7 +12,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation, ExternalLink, UserRound } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation, ExternalLink, UserRound, MessageSquarePlus, MessageSquareText } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -27,6 +28,8 @@ import {
 import BrandLogo from '@/components/common/brand-logo';
 import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
+import { useNewFeedbackCount } from '@/hooks/useNewFeedbackCount';
+import FeedbackDialog from '@/components/Feedback/FeedbackDialog';
 import { useMenuServices, type MenuService } from '@/hooks/useMenuServices';
 import { ServiceIcon } from '@/components/ExternalServices/icons';
 import { launchPath } from '@/components/ExternalServices/launch';
@@ -38,6 +41,8 @@ interface MenuItem {
   activeMatch?: 'exact' | 'prefix' | 'none';
   /** A number shown next to the item, e.g. staff waiting for approval. */
   count?: number;
+  /** What the number means, for screen readers. */
+  countLabel?: string;
   /** Pages under these are also the item's, e.g. a student's page under the front page. */
   alsoActive?: string[];
   /** Opens in a new tab, e.g. the TVP-simulaattori. */
@@ -52,6 +57,8 @@ interface MenuGroup {
 
 const FRONT_PAGE: MenuItem = { text: 'Etusivu', icon: <Home className="size-4" />, route: '/teacherdashboard', alsoActive: ['/teacherdashboard/students'] };
 const INSTRUCTIONS: MenuItem = { text: 'Ohjeet', icon: <BookOpen className="size-4" />, route: '/instructions', activeMatch: 'prefix' };
+/** Opens the feedback form (FeedbackDialog), for everyone. */
+const FEEDBACK: MenuItem = { text: 'Anna palautetta', icon: <MessageSquarePlus className="size-4" />, route: '', activeMatch: 'none' };
 /**
  * The external services for the user (Ylläpito > Ulkoiset palvelut), each signed in through OSSI
  * (/launch/<slug>) in a new tab. Opened without noopener so that the new tab gets the login
@@ -64,7 +71,7 @@ const serviceItems = (services: MenuService[]): MenuItem[] =>
  * The teacher's menu in groups. The front page has the list of students, so it is not in the
  * menu twice; the instructions are at the bottom.
  */
-function teacherGroups(isAdmin: boolean, pendingStaff: number, services: MenuService[]): MenuGroup[] {
+function teacherGroups(isAdmin: boolean, pendingStaff: number, services: MenuService[], newFeedback = 0): MenuGroup[] {
   return [
     { items: [FRONT_PAGE] },
     {
@@ -91,10 +98,11 @@ function teacherGroups(isAdmin: boolean, pendingStaff: number, services: MenuSer
     ...(isAdmin ? [{
       label: 'Ylläpito',
       items: [
-        { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff },
+        { text: 'Käyttäjät', icon: <Users className="size-4" />, route: '/users', count: pendingStaff, countLabel: 'odottaa hyväksyntää' },
         { text: 'Toimintaloki', icon: <History className="size-4" />, route: '/activity' },
         { text: 'Lomat', icon: <CalendarOff className="size-4" />, route: '/holidays' },
         { text: 'Ulkoiset palvelut', icon: <ExternalLink className="size-4" />, route: '/external-services' },
+        { text: 'Palautteet', icon: <MessageSquareText className="size-4" />, route: '/feedback', count: newFeedback, countLabel: 'uutta palautetta' },
       ],
     }] : []),
   ];
@@ -120,8 +128,10 @@ export function AppSidebar() {
 
   const { isAdmin } = useTeacherRole();
   const pendingStaff = usePendingStaffCount();
+  const newFeedback = useNewFeedbackCount();
   const services = useMenuServices();
-  const groups = role === 'teacher' ? teacherGroups(isAdmin, pendingStaff, services) : studentGroups(services);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const groups = role === 'teacher' ? teacherGroups(isAdmin, pendingStaff, services, newFeedback) : studentGroups(services);
   const open = (item: MenuItem) => (item.newTab ? window.open(item.route, '_blank') : navigate(item.route));
   const under = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
   const itemIsActive = (item: MenuItem) => {
@@ -166,8 +176,10 @@ export function AppSidebar() {
       <SidebarFooter className="border-t">
         <SidebarMenu>
           <MenuLink item={INSTRUCTIONS} active={itemIsActive(INSTRUCTIONS)} onOpen={() => navigate(INSTRUCTIONS.route)} />
+          <MenuLink item={FEEDBACK} active={false} onOpen={() => setFeedbackOpen(true)} />
         </SidebarMenu>
       </SidebarFooter>
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </Sidebar>
   );
 }
@@ -179,7 +191,7 @@ function MenuLink({ item, active, onOpen }: { item: MenuItem; active: boolean; o
         {item.icon}
         <span>{item.text}</span>
         {item.count ? (
-          <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white" aria-label={`${item.count} odottaa hyväksyntää`}>
+          <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white" aria-label={`${item.count} ${item.countLabel ?? ''}`.trim()}>
             {item.count}
           </span>
         ) : null}

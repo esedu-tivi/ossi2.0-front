@@ -6,6 +6,7 @@
 // a new student opens the student's page, a new staff member the users page for approval.
 // A student is told when the job supervisor comments on a workday of the internship diary.
 // A teacher is told of the changes of the units, themes and projects they follow.
+// An admin is told of new feedback; the sender, when it was handled (and of its GitHub issue).
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
@@ -28,7 +29,7 @@ import { useTeacherRole } from '@/hooks/useTeacherRole';
 import { usePendingStaffCount } from '@/hooks/usePendingStaffCount';
 
 interface RawNotification {
-  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification' | 'CurriculumUpdateNotification' | 'AdvisorAlertNotification';
+  __typename: 'ProjectReturnNotification' | 'ProjectStatusChangeNotification' | 'ProjectUpdateNotification' | 'NewUserNotification' | 'DiaryCommentNotification' | 'CurriculumUpdateNotification' | 'AdvisorAlertNotification' | 'FeedbackNotification';
   id: string;
   hasBeenRead: boolean;
   time: string;
@@ -55,6 +56,10 @@ interface RawNotification {
   studentName?: string;
   alertKind?: 'INACTIVE' | 'HOKS_DUE' | 'DEMO_DEADLINE';
   days?: number;
+  event?: 'NEW' | 'HANDLED';
+  feedbackId?: string;
+  feedbackKind?: string | null;
+  issueUrl?: string | null;
 }
 
 interface Notification {
@@ -65,7 +70,8 @@ interface Notification {
   timestamp: string;
   hasBeenRead: boolean;
   teacherComment?: string | null;
-  link?: { to: string; label: string };
+  /** external: another site (a GitHub issue), opened in a new tab. */
+  link?: { to: string; label: string; external?: boolean };
 }
 
 const toNotification = (n: RawNotification): Notification => {
@@ -115,6 +121,24 @@ const toNotification = (n: RawNotification): Notification => {
       details: n.message ?? '',
       link: n.alertKind === 'DEMO_DEADLINE' ? { to: '/demos', label: 'Avaa näytöt' }
         : n.studentId ? { to: `/teacherdashboard/students/${n.studentId}`, label: 'Avaa opiskelijan sivu' } : undefined,
+    };
+  }
+  if (n.__typename === 'FeedbackNotification') {
+    if (n.event === 'NEW') {
+      return {
+        ...base,
+        title: n.feedbackKind === 'BUG' ? 'Uusi bugiraportti' : 'Uusi palaute',
+        summary: n.message ?? '',
+        details: n.message ?? '',
+        link: { to: '/feedback', label: 'Avaa palautteet' },
+      };
+    }
+    return {
+      ...base,
+      title: n.issueUrl ? 'Palautteestasi tehtiin kehitystehtävä' : 'Palautteesi on käsitelty',
+      summary: n.message ?? '',
+      details: n.message ?? '',
+      link: n.issueUrl ? { to: n.issueUrl, label: 'Avaa kehitystehtävä GitHubissa', external: true } : undefined,
     };
   }
   if (n.__typename === 'CurriculumUpdateNotification') {
@@ -272,7 +296,18 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                     <RichText className="mt-1 text-sm" text={selectedNotification.teacherComment} />
                   </div>
                 )}
-                {selectedNotification.link && (
+                {selectedNotification.link?.external && (
+                  <a
+                    href={selectedNotification.link.to}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 inline-flex items-center gap-1 rounded-md border bg-muted/50 p-3 text-sm font-medium text-primary hover:underline"
+                  >
+                    {selectedNotification.link.label}
+                    <ExternalLink className="size-4" />
+                  </a>
+                )}
+                {selectedNotification.link && !selectedNotification.link.external && (
                   <Link
                     to={selectedNotification.link.to}
                     onClick={onClose}
