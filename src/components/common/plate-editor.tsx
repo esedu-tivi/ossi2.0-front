@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Descendant, Value } from "platejs";
 import { KEYS } from "platejs";
 import {
@@ -48,6 +49,8 @@ import {
   Image as ImageIcon,
   Link2,
   Loader2,
+  Maximize2,
+  Minimize2,
   X,
 } from "lucide-react";
 
@@ -278,10 +281,12 @@ function describeLink(url: string) {
   return url;
 }
 
-function EditorToolbar({ editor, onPickImages }: {
+function EditorToolbar({ editor, onPickImages, fullscreen, onToggleFullscreen }: {
   editor: EditorInstance;
   /** Opens the file dialog for images to upload; none where images are not uploaded. */
   onPickImages?: () => void;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
 }) {
   const toggleMark = useCallback((e: React.MouseEvent, mark: string) => {
     e.preventDefault();
@@ -507,6 +512,16 @@ function EditorToolbar({ editor, onPickImages }: {
     </DropdownMenuItem>
   </DropdownMenuContent>
 </DropdownMenu>
+      <button
+        type="button"
+        className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        title={fullscreen ? "Pienennä (Esc)" : "Muokkaa koko näytössä"}
+        aria-pressed={fullscreen}
+        onMouseDown={(e) => { e.preventDefault(); onToggleFullscreen(); }}
+      >
+        {fullscreen ? <Minimize2 size={iconSize} /> : <Maximize2 size={iconSize} />}
+        <span className="hidden sm:inline">{fullscreen ? "Pienennä" : "Koko näyttö"}</span>
+      </button>
     </div>
     {cursorUrl !== null && (
       <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-sm" contentEditable={false}>
@@ -550,7 +565,25 @@ const PlateEditor = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [imageMessage, setImageMessage] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const lastValueRef = useRef(value);
+
+  // Koko näyttö: the page does not scroll under the editor, and Esc returns (unless a dialog
+  // of the editor, e.g. the link's, is open: Esc closes that first).
+  useEffect(() => {
+    if (!fullscreen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      setFullscreen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [fullscreen]);
 
   const editor = usePlateEditor({
     plugins: [
@@ -655,13 +688,26 @@ const handleChange = useCallback(
     addImages(files);
   }, [addImages, imageUpload]);
 
-  return (
-    <div className="mb-4">
-      {label && <Label className="mb-2 block">{label}</Label>}
-
-      <div className="rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+  const box = (
+      <div
+        className={fullscreen
+          ? "fixed inset-0 z-50 flex flex-col bg-background"
+          : "rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"}
+        {...(fullscreen ? { role: "region", "aria-label": `${label ?? "Teksti"} koko näytössä` } : {})}
+      >
+        {fullscreen && (
+          <div className="flex flex-wrap items-baseline gap-x-3 border-b px-4 py-2" contentEditable={false}>
+            <span className="font-semibold">{label ?? "Teksti"}</span>
+            <span className="text-sm text-muted-foreground">Teksti on yhtä leveä kuin opiskelijan sivulla. Esc palaa lomakkeeseen.</span>
+          </div>
+        )}
         <Plate editor={editor as never} onChange={handleChange}>
-          <EditorToolbar editor={editor} onPickImages={imageUpload ? () => fileInputRef.current?.click() : undefined} />
+          <EditorToolbar
+            editor={editor}
+            onPickImages={imageUpload ? () => fileInputRef.current?.click() : undefined}
+            fullscreen={fullscreen}
+            onToggleFullscreen={() => setFullscreen(on => !on)}
+          />
           {(uploading > 0 || imageMessage) && (
             <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-sm" contentEditable={false}>
               {uploading > 0
@@ -688,15 +734,35 @@ const handleChange = useCallback(
               }}
             />
           )}
-          <PlateContent
-            onPaste={event => handleImageData(event, event.clipboardData)}
-            onDrop={event => handleImageData(event, event.dataTransfer)}
-            placeholder="Kirjoita tähän..."
-            className="rich-text px-3 py-2 focus-visible:outline-none overflow-y-auto"
-            style={{ minHeight: height, maxHeight }}
-          />
+          {fullscreen ? (
+            // The width of the student's theme and project page (max-w-4xl), so the text wraps as there.
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <PlateContent
+                onPaste={event => handleImageData(event, event.clipboardData)}
+                onDrop={event => handleImageData(event, event.dataTransfer)}
+                placeholder="Kirjoita tähän..."
+                className="rich-text mx-auto min-h-full w-full max-w-4xl px-6 py-4 focus-visible:outline-none"
+                autoFocus
+              />
+            </div>
+          ) : (
+            <PlateContent
+              onPaste={event => handleImageData(event, event.clipboardData)}
+              onDrop={event => handleImageData(event, event.dataTransfer)}
+              placeholder="Kirjoita tähän..."
+              className="rich-text px-3 py-2 focus-visible:outline-none overflow-y-auto"
+              style={{ minHeight: height, maxHeight }}
+            />
+          )}
         </Plate>
       </div>
+  );
+
+  return (
+    <div className="mb-4">
+      {label && <Label className="mb-2 block">{label}</Label>}
+      {/* On top of everything, also of a form's scroll box. */}
+      {fullscreen ? createPortal(box, document.body) : box}
     </div>
   );
 };
