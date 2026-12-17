@@ -76,6 +76,16 @@ export const GET_NOTIFICATIONS = gql`
           message
           projectId
         }
+        ... on FeedbackNotification {
+          id
+          hasBeenRead
+          time
+          event
+          feedbackId
+          feedbackKind
+          message
+          issueUrl
+        }
         ... on NewUserNotification {
           id
           hasBeenRead
