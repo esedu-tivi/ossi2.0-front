@@ -111,6 +111,32 @@ describe('PlateEditor (component)', () => {
     expect(content).toHaveStyle({ minHeight: '600px' });
   });
 
+  it('opens in full screen at the width of the student’s page, and Esc returns', async () => {
+    const user = userEvent.setup();
+    render(<PlateEditor value="" onChange={vi.fn()} label="Kuvaus" />);
+    expect(screen.queryByRole('region', { name: 'Kuvaus koko näytössä' })).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByTitle('Muokkaa koko näytössä'));
+    const region = screen.getByRole('region', { name: 'Kuvaus koko näytössä' });
+    expect(region.parentElement).toBe(document.body);
+    expect(region).toHaveClass('fixed', 'inset-0');
+    expect(screen.getByTestId('plate-content')).toHaveClass('max-w-4xl');
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Kuvaus koko näytössä' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+    expect(screen.getByTestId('plate-content')).not.toHaveClass('max-w-4xl');
+  });
+
+  it('the button returns from full screen too', () => {
+    render(<PlateEditor value="" onChange={vi.fn()} label="Materiaalit" />);
+    fireEvent.mouseDown(screen.getByTitle('Muokkaa koko näytössä'));
+    expect(screen.getByRole('region', { name: 'Materiaalit koko näytössä' })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByTitle('Pienennä (Esc)'));
+    expect(screen.queryByRole('region', { name: 'Materiaalit koko näytössä' })).not.toBeInTheDocument();
+  });
+
   it('offers images from files only where images are uploaded', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<PlateEditor value="" onChange={vi.fn()} imageUpload />);
