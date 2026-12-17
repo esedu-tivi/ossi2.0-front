@@ -11,6 +11,7 @@ export const GET_STUDENTS = gql`
         firstName
         lastName
         groupId
+        isSample
         studyingQualification {
           id
           name

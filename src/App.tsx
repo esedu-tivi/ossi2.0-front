@@ -33,6 +33,8 @@ import SchoolHolidaysPage from './components/Holidays/SchoolHolidaysPage';
 import DemosPage from './components/Demos/DemosPage';
 import ExternalLaunch from './components/ExternalServices/ExternalLaunch';
 import ExternalServicesPage from './components/ExternalServices/ExternalServicesPage';
+import SampleStudentsPage from './components/SampleStudents/SampleStudentsPage';
+import OpenSampleStudent from './components/SampleStudents/OpenSampleStudent';
 import { AFTER_LOGIN } from './components/ExternalServices/launch';
 import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
 import StudentThemePage from './components/Routes/studentDashboard/StudentThemePage';
@@ -82,6 +84,7 @@ const TEACHER_PATHS = [
     '/demos',
     '/launch/',
     '/external-services',
+    '/sample-students',
 ];
 
 // Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
@@ -452,6 +455,9 @@ const App = () => {
             <Route path="/launch/:slug" element={<ProtectedRoute allowedRoles={["student", "teacher"]} element={<ExternalLaunch />} />} />
             <Route path="/external-services" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><ExternalServicesPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/demos" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><DemosPage /></AppLayout>} />} />
+            {/* Mallioppilaat: staff open a sample student's view in a new tab (OpenSampleStudent). */}
+            <Route path="/sample-students" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><SampleStudentsPage /></AppLayout>} />} />
+            <Route path="/sample-students/:id/open" element={<ProtectedRoute allowedRoles={["teacher"]} element={<OpenSampleStudent />} />} />
             <Route path="/holidays" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><SchoolHolidaysPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/curriculum" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><CurriculumEditor /></RequireTeacherRole></AppLayout>} />} />
             {/* Ohjeet, for teachers and students; admins and teachers write them. */}

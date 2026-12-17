@@ -71,8 +71,10 @@ const StudentList = () => {
         fullName: `${student.firstName} ${student.lastName}`,
         advisorName: student.advisor ? `${student.advisor.firstName} ${student.advisor.lastName}` : '',
     })), [data])
-    const withoutAdvisor = students.filter(s => !s.advisor).length
-    const shown = onlyWithoutAdvisor ? students.filter(s => !s.advisor) : students
+    // A mallioppilas needs no vastuuohjaaja.
+    const needsAdvisor = (s: ParsedStudent) => !s.advisor && !s.isSample
+    const withoutAdvisor = students.filter(needsAdvisor).length
+    const shown = onlyWithoutAdvisor ? students.filter(needsAdvisor) : students
 
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error: {error.message}</p>;
@@ -102,12 +104,13 @@ const StudentList = () => {
                                     <Link to={`/teacherdashboard/students/${student.id}`} className="font-medium underline-offset-4 hover:underline">
                                         {student.fullName}
                                     </Link>
+                                    {student.isSample && <Badge variant="secondary" className="ml-2" title="Mallioppilas: näytä OSSIa opiskelijan näkökulmasta">Malli</Badge>}
                                     {/* On a narrow screen the column is hidden: the mark is beside the name. */}
-                                    {!student.advisor && <NoAdvisor className="ml-2 md:hidden" />}
+                                    {needsAdvisor(student) && <NoAdvisor className="ml-2 md:hidden" />}
                                 </TableCell>
                                 <TableCell className={WIDE_ONLY}>{student.groupId}</TableCell>
                                 <TableCell className={WIDE_ONLY}>{student.studyingQualificationTitle?.name ?? ''}</TableCell>
-                                <TableCell className={WIDE_ONLY}>{student.advisor ? student.advisorName : <NoAdvisor />}</TableCell>
+                                <TableCell className={WIDE_ONLY}>{student.advisor ? student.advisorName : needsAdvisor(student) ? <NoAdvisor /> : ''}</TableCell>
                                 <TableCell>
                                     <RowActions
                                         name={student.fullName}
