@@ -43,6 +43,8 @@ export const ACTION_LABEL: Record<string, string> = {
   EXTERNAL_SERVICE_ADD: 'Ulkoinen palvelu lisättiin',
   EXTERNAL_SERVICE_UPDATE: 'Ulkoista palvelua muutettiin',
   EXTERNAL_SERVICE_REMOVE: 'Ulkoinen palvelu poistettiin',
+  SAMPLE_STUDENT_OPEN: 'Mallioppilaan näkymä avattiin',
+  SAMPLE_STUDENT_RESET: 'Mallioppilas palautettiin alkutilaan',
   STAFF_APPROVE: 'Tunnus hyväksyttiin',
   STAFF_ROLE_CHANGE: 'Rooli muuttui',
   STAFF_ARCHIVE: 'Tunnus hylättiin',
@@ -76,6 +78,7 @@ export const ACTION_FILTERS: { value: string; label: string; staffOnly?: boolean
   { value: 'INTERNSHIP_VIEW,JOB_SUPERVISOR_LINK_SENT,JOB_SUPERVISOR_ACCESS_REVOKE', label: 'Harjoittelujaksot' },
   { value: 'STAFF_APPROVE,STAFF_ROLE_CHANGE,STAFF_ARCHIVE,STAFF_RESTORE', label: 'Henkilökunta', staffOnly: true },
   { value: 'EXTERNAL_SERVICE_ADD,EXTERNAL_SERVICE_UPDATE,EXTERNAL_SERVICE_REMOVE', label: 'Ulkoiset palvelut', staffOnly: true },
+  { value: 'SAMPLE_STUDENT_OPEN,SAMPLE_STUDENT_RESET', label: 'Mallioppilaat', staffOnly: true },
 ];
 
 /** Actions done by the student themselves count as their activity (not e.g. a teacher's review). */
