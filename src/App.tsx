@@ -34,6 +34,7 @@ import DemosPage from './components/Demos/DemosPage';
 import ExternalLaunch from './components/ExternalServices/ExternalLaunch';
 import ExternalServicesPage from './components/ExternalServices/ExternalServicesPage';
 import SampleStudentsPage from './components/SampleStudents/SampleStudentsPage';
+import FeedbackPage from './components/Feedback/FeedbackPage';
 import OpenSampleStudent from './components/SampleStudents/OpenSampleStudent';
 import { AFTER_LOGIN } from './components/ExternalServices/launch';
 import InternalLinkRedirect from './components/Routes/InternalLinkRedirect';
@@ -85,6 +86,7 @@ const TEACHER_PATHS = [
     '/launch/',
     '/external-services',
     '/sample-students',
+    '/feedback',
 ];
 
 // Job supervisor pages (harjoittelujakso) have their own login; a logged-in teacher or
@@ -458,6 +460,8 @@ const App = () => {
             {/* Mallioppilaat: staff open a sample student's view in a new tab (OpenSampleStudent). */}
             <Route path="/sample-students" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><SampleStudentsPage /></AppLayout>} />} />
             <Route path="/sample-students/:id/open" element={<ProtectedRoute allowedRoles={["teacher"]} element={<OpenSampleStudent />} />} />
+            {/* Ylläpito > Palautteet: admins make GitHub issues of the users' feedback. */}
+            <Route path="/feedback" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><FeedbackPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/holidays" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><SchoolHolidaysPage /></RequireTeacherRole></AppLayout>} />} />
             <Route path="/curriculum" element={<ProtectedRoute allowedRoles={["teacher"]} element={<AppLayout><RequireTeacherRole allow="admin"><CurriculumEditor /></RequireTeacherRole></AppLayout>} />} />
             {/* Ohjeet, for teachers and students; admins and teachers write them. */}
