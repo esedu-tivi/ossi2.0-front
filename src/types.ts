@@ -64,6 +64,8 @@ export type Student = {
   }
   /** The vastuuohjaaja; in the list of students only. */
   advisor?: { id: string; firstName: string; lastName: string } | null;
+  /** A mallioppilas (Mallioppilaat page), not a real student. */
+  isSample?: boolean | null;
 };
 
 export type Teacher = {

@@ -6,6 +6,7 @@ import { msalInstance, handleMsalEventCallback } from "../utils/auth-utils";
 import AuthContext from "../utils/auth-context";
 import { useMutation } from "@apollo/client";
 import { LOGIN_MUTATION } from "../graphql/LoginMutation";
+import { SAMPLE_KEY } from "./SampleStudents/session";
 
 type Role = 'teacher' | 'student' | 'unknown'
 
@@ -39,7 +40,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     if (roleOverrideRef.current) return;
 
     let derivedRole: Role = "unknown";
-    if (userEmail.endsWith('@esedulainen.fi')) {
+    // A mallioppilas's tab (SampleStudents/session.ts) is a student's.
+    if (userEmail.endsWith('@esedulainen.fi') || sessionStorage.getItem(SAMPLE_KEY)) {
       derivedRole = "student";
     } else if (userEmail.endsWith('@esedu.fi')) {
       derivedRole = "teacher";

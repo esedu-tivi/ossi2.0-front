@@ -11,7 +11,7 @@ import {
   ClipboardList,
   Users,
   History,
-  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation, ExternalLink } from 'lucide-react';
+  Contact, UserCheck, BookOpen, Columns3, CalendarOff, Presentation, ExternalLink, UserRound } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -82,6 +82,7 @@ function teacherGroups(isAdmin: boolean, pendingStaff: number, services: MenuSer
         { text: 'Projektit', icon: <FolderOpen className="size-4" />, route: '/teacherprojects', activeMatch: 'prefix' },
         { text: 'Teemat', icon: <Layers className="size-4" />, route: '/qualificationunitparts', activeMatch: 'prefix' },
         { text: 'Tutkinnot', icon: <Award className="size-4" />, route: '/qualifications', activeMatch: 'prefix' },
+        { text: 'Mallioppilaat', icon: <UserRound className="size-4" />, route: '/sample-students' },
         ...(isAdmin ? [{ text: 'Sisältöeditori', icon: <Columns3 className="size-4" />, route: '/curriculum' }] : []),
       ],
     },
