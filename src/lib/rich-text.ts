@@ -5,9 +5,14 @@ import MarkdownIt from 'markdown-it';
 
 export const isHtml = (text: string) => /<[a-z][^>]*>/i.test(text);
 
-// A link opening in a new tab always gets rel, so the new page cannot reach this one.
+// A link to another site (http/https) opens in a new tab, also one pasted into the text or saved
+// before the editor's "new tab" choice, so that e.g. a student's report stays open. OSSI's own
+// links ("/themes/12") open inside the app. A link opening in a new tab always gets rel, so the
+// new page cannot reach this one.
 DOMPurify.addHook('afterSanitizeAttributes', node => {
-  if (node.tagName === 'A' && node.getAttribute('target') === '_blank') node.setAttribute('rel', 'noopener noreferrer');
+  if (node.tagName !== 'A') return;
+  if (/^https?:\/\//i.test(node.getAttribute('href') ?? '')) node.setAttribute('target', '_blank');
+  if (node.getAttribute('target') === '_blank') node.setAttribute('rel', 'noopener noreferrer');
 });
 
 /** Removes everything but the formatting the editor produces. */

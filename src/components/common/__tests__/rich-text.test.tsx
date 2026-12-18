@@ -6,6 +6,14 @@ import { MemoryRouter } from 'react-router-dom';
 import RichText from '../RichText';
 
 describe('RichText', () => {
+  it('opens a link to another site in a new tab, also one saved without, and OSSI\'s own in the app', () => {
+    render(<MemoryRouter><RichText text={'<p><a href="https://github.com/opiskelija/raportti">Raportti</a> <a href="/themes/12">Teema</a></p>'} /></MemoryRouter>);
+    const report = screen.getByRole('link', { name: 'Raportti' });
+    expect(report).toHaveAttribute('target', '_blank');
+    expect(report).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('link', { name: 'Teema' })).not.toHaveAttribute('target');
+  });
+
   it('opens a clicked image larger, with its alternative text', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><RichText text={'<p>Katso:</p><img src="/images/abc" alt="Verkon kaavio">'} /></MemoryRouter>);
