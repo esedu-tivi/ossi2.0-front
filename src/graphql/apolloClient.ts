@@ -23,6 +23,11 @@ export const client = new ApolloClient({
             MeResponse: {
                 keyFields: false,
             },
+            // A student's vastuuohjaaja and HOKS discussions have no id of their own: by the
+            // student, the answer of a change (e.g. setStudentAdvisor) updates the shown card.
+            StudentAdvising: {
+                keyFields: ['studentId'],
+            },
         },
     }),
 });
